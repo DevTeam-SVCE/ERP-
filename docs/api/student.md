@@ -1,8 +1,26 @@
 # Student portal — `/api/student`
 
-Access for every endpoint: role `student`, **own record only** (the student is
-taken from the session, never from the URL). CR extras: [cr.md](cr.md).
-Fees: [fees.md](fees.md). Requests: [requests.md](requests.md).
+Access for every endpoint: role `student` on a **student-portal session**, own
+record only (the student is taken from the session, never from the URL or
+body). A student role held on another portal's session → 403. Built in Phase 3
+step 3. CR extras: [cr.md](cr.md). Fees: [fees.md](fees.md). Requests:
+[requests.md](requests.md).
+
+"Current" = the student's section and the latest academic year with classes
+for it; thresholds come from `academic_settings` for that year. "Today" uses
+`COLLEGE_TIMEZONE` (default Asia/Kolkata).
+
+### Marks before HOD approval (Q4)
+
+| `academic_settings.show_provisional_marks` | IA not yet approved by the HOD | approved |
+|---|---|---|
+| `false` (default) | `status: "Pending"`, every number `null` (IA, assignment marks, CIE — also inside eligibility) | `"Final"`, numbers |
+| `true` | `"Provisional"`, numbers | `"Final"`, numbers |
+
+Eligibility is always the official `exam_feed` result (`Marks pending` until
+IA is approved and attendance finalised) — the switch does not change it.
+Attendance is live (per period) and shows `finalised: true` once the HOD
+approves the section's attendance.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -10,12 +28,12 @@ Fees: [fees.md](fees.md). Requests: [requests.md](requests.md).
 | GET | `/student/profile` | |
 | GET | `/student/timetable` | current section, current academic year |
 | GET | `/student/attendance` | per subject; `?subjectCode=` adds the per-period log |
-| GET | `/student/marks` | IA / assignments / CIE per subject (Q4: provisional until HOD-approved) |
+| GET | `/student/marks` | IA / assignments / CIE per subject; `status`: `Final` / `Pending` / `Provisional` / `Not entered` (Q4) |
 | GET | `/student/assignments` | open and graded |
 | GET | `/student/results` | published university results |
 | GET | `/student/eligibility` | from `exam_feed.v_exam_eligibility` (only after approval) |
 | GET | `/student/announcements` | section, department, college |
-| GET | `/student/notifications` · POST `/student/notifications/read` | own |
+| GET | `/student/notifications?unread=true&page=` · POST `/student/notifications/read` `{ "ids": [..] }` or `{ "all": true }` | own only; returns `{ updated, unread }` |
 
 ## GET /student/dashboard
 
@@ -38,13 +56,17 @@ Fees: [fees.md](fees.md). Requests: [requests.md](requests.md).
       ]
     },
     "cie": {
-      "outOf": 50, "minRequired": 20,
+      "outOf": 50, "minRequired": 20, "iaTestOutOf": 20, "iaTestsCounted": 2,
       "subjects": [
-        { "subjectCode": "21CS51", "ia1": 18, "ia2": 16, "iaScaled": 21.3, "assignmentScaled": 20.0, "cie": 41.3, "final": true },
-        { "subjectCode": "21CS52", "ia1": 12, "ia2": null, "iaScaled": null, "assignmentScaled": 18.5, "cie": null, "final": false }
+        { "subjectCode": "21CS51", "subject": "Automata Theory", "status": "Final", "final": true,
+          "ia1": 18, "ia2": 16, "ia3": null, "iaMarks": 42.5, "assignmentMarks": 40, "iaScaled": 21.3,
+          "assignmentScaled": 20.0, "cie": 41.3, "belowMinimum": false },
+        { "subjectCode": "21CS52", "subject": "Computer Networks", "status": "Pending", "final": false,
+          "ia1": null, "ia2": null, "ia3": null, "iaMarks": null, "assignmentMarks": null, "iaScaled": null,
+          "assignmentScaled": null, "cie": null, "belowMinimum": null }
       ]
     },
-    "fees": { "currency": "INR", "due": "45000.00", "overdue": "0.00", "nextDueDate": "2026-10-15", "cleared": false },
+    "fees": { "currency": "INR", "due": "45000.00", "overdue": "0.00", "nextDueDate": "2026-10-15", "cleared": false, "hasDemands": true },
     "eligibility": { "result": "Marks pending", "reasons": ["IA not approved for 21CS52"] },
     "openRequests": 1,
     "pendingAssignments": 2,
@@ -55,9 +77,10 @@ Fees: [fees.md](fees.md). Requests: [requests.md](requests.md).
 ```
 
 Attendance `status`: `OK` (≥ min), `Warning` (≥ warning, < min), `Condonation`
-(≥ condonation, < warning), `Shortage` — all thresholds from `academic_settings`.
-Before HOD approval `final` is `false`; `cie` is `null` and eligibility shows
-`Marks pending` (Q4).
+(≥ condonation, < warning), `Shortage`, `No classes yet` — all thresholds from
+`academic_settings`. Announcements: own section, own department and
+college-wide, active and not expired; the author is the faculty name or
+"College office".
 
 ## GET /student/attendance?subjectCode=21CS51
 

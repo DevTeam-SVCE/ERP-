@@ -179,6 +179,38 @@ no path containment and no meeting check are each caught.
   mutation checks on length bands, missing-role fallback, stored decision
   point and required dates.
 
+### Step 3 — student portal (`z_033_student_portal`)
+
+- `/api/student`: dashboard (one call), profile, timetable, attendance
+  (per subject; `?subjectCode=` per-period log), marks, assignments,
+  published results, eligibility, announcements, notifications + mark read
+  (`docs/api/student.md`).
+- Access: role `student` on a student-portal session only (a student role on
+  another portal's session → 403); the student is always the session's own
+  record — ids in the URL / body are ignored.
+- Q4: IA, assignment marks and CIE appear only after HOD approval (status
+  `Pending`, numbers `null`, also inside eligibility).
+  `academic_settings.show_provisional_marks` (z_033, default off) shows them
+  as `Provisional`. Eligibility is always the official `exam_feed` result.
+- Attendance live per period with thresholds from `academic_settings`;
+  frozen numbers and `finalised: true` after HOD approval.
+- Announcements: own section, department and college; active, not expired;
+  author shown as faculty name or "College office" (no usernames).
+- Notifications: own only; mark-read touches only the caller's rows and
+  writes one audit row (`NOTIFICATIONS_READ`).
+- `COLLEGE_TIMEZONE` (default Asia/Kolkata) for "today".
+- Service functions take a library_id so the parent portal (step 5) reuses
+  them for a linked child.
+
+Tests: `tests/db/studentPortal.test.js` (11 cases: portal / role matrix,
+student role on another portal, own record only, Q4 pending / provisional /
+final incl. eligibility and assignments, attendance live → finalised and
+per-period log, other section's subject 404, dashboard, announcement scope,
+notifications, status change) and `tests/unit/studentPortalRules.test.js`.
+Mutation checks: approval gate, CIE in eligibility, assignment marks gate,
+portal check, announcement scope, unpublished results, mark-read scope and
+finalised attendance are each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

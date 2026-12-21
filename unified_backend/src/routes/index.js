@@ -52,6 +52,7 @@ const otherCurricularRoutes = require('./otherCurricular.routes');
 // ── Phase 3 portal APIs ──────────────────────────────────────────────────────
 const requestRoutes = require('./request.routes');
 const fileRoutes = require('./file.routes');
+const studentPortalRoutes = require('./studentPortal.routes');
 
 // ── Mount Routes ─────────────────────────────────────────────────────────────
 // Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
@@ -125,6 +126,8 @@ router.use('/activities/other-curricular', access({ roles: STAFF }), otherCurric
 
 // Phase 3 portal APIs (new response envelope; per-route rules inside)
 router.use('/requests', access({ roles: requestRoutes.REQUEST_ROLES }), requestRoutes);
+// Student portal: own record only, student-portal sessions only
+router.use('/student', access({ roles: ['student'] }), studentPortalRoutes);
 // Protected downloads (A10): per-file access checks inside
 router.use('/files', access({ roles: fileRoutes.FILE_ROLES }), fileRoutes);
 

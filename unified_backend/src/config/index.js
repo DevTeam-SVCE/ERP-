@@ -105,6 +105,11 @@ const config = {
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
   },
 
+  // College-local time (timetable "today", attendance dates, due dates).
+  college: {
+    timezone: process.env.COLLEGE_TIMEZONE || 'Asia/Kolkata',
+  },
+
   // Sessions and login protection (BACKEND_PLAN §2.2). The legacy login
   // endpoints keep JWT_EXPIRES_IN until the frontends use /auth/refresh.
   auth: {
