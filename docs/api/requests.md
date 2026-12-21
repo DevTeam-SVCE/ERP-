@@ -6,7 +6,11 @@ requirement, parent concern …). Built in Phase 3 step 2.
 ## Routing
 
 The chain comes from `request_routes` (requester kind × category × level →
-approver role + scope rule); the MD is never an approver (database CHECK).
+approver role + scope rule). A request type can have its own chain in
+`request_type_routes` (z_034; used by Branch Change), which replaces the
+category chain for that requester kind. The MD is never an approver
+(database CHECK on both tables). The old "Transfer" type is inactive
+(replaced by Section Change / Branch Change); its open requests still work.
 
 | Requester | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
@@ -31,7 +35,9 @@ approver role + scope rule); the MD is never an approver (database CHECK).
   | Type | Decided by |
   |---|---|
   | Leave (student) | ≤ 2 days: class teacher; longer: HOD |
-  | Attendance Condonation, Re-test, Subject Change, Transfer (inter-section / department) | dean |
+  | Attendance Condonation, Re-test, Subject Change | dean |
+  | Section Change (same department) | HOD |
+  | Branch Change (department / branch) | principal — own chain: class teacher → HOD → dean → principal, so the dean recommends |
   | Transfer Certificate | principal |
   | NOC | HOD |
   | Fee Waiver, Scholarship | principal |

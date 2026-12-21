@@ -236,6 +236,22 @@ controller — generic body, request id in header and body, details logged;
 malformed JSON). Mutation checks: safety net off, handler echoing the error,
 employee id instead of user id — each caught.
 
+### Follow-ups to step 3 (`z_034_branch_change_and_assignment_marks`)
+
+- Transfer split: **Section Change** (same department → HOD decides) and
+  **Branch Change** (class teacher → HOD → dean recommend, principal
+  decides). Both are rule-table rows; Branch Change has its own chain in the
+  new `request_type_routes` (a type's chain replaces the category chain for
+  that requester kind). Transfer is deactivated once; Transfer Certificate
+  unchanged.
+- Assignments: each graded assignment's marks and remarks are shown at once
+  (`academic_settings.show_graded_assignment_marks`, default on); the scaled
+  component, CIE and eligibility still wait for HOD approval.
+- Tests: branch change end to end (principal cannot see it before level 4;
+  dean's approval is a recommendation), old Transfer not offered, default
+  rules, assignment marks with the setting on / off; mutation checks on the
+  type chain and the setting.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

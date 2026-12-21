@@ -1,7 +1,8 @@
 /**
  * Requests engine (BACKEND_PLAN §4 step 2, decisions Q6; docs/api/requests.md).
  *
- * Routing: request_routes gives the chain for (requester kind × category).
+ * Routing: request_routes gives the chain for (requester kind × category),
+ * or for the request type when it has its own chain (z_034, e.g. Branch Change).
  * The request sits at one level at a time; a level with no active approver
  * (or whose only approver is the requester) is recorded as `skipped`.
  *
@@ -197,7 +198,7 @@ async function createRequest(principal, body) {
     fields.labId = wanted;
   }
 
-  const routes = await repo.routesFor(pool, kind, type.category);
+  const routes = await repo.routesFor(pool, kind, type.category, type.request_type_id);
   if (!routes.length) throw stepNotAllowed('No approval route is configured for this request type.');
 
   const requestId = await withTransaction(async (db) => {
@@ -267,7 +268,7 @@ async function getRequest(principal, requestId) {
     const ctx = await repo.routingContext(pool, id);
     const route = { approver_role: r.current_approver_role, scope_rule: null };
     const step = steps.find((s) => Number(s.approval_level) === Number(r.current_level));
-    const routes = await repo.routesFor(pool, ctx.kind, ctx.category);
+    const routes = await repo.routesFor(pool, ctx.kind, ctx.category, ctx.typeId);
     route.scope_rule = (routes.find((x) => x.level === Number(r.current_level)) || {}).scope_rule;
     const holders = route.scope_rule
       ? (await repo.holdersFor(pool, route, ctx)).filter((u) => u !== ctx.requesterUserId) : [];
@@ -364,7 +365,7 @@ async function decide(principal, requestId, { decision, remarks }) {
     }
     const level = Number(row.current_level);
     const ctx = await repo.routingContext(db, id);
-    const routes = await repo.routesFor(db, ctx.kind, ctx.category);
+    const routes = await repo.routesFor(db, ctx.kind, ctx.category, ctx.typeId);
     const lastLevel = routes.length ? routes[routes.length - 1].level : level;
     // Resolved when raised (z_032); older rows fall back to the type's level.
     const decisionLevel = Math.min(ctx.decidesAtLevel ?? ctx.decisionLevel, lastLevel);
@@ -432,7 +433,7 @@ async function withdraw(principal, requestId) {
       throw new ApiError(403, 'Only the requester can withdraw a request.', null, 'FORBIDDEN');
     }
     const ctx = await repo.routingContext(db, id);
-    const routes = await repo.routesFor(db, ctx.kind, ctx.category);
+    const routes = await repo.routesFor(db, ctx.kind, ctx.category, ctx.typeId);
     const route = routes.find((r) => r.level === Number(row.current_level));
     const holders = route ? await repo.holdersFor(db, route, ctx) : [];
     await repo.closeLevel(db, { requestId: id, level: Number(row.current_level), status: 'withdrawn' });
@@ -452,7 +453,7 @@ async function withdraw(principal, requestId) {
 async function escalateLocked(db, id, row, { by, actorUserId = null }) {
   const level = Number(row.current_level);
   const ctx = await repo.routingContext(db, id);
-  const routes = await repo.routesFor(db, ctx.kind, ctx.category);
+  const routes = await repo.routesFor(db, ctx.kind, ctx.category, ctx.typeId);
   const route = routes.find((r) => r.level === level);
   const oldHolders = route ? (await repo.holdersFor(db, route, ctx)).filter((u) => u !== ctx.requesterUserId) : [];
   const summary = await repo.findSummary(db, id);

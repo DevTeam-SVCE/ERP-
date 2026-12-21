@@ -87,13 +87,24 @@ async function findType(db, typeId) {
 
 const typeAppliesTo = (type, kind) => (APPLIES_TO[kind] || []).includes(type.applies_to);
 
-async function routesFor(db, kind, category) {
+/**
+ * The chain for a request: the type's own chain (request_type_routes) for
+ * this requester kind when it has active rows (z_034), otherwise the
+ * (kind × category) chain from request_routes.
+ */
+async function routesFor(db, kind, category, typeId = null) {
   const { rows } = await db.query(
     `SELECT level, approver_role, scope_rule, escalate_after_days
+       FROM request_type_routes
+      WHERE request_type_id = $3 AND requester_kind = $1 AND is_active
+     UNION ALL
+     SELECT level, approver_role, scope_rule, escalate_after_days
        FROM request_routes
       WHERE requester_kind = $1 AND category = $2 AND is_active
+        AND NOT EXISTS (SELECT 1 FROM request_type_routes t
+                         WHERE t.request_type_id = $3 AND t.requester_kind = $1 AND t.is_active)
       ORDER BY level`,
-    [kind, category],
+    [kind, category, typeId],
   );
   return rows.map((r) => ({ ...r, level: Number(r.level), escalate_after_days: Number(r.escalate_after_days) }));
 }
@@ -143,7 +154,7 @@ async function staffLabs(db, staffId) {
 async function routingContext(db, requestId) {
   const { rows } = await db.query(
     `SELECT r.request_id, r.requester_kind, r.requester_user_id, r.status, r.current_level,
-            r.current_lab_id, t.category, t.decision_level, t.type_name, r.decides_at_level,
+            r.current_lab_id, t.category, t.decision_level, t.type_name, r.decides_at_level, r.request_type_id,
             COALESCE(r.on_behalf_of_section_id, s.section_id, ab.section_id) AS section_id,
             COALESCE(sec.department_id, f.department_id, l.department_id)    AS department_id
        FROM requests r
@@ -167,6 +178,7 @@ async function routingContext(db, requestId) {
     category: r.category,
     decisionLevel: Number(r.decision_level),
     decidesAtLevel: r.decides_at_level == null ? null : Number(r.decides_at_level),
+    typeId: Number(r.request_type_id),
     typeName: r.type_name,
     sectionId: r.section_id == null ? null : Number(r.section_id),
     departmentId: r.department_id == null ? null : Number(r.department_id),
@@ -329,7 +341,7 @@ async function canView(db, requestId, { userId, parentId }) {
   const { rows } = await db.query(
     `WITH ctx AS (
        SELECT r.request_id, r.requester_user_id, r.requester_kind, r.about_student_id,
-              r.requester_student_id, r.current_lab_id, t.category,
+              r.requester_student_id, r.current_lab_id, t.category, r.request_type_id,
               COALESCE(r.on_behalf_of_section_id, s.section_id, ab.section_id) AS section_id,
               COALESCE(sec.department_id, f.department_id, l.department_id)    AS department_id
          FROM requests r
@@ -351,8 +363,15 @@ async function canView(db, requestId, { userId, parentId }) {
         OR EXISTS (
           SELECT 1
             FROM request_approvals ra
-            JOIN request_routes rr ON rr.requester_kind = ctx.requester_kind
-                                  AND rr.category = ctx.category AND rr.level = ra.approval_level
+            JOIN (SELECT level, approver_role, scope_rule FROM request_type_routes
+                   WHERE request_type_id = ctx.request_type_id AND requester_kind = ctx.requester_kind AND is_active
+                  UNION ALL
+                  SELECT level, approver_role, scope_rule FROM request_routes
+                   WHERE requester_kind = ctx.requester_kind AND category = ctx.category AND is_active
+                     AND NOT EXISTS (SELECT 1 FROM request_type_routes t
+                                      WHERE t.request_type_id = ctx.request_type_id
+                                        AND t.requester_kind = ctx.requester_kind AND t.is_active)
+                 ) rr ON rr.level = ra.approval_level
             JOIN user_roles ur     ON ur.user_id = $2 AND ur.is_active
             JOIN roles ro          ON ro.role_id = ur.role_id AND ro.role_name = rr.approver_role
            WHERE ra.request_id = ctx.request_id AND ra.status <> 'skipped'

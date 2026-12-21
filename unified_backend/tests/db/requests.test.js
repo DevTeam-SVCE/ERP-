@@ -332,10 +332,11 @@ test('who decides: request_decision_rules (z_032)', { skip: SKIP }, async (t) =>
       assert.equal(onlyTo.status, 400);
     });
 
-    await t.test('defaults: condonation and academic requests → dean; TC → principal; NOC → HOD; others → first level', async () => {
+    await t.test('defaults: condonation and academic requests → dean; section change → HOD; branch change / TC → principal; NOC → HOD; others → first level', async () => {
       const expect = {
         'Attendance Condonation': [3, 'dean'], 'Re-test': [3, 'dean'], 'Subject Change': [3, 'dean'],
-        Transfer: [3, 'dean'], 'Transfer Certificate': [3, 'principal'], NOC: [2, 'hod'],
+        'Section Change': [2, 'hod'], 'Branch Change': [4, 'principal'],
+        'Transfer Certificate': [3, 'principal'], NOC: [2, 'hod'],
         'Fee Waiver': [3, 'principal'], Scholarship: [3, 'principal'], Bonafide: [1, 'class_teacher'],
       };
       for (const [name, [level, role]] of Object.entries(expect)) {
@@ -352,6 +353,28 @@ test('who decides: request_decision_rules (z_032)', { skip: SKIP }, async (t) =>
       assert.equal((await approve('faculty', a.classTeacher, r.requestId)).current.approverRole, 'hod');
       assert.equal((await approve('hod', a.hod, r.requestId)).current.approverRole, 'principal');
       assert.equal((await approve('principal', a.principal, r.requestId)).status, 'approved');
+    });
+
+    await t.test('branch change: own chain — class teacher, HOD and dean recommend, the principal decides', async () => {
+      const r = await raise('student', a.student, 'Branch Change');
+      assert.equal((await approve('faculty', a.classTeacher, r.requestId)).current.approverRole, 'hod');
+      assert.equal((await as('principal', a.principal, 'GET', `/${r.requestId}`)).status, 404, 'principal: not reached yet');
+      assert.equal((await approve('hod', a.hod, r.requestId)).current.approverRole, 'dean');
+      const rec = await approve('dean', a.dean, r.requestId);
+      assert.equal(rec.status, 'under_review', 'dean only recommends');
+      assert.equal(rec.current.approverRole, 'principal');
+      const done = await approve('principal', a.principal, r.requestId);
+      assert.equal(done.status, 'approved');
+      assert.deepEqual(done.timeline.map((x) => x.role), ['class_teacher', 'hod', 'dean', 'principal']);
+      // Other academic requests keep the category chain (no principal).
+      const leave = await raise('student', a.student, 'Re-test');
+      assert.deepEqual(leave.decidesAt, { level: 3, approverRole: 'dean' });
+    });
+
+    await t.test('the old Transfer type is no longer offered', async () => {
+      const names = (await as('student', a.student, 'GET', '/types')).body.data.map((x) => x.name);
+      assert.ok(!names.includes('Transfer'));
+      assert.ok(names.includes('Section Change') && names.includes('Branch Change'));
     });
 
     await t.test('types list the rules for the requester', async () => {

@@ -121,9 +121,17 @@ test('student portal', { skip: SKIP }, async (t) => {
       for (const k of ['ia1', 'ia2', 'iaMarks', 'assignmentMarks', 'iaScaled', 'assignmentScaled', 'cie']) {
         assert.equal(m.subjects[0][k], null, k);
       }
+      // Graded assignment marks show at once (show_graded_assignment_marks, default on) …
       const asg = (await get('/assignments')).body.data.find((x) => x.title === 'Assignment 1');
-      assert.equal(asg.marks, null);
-      assert.equal(asg.marksStatus, 'Pending');
+      assert.equal(asg.marks, 8);
+      assert.equal(asg.marksStatus, 'Graded');
+      // … and are hidden until approval when the setting is off.
+      await sql('UPDATE academic_settings SET show_graded_assignment_marks = FALSE WHERE academic_year = $1', [fx.year]);
+      const hidden = (await get('/assignments')).body.data.find((x) => x.title === 'Assignment 1');
+      assert.equal(hidden.marks, null);
+      assert.equal(hidden.marksStatus, 'Pending');
+      assert.equal(hidden.remarks, null);
+      await sql('UPDATE academic_settings SET show_graded_assignment_marks = TRUE WHERE academic_year = $1', [fx.year]);
       const el = (await get('/eligibility')).body.data;
       assert.equal(el.result, 'Marks pending');
       assert.ok(el.subjects.every((s) => s.cie === null));

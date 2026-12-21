@@ -17,6 +17,11 @@ for it; thresholds come from `academic_settings` for that year. "Today" uses
 | `false` (default) | `status: "Pending"`, every number `null` (IA, assignment marks, CIE — also inside eligibility) | `"Final"`, numbers |
 | `true` | `"Provisional"`, numbers | `"Final"`, numbers |
 
+Individual graded assignments: marks and remarks are shown as soon as they
+are graded (`marksStatus: "Graded"`) — `academic_settings.show_graded_assignment_marks`,
+default on (z_034); off hides them until approval. The scaled assignment
+component, CIE and eligibility always wait for HOD approval.
+
 Eligibility is always the official `exam_feed` result (`Marks pending` until
 IA is approved and attendance finalised) — the switch does not change it.
 Attendance is live (per period) and shows `finalised: true` once the HOD

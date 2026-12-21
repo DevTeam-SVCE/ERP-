@@ -8,7 +8,8 @@
  * approved the section's IA ("Pending" before), unless
  * academic_settings.show_provisional_marks is on — then they are shown as
  * "Provisional". Eligibility is always the official exam_feed result, with
- * unapproved CIE values removed.
+ * unapproved CIE values removed. Individual graded assignment marks show at
+ * once unless academic_settings.show_graded_assignment_marks is off (z_034).
  */
 
 const repo = require('../repositories/studentPortalRepository');
@@ -182,7 +183,13 @@ async function assignments(libraryId) {
   const ctx = await load(libraryId);
   const rows = await repo.assignments(libraryId, ctx.section_id, ctx.academic_year);
   return rows.map((r) => {
-    const show = marksStatus(r.approved, ctx.settings) !== 'Pending';
+    const graded = r.marks != null;
+    const status = marksStatus(r.approved, ctx.settings);
+    // Individual graded marks (and the teacher's remarks) show at once when
+    // show_graded_assignment_marks is on (default, z_034); the scaled
+    // component / CIE / eligibility still wait for HOD approval (Q4).
+    const early = status === 'Pending' && ctx.settings.show_graded_assignment_marks;
+    const show = status !== 'Pending' || early;
     return {
       assignmentId: Number(r.assignment_id),
       subjectCode: r.subject_code,
@@ -197,8 +204,8 @@ async function assignments(libraryId) {
       submittedAt: r.submitted_at,
       pending: r.pending,
       marks: show ? num(r.marks) : null,
-      marksStatus: r.marks == null ? 'Not graded' : marksStatus(r.approved, ctx.settings),
-      remarks: r.remarks,
+      marksStatus: !graded ? 'Not graded' : (early ? 'Graded' : status),
+      remarks: show ? r.remarks : null,
     };
   });
 }
