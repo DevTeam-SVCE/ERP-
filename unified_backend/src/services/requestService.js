@@ -162,6 +162,10 @@ async function createRequest(principal, body) {
       if (!holdsRole(principal, 'cr', (r) => r.sectionId === onBehalf)) {
         throw new ApiError(403, 'Only an active CR of that section can raise a class request.', null, 'FORBIDDEN');
       }
+      if (!type.allows_section_requests) {
+        throw new ApiError(400, 'This request type cannot be raised for the whole section.',
+          [{ field: 'requestTypeId', message: 'Not a section request type' }], 'VALIDATION_FAILED');
+      }
       fields.onBehalfOfSectionId = onBehalf;
     }
   } else if (kind === 'faculty') {
@@ -566,6 +570,7 @@ function stopEscalationJob() {
 }
 
 module.exports = {
+  toListItem,
   createRequest,
   getRequest,
   listMine,

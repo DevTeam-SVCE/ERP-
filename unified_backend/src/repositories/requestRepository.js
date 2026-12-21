@@ -78,7 +78,8 @@ async function setDecisionPoint(db, requestId, { level, role }) {
 
 async function findType(db, typeId) {
   const { rows } = await db.query(
-    `SELECT request_type_id, type_name, applies_to, category, decision_level, requires_dates, is_active
+    `SELECT request_type_id, type_name, applies_to, category, decision_level, requires_dates,
+            allows_section_requests, is_active
        FROM request_types WHERE request_type_id = $1`,
     [typeId],
   );
@@ -341,7 +342,7 @@ async function canView(db, requestId, { userId, parentId }) {
   const { rows } = await db.query(
     `WITH ctx AS (
        SELECT r.request_id, r.requester_user_id, r.requester_kind, r.about_student_id,
-              r.requester_student_id, r.current_lab_id, t.category, r.request_type_id,
+              r.requester_student_id, r.current_lab_id, t.category, r.request_type_id, r.on_behalf_of_section_id,
               COALESCE(r.on_behalf_of_section_id, s.section_id, ab.section_id) AS section_id,
               COALESCE(sec.department_id, f.department_id, l.department_id)    AS department_id
          FROM requests r
@@ -360,6 +361,10 @@ async function canView(db, requestId, { userId, parentId }) {
                  AND sp.student_id IN (ctx.about_student_id, ctx.requester_student_id)))
         OR EXISTS (SELECT 1 FROM request_approvals ra
                     WHERE ra.request_id = ctx.request_id AND ra.approver_user_id = $2)
+        -- an active CR of the section a class request was raised for (step 4)
+        OR (ctx.on_behalf_of_section_id IS NOT NULL AND EXISTS (
+              SELECT 1 FROM user_roles cr JOIN roles cro ON cro.role_id = cr.role_id AND cro.role_name = 'cr'
+               WHERE cr.user_id = $2 AND cr.is_active AND cr.scope_section_id = ctx.on_behalf_of_section_id))
         OR EXISTS (
           SELECT 1
             FROM request_approvals ra
@@ -480,6 +485,30 @@ async function listMine(db, { userId, childIds }, { page, pageSize, status }) {
   return rows;
 }
 
+/** Requests raised on behalf of a section (by a CR or the class teacher). */
+async function listForSection(db, sectionId, { page, pageSize, status }) {
+  const { rows } = await db.query(
+    `SELECT ${SUMMARY_SELECT}, count(*) OVER () AS total_count
+       ${SUMMARY_FROM}
+      WHERE r.on_behalf_of_section_id = $1 AND ($2::text IS NULL OR r.status = $2)
+      ORDER BY r.created_at DESC, r.request_id DESC
+      LIMIT $3 OFFSET $4`,
+    [sectionId, status || null, pageSize, (page - 1) * pageSize],
+  );
+  return rows;
+}
+
+async function sectionRequestCounts(db, sectionId) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*) FILTER (WHERE status IN ('submitted', 'under_review'))::int AS open,
+            COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+            COUNT(*) FILTER (WHERE status = 'rejected')::int AS rejected
+       FROM requests WHERE on_behalf_of_section_id = $1`,
+    [sectionId],
+  );
+  return rows[0];
+}
+
 async function listInbox(db, { userId }, { page, pageSize, view, category }) {
   const where = view === 'decided'
     ? `EXISTS (SELECT 1 FROM request_approvals ra
@@ -544,6 +573,8 @@ module.exports = {
   timeline,
   names,
   listMine,
+  listForSection,
+  sectionRequestCounts,
   listInbox,
   notify,
   audit,

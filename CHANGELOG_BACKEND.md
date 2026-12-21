@@ -252,6 +252,31 @@ employee id instead of user id — each caught.
   rules, assignment marks with the setting on / off; mutation checks on the
   type chain and the setting.
 
+### Step 4 — CR features (`z_035_cr_portal`)
+
+- `/api/cr`: dashboard (section facts, section request counts and recent,
+  today's section timetable, section announcements), section requests list,
+  raise a class request, timetable, section announcements
+  (`docs/api/cr.md`).
+- Access: active `cr` role for the student's current section on a
+  student-portal session, re-checked every request (revoked or moved → 403).
+  The section always comes from the role; a section id in the body is
+  ignored.
+- Only types with `request_types.allows_section_requests` (z_035; Class
+  Request) can be raised for the section — enforced in the requests engine,
+  so `POST /requests` follows the same rule.
+- Both CRs of a section see the section's requests (`GET /requests/:id`
+  now also allows an active CR of the request's section); only the
+  requester withdraws.
+- No other student's marks, attendance or contact details in any CR response.
+
+Tests: `tests/db/crPortal.test.js` (9 cases: role / portal matrix, own
+section only, section request types, co-CR visibility, classmate and other
+section's CR denied, dashboard without other students' data, section-only
+announcements, revocation and section move take effect next call).
+Mutation checks: any-section CR role, body section honoured, CR seeing any
+section's requests, missing type flag — each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
