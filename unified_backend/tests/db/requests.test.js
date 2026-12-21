@@ -35,8 +35,10 @@ async function setup(http, sql) {
     token: await token(portal, acct), body,
   });
   const raise = async (portal, acct, typeName, extra = {}) => {
+    const dates = ['Leave', 'Duty Leave'].includes(typeName) && !extra.fromDate
+      ? { fromDate: '2026-09-01', toDate: '2026-09-01' } : {};
     const res = await as(portal, acct, 'POST', '', {
-      requestTypeId: await typeId(typeName), subject: `${typeName} please`, ...extra,
+      requestTypeId: await typeId(typeName), subject: `${typeName} please`, ...dates, ...extra,
     });
     assert.equal(res.status, 201, res.text);
     return res.body.data;
@@ -296,6 +298,100 @@ test('withdraw, escalation job and escalate-now', { skip: SKIP }, async (t) => {
       assert.equal(ok.body.data.current.approverRole, 'hod');
       assert.equal(await notified(r.requestId, a.classTeacher.userId), 2);
       assert.equal(await notified(r.requestId, a.hod.userId), 1);
+    });
+  });
+});
+
+test('who decides: request_decision_rules (z_032)', { skip: SKIP }, async (t) => {
+  await withApp(async ({ http, sql }) => {
+    const { a, as, raise, typeId } = await setup(http, sql);
+    const approve = (portal, acct, id) => as(portal, acct, 'POST', `/${id}/decision`, { decision: 'approve' })
+      .then((r) => { assert.equal(r.status, 200, r.text); return r.body.data; });
+
+    await t.test('leave up to 2 days: the class teacher decides', async () => {
+      const r = await raise('student', a.student, 'Leave', { fromDate: '2026-09-01', toDate: '2026-09-02' });
+      assert.deepEqual(r.decidesAt, { level: 1, approverRole: 'class_teacher' });
+      assert.equal((await approve('faculty', a.classTeacher, r.requestId)).status, 'approved');
+    });
+
+    await t.test('longer leave: class teacher recommends, the HOD decides', async () => {
+      const r = await raise('student', a.student, 'Leave', { fromDate: '2026-09-01', toDate: '2026-09-03' });
+      assert.deepEqual(r.decidesAt, { level: 2, approverRole: 'hod' });
+      const rec = await approve('faculty', a.classTeacher, r.requestId);
+      assert.equal(rec.status, 'under_review');
+      assert.equal(rec.current.approverRole, 'hod');
+      assert.equal((await approve('hod', a.hod, r.requestId)).status, 'approved');
+    });
+
+    await t.test('leave needs dates; toDate needs fromDate', async () => {
+      const noDates = await as('student', a.student, 'POST', '', { requestTypeId: await typeId('Leave'), subject: 'Leave' });
+      assert.equal(noDates.status, 400);
+      const onlyTo = await as('student', a.student, 'POST', '', {
+        requestTypeId: await typeId('Bonafide'), subject: 'Bonafide', toDate: '2026-09-01',
+      });
+      assert.equal(onlyTo.status, 400);
+    });
+
+    await t.test('defaults: condonation and academic requests → dean; TC → principal; NOC → HOD; others → first level', async () => {
+      const expect = {
+        'Attendance Condonation': [3, 'dean'], 'Re-test': [3, 'dean'], 'Subject Change': [3, 'dean'],
+        Transfer: [3, 'dean'], 'Transfer Certificate': [3, 'principal'], NOC: [2, 'hod'],
+        'Fee Waiver': [3, 'principal'], Scholarship: [3, 'principal'], Bonafide: [1, 'class_teacher'],
+      };
+      for (const [name, [level, role]] of Object.entries(expect)) {
+        const r = await raise('student', a.student, name);
+        assert.deepEqual(r.decidesAt, { level, approverRole: role }, name);
+      }
+      // Faculty leave has no faculty rule: first level (HOD) decides.
+      const fl = await raise('faculty', a.teacher, 'Leave', { fromDate: '2026-09-01', toDate: '2026-09-05' });
+      assert.deepEqual(fl.decidesAt, { level: 1, approverRole: 'hod' });
+    });
+
+    await t.test('TC end to end: class teacher and HOD recommend, the principal decides', async () => {
+      const r = await raise('student', a.student, 'Transfer Certificate');
+      assert.equal((await approve('faculty', a.classTeacher, r.requestId)).current.approverRole, 'hod');
+      assert.equal((await approve('hod', a.hod, r.requestId)).current.approverRole, 'principal');
+      assert.equal((await approve('principal', a.principal, r.requestId)).status, 'approved');
+    });
+
+    await t.test('types list the rules for the requester', async () => {
+      const types = (await as('student', a.student, 'GET', '/types')).body.data;
+      const leave = types.find((x) => x.name === 'Leave');
+      assert.equal(leave.requiresDates, true);
+      assert.deepEqual(leave.decisionRules, [{ maxDays: 2, decidedBy: 'class_teacher' }, { maxDays: null, decidedBy: 'hod' }]);
+      const fac = (await as('faculty', a.teacher, 'GET', '/types')).body.data.find((x) => x.name === 'Leave');
+      assert.deepEqual(fac.decisionRules, [], 'student-only rules are not shown to faculty');
+    });
+
+    await t.test('rules are data: an edit applies to new requests, not to ones in flight', async () => {
+      const before = await raise('student', a.student, 'Leave', { fromDate: '2026-09-01', toDate: '2026-09-04' });
+      await sql(`UPDATE request_decision_rules SET max_days = 5
+                  WHERE request_type_id = $1 AND requester_kind = 'student' AND max_days = 2`, [await typeId('Leave')]);
+      const after = await raise('student', a.student, 'Leave', { fromDate: '2026-09-01', toDate: '2026-09-04' });
+      assert.deepEqual(after.decidesAt, { level: 1, approverRole: 'class_teacher' });
+      assert.equal((await approve('faculty', a.classTeacher, after.requestId)).status, 'approved');
+      assert.equal((await approve('faculty', a.classTeacher, before.requestId)).status, 'under_review', 'in flight: still HOD');
+    });
+
+    await t.test('a decision role missing from the chain means the top of the chain', async () => {
+      await sql(`INSERT INTO request_decision_rules (request_type_id, requester_kind, decision_role)
+                 VALUES ($1, 'faculty', 'class_teacher')`, [await typeId('Duty Leave')]);
+      const r = await raise('faculty', a.teacher, 'Duty Leave');
+      assert.deepEqual(r.decidesAt, { level: 2, approverRole: 'dean' });
+    });
+
+    await t.test('re-running z_032 keeps admin edits (no re-seeding)', async () => {
+      const fs = require('fs');
+      const path = require('path');
+      const noc = await typeId('NOC');
+      await sql('DELETE FROM request_decision_rules WHERE request_type_id = $1', [noc]);
+      await sql(`UPDATE request_decision_rules SET decision_role = 'principal' WHERE request_type_id = $1`, [await typeId('Re-test')]);
+      await sql(fs.readFileSync(path.join(__dirname, '../../../database/migrations/z_032_request_decision_rules.sql'), 'utf8'));
+      assert.equal(Number((await sql('SELECT count(*) FROM request_decision_rules WHERE request_type_id = $1', [noc])).rows[0].count), 0);
+      const role = (await sql('SELECT decision_role FROM request_decision_rules WHERE request_type_id = $1', [await typeId('Re-test')])).rows[0].decision_role;
+      assert.equal(role, 'principal');
+      await assert.rejects(sql(`INSERT INTO request_decision_rules (request_type_id, decision_role) VALUES ($1, 'md')`, [noc]),
+        /chk_decision_rule_role/);
     });
   });
 });

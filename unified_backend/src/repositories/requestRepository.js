@@ -37,19 +37,48 @@ const APPLIES_TO = {
 
 async function listTypes(db, kind) {
   const { rows } = await db.query(
-    `SELECT request_type_id AS "requestTypeId", type_name AS name, category, description,
-            decision_level AS "decisionLevel"
-       FROM request_types
-      WHERE is_active AND applies_to = ANY($1::text[])
-      ORDER BY type_name`,
-    [APPLIES_TO[kind] || []],
+    `SELECT t.request_type_id AS "requestTypeId", t.type_name AS name, t.category, t.description,
+            t.requires_dates AS "requiresDates",
+            COALESCE((SELECT json_agg(json_build_object('maxDays', d.max_days, 'decidedBy', d.decision_role)
+                                      ORDER BY d.max_days NULLS LAST)
+                        FROM request_decision_rules d
+                       WHERE d.request_type_id = t.request_type_id AND d.is_active
+                         AND (d.requester_kind = $2 OR (d.requester_kind IS NULL AND NOT EXISTS (
+                               SELECT 1 FROM request_decision_rules k
+                                WHERE k.request_type_id = t.request_type_id AND k.is_active AND k.requester_kind = $2)))),
+                     '[]'::json) AS "decisionRules"
+       FROM request_types t
+      WHERE t.is_active AND t.applies_to = ANY($1::text[])
+      ORDER BY t.type_name`,
+    [APPLIES_TO[kind] || [], kind],
   );
   return rows;
 }
 
+/**
+ * Active decision rules for a type that can apply to this requester kind,
+ * most specific first: own-kind before any-kind, then smallest max_days,
+ * then open-ended rules (z_032).
+ */
+async function decisionRules(db, typeId, kind) {
+  const { rows } = await db.query(
+    `SELECT rule_id, requester_kind, max_days, decision_role
+       FROM request_decision_rules
+      WHERE request_type_id = $1 AND is_active AND (requester_kind = $2 OR requester_kind IS NULL)
+      ORDER BY (requester_kind IS NULL), max_days NULLS LAST, rule_id`,
+    [typeId, kind],
+  );
+  return rows.map((r) => ({ ...r, rule_id: Number(r.rule_id), max_days: r.max_days == null ? null : Number(r.max_days) }));
+}
+
+async function setDecisionPoint(db, requestId, { level, role }) {
+  await db.query('UPDATE requests SET decides_at_level = $2, decides_at_role = $3 WHERE request_id = $1',
+    [requestId, level, role]);
+}
+
 async function findType(db, typeId) {
   const { rows } = await db.query(
-    `SELECT request_type_id, type_name, applies_to, category, decision_level, is_active
+    `SELECT request_type_id, type_name, applies_to, category, decision_level, requires_dates, is_active
        FROM request_types WHERE request_type_id = $1`,
     [typeId],
   );
@@ -114,7 +143,7 @@ async function staffLabs(db, staffId) {
 async function routingContext(db, requestId) {
   const { rows } = await db.query(
     `SELECT r.request_id, r.requester_kind, r.requester_user_id, r.status, r.current_level,
-            r.current_lab_id, t.category, t.decision_level, t.type_name,
+            r.current_lab_id, t.category, t.decision_level, t.type_name, r.decides_at_level,
             COALESCE(r.on_behalf_of_section_id, s.section_id, ab.section_id) AS section_id,
             COALESCE(sec.department_id, f.department_id, l.department_id)    AS department_id
        FROM requests r
@@ -137,6 +166,7 @@ async function routingContext(db, requestId) {
     currentLevel: r.current_level == null ? null : Number(r.current_level),
     category: r.category,
     decisionLevel: Number(r.decision_level),
+    decidesAtLevel: r.decides_at_level == null ? null : Number(r.decides_at_level),
     typeName: r.type_name,
     sectionId: r.section_id == null ? null : Number(r.section_id),
     departmentId: r.department_id == null ? null : Number(r.department_id),
@@ -354,7 +384,8 @@ const SUMMARY_SELECT = `
   COALESCE(obd.department_code, stsd.department_code, absd.department_code, fad.department_code) AS department_code,
   COALESCE(obsem.semester_number, stsem.semester_number, absem.semester_number) AS semester_number,
   COALESCE(ob.section_name, sts.section_name, abs.section_name) AS section_name,
-  r.on_behalf_of_section_id, r.about_student_id, ab.name AS about_student_name, ab.usn AS about_student_usn`;
+  r.on_behalf_of_section_id, r.about_student_id, ab.name AS about_student_name, ab.usn AS about_student_usn,
+  r.decides_at_level, r.decides_at_role`;
 
 const SUMMARY_FROM = `
   FROM requests r
@@ -469,7 +500,7 @@ async function audit(db, userId, action, requestId, details) {
 module.exports = {
   OPEN,
   listTypes,
-  findType,
+  findType, decisionRules, setDecisionPoint,
   typeAppliesTo,
   routesFor,
   sectionDepartment,

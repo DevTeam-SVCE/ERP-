@@ -158,6 +158,36 @@ path escape, upload → download for faculty and meeting documents, random
 meeting names). Mutation checks: serving all of `/uploads`, any-HOD access,
 no path containment and no meeting check are each caught.
 
+### Requests: who decides is configurable (`z_032_request_decision_rules`)
+
+- `request_decision_rules`: request type × requester kind (or any) × length
+  in days (or any) → decision role. Most specific rule wins; a role not in
+  the chain means the top of the chain; no rule → first level. Resolved once
+  when a request is raised (`requests.decides_at_level / decides_at_role`,
+  `decidesAt` in the API), so edits affect new requests only.
+- Defaults: student leave ≤ 2 days → class teacher, longer → HOD; Attendance
+  Condonation, Re-test, Subject Change, Transfer (inter-section /
+  department) → dean; Transfer Certificate → principal; NOC → HOD; Fee
+  Waiver, Scholarship → principal; others → first level. Seeded once per
+  type; admin edits survive re-runs.
+- New types: Attendance Condonation, Re-test, Subject Change, Transfer
+  Certificate. Leave and Duty Leave require dates (`requiresDates`).
+- `GET /requests/types` lists each type's rules for the caller.
+- Tests: 10 more cases in `tests/db/requests.test.js` (each default, leave
+  length bands, dates required, TC end to end, rule edit vs. requests in
+  flight, role missing from chain, z_032 re-run keeps edits, MD refused);
+  mutation checks on length bands, missing-role fallback, stored decision
+  point and required dates.
+
+### TODO
+
+- **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
+  `/api/auth/faculty/login`, `/api/hod/auth/*`, `POST /api/auth/login`
+  without `portal`; `JWT_EXPIRES_IN`) once the frontend uses portal logins
+  with refresh. New portal logins already use 15-minute access / 7-day
+  rotating refresh. Legacy sessions are re-checked against the database on
+  every request and end on logout or role / account changes.
+
 ## Phase 1B — database fixes (z_017 … z_029)
 
 Decisions D1–D6 and the IA / attendance approval flow were approved after the

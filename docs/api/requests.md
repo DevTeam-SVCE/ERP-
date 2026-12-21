@@ -17,12 +17,29 @@ approver role + scope rule); the MD is never an approver (database CHECK).
 - A level with no active approver — or whose only approver is the requester
   (nobody approves their own request) — is recorded as `skipped` and the
   request goes to the next level.
-- **Decision level** (`request_types.decision_level`): approval at or above it
-  decides the request; approval below it is a recommendation and moves the
-  request up. Defaults: Leave, Bonafide, Duty Leave, Class Request, Lab
-  Requirement, Parent Concern, Resource Request, Other → 1; NOC, Transfer → 2;
-  Fee Waiver, Scholarship → 3 (capped at the chain length). If no higher
-  approver exists, a recommendation decides.
+- **Who decides** is data (`request_decision_rules`, z_032): request type +
+  requester kind (or any) + length in days (or any) → decision role. The most
+  specific rule wins (own kind before any kind, then the smallest `max_days`
+  covering the request, then open-ended rules). Approval at that role's level
+  decides; approval below it is a recommendation and moves the request up.
+  If the role is not in the requester's chain, the top of the chain decides.
+  No rule → `request_types.decision_level` (default 1 = first level). The
+  point is fixed when the request is raised (`decidesAt` in the detail), so
+  rule edits apply to new requests only. If no higher approver exists, a
+  recommendation decides.
+
+  | Type | Decided by |
+  |---|---|
+  | Leave (student) | ≤ 2 days: class teacher; longer: HOD |
+  | Attendance Condonation, Re-test, Subject Change, Transfer (inter-section / department) | dean |
+  | Transfer Certificate | principal |
+  | NOC | HOD |
+  | Fee Waiver, Scholarship | principal |
+  | everything else (incl. faculty leave, Duty Leave) | first level |
+
+  Length = calendar days from `fromDate` to `toDate`, inclusive.
+  `requiresDates` types (Leave, Duty Leave) need `fromDate`. Rules are edited
+  by the admin (API in step 13; until then in the database).
 - **Reject** closes the request at any level. **Forward** moves it up without
   a recommendation. Both need remarks.
 
@@ -45,7 +62,7 @@ approver role + scope rule); the MD is never an approver (database CHECK).
 
 | Method | Path | Access | |
 |---|---|---|---|
-| GET | `/requests/types` | student (incl. CR), parent, faculty, lab technician | types the caller may raise |
+| GET | `/requests/types` | student (incl. CR), parent, faculty, lab technician | types the caller may raise, with `requiresDates` and `decisionRules: [{ maxDays, decidedBy }]` for this requester |
 | POST | `/requests` | same | ✎ raise |
 | GET | `/requests/mine?status=&page=&pageSize=` | same | own requests; a parent also sees requests by or about linked children |
 | GET | `/requests/inbox?status=pending\|decided&category=` | class teacher, HOD, faculty (lab in-charge), dean, principal | `pending`: requests at the caller's level **and** scope; `decided`: ones the caller decided |
@@ -100,6 +117,7 @@ MD and admin sessions have no access (403).
       { "level": 2, "role": "hod", "status": "pending", "by": null, "remarks": null,
         "reachedAt": "2026-09-04T09:00:00Z", "decidedAt": null, "escalated": false }
     ],
+    "decidesAt": { "level": 2, "approverRole": "hod" },
     "actions": { "canDecide": false, "canWithdraw": true, "canEscalate": false },
     "finalDecisionAt": null, "createdAt": "2026-09-01T08:02:11Z"
   }

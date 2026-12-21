@@ -5,8 +5,11 @@
  * The request sits at one level at a time; a level with no active approver
  * (or whose only approver is the requester) is recorded as `skipped`.
  *
- *   approve  — at or above the type's decision_level: request approved.
- *              Below it: a recommendation, the request moves up.
+ *   approve  — at or above the request's decision point: request approved.
+ *              Below it: a recommendation, the request moves up. The
+ *              decision point comes from request_decision_rules (type,
+ *              requester kind, length in days → decision role), resolved
+ *              once when the request is raised (z_032).
  *   reject   — closes the request at any level.
  *   forward  — moves up without a recommendation (remarks required).
  *   withdraw — the requester, while open.
@@ -97,6 +100,34 @@ const label = (summary) => `${summary.type_name}: ${summary.subject}`;
 
 // ─── Create ─────────────────────────────────────────────────────────────────
 
+/** Inclusive calendar days between two YYYY-MM-DD dates, or null. */
+function spanDays(fromDate, toDate) {
+  if (!fromDate) return null;
+  const from = Date.parse(`${String(fromDate).slice(0, 10)}T00:00:00Z`);
+  const to = Date.parse(`${String(toDate || fromDate).slice(0, 10)}T00:00:00Z`);
+  return Math.round((to - from) / 86400000) + 1;
+}
+
+/**
+ * Level whose approval decides the request. The first matching rule (most
+ * specific; a rule with max_days applies only when the request's length is
+ * known and within it) names a role; the decision point is that role's level
+ * in this chain. A role not in the chain → the top level (never lower than
+ * asked). No rule → request_types.decision_level, capped at the top level.
+ */
+async function resolveDecisionPoint(db, { type, kind, routes, fromDate, toDate }) {
+  const top = routes[routes.length - 1];
+  const days = spanDays(fromDate, toDate);
+  const rules = await repo.decisionRules(db, type.request_type_id, kind);
+  const rule = rules.find((r) => r.max_days == null || (days != null && days <= r.max_days));
+  if (!rule) {
+    const level = Math.min(Number(type.decision_level) || 1, top.level);
+    return { level, role: routes.find((r) => r.level === level).approver_role, ruleId: null, days };
+  }
+  const route = routes.find((r) => r.approver_role === rule.decision_role) || top;
+  return { level: route.level, role: route.approver_role, ruleId: rule.rule_id, days };
+}
+
 async function createRequest(principal, body) {
   const kind = requesterKind(principal);
   if (!kind) throw new ApiError(403, 'Requests cannot be raised from this portal.', null, 'FORBIDDEN');
@@ -105,6 +136,11 @@ async function createRequest(principal, body) {
   if (!type || !type.is_active || !repo.typeAppliesTo(type, kind)) {
     throw new ApiError(400, 'This request type is not available to you.',
       [{ field: 'requestTypeId', message: 'Not available for this requester' }], 'VALIDATION_FAILED');
+  }
+
+  if (type.requires_dates && !body.fromDate) {
+    throw new ApiError(400, 'This request needs a from date (and to date for more than one day).',
+      [{ field: 'fromDate', message: 'Required for this request type' }], 'VALIDATION_FAILED');
   }
 
   const fields = {
@@ -166,12 +202,17 @@ async function createRequest(principal, body) {
 
   const requestId = await withTransaction(async (db) => {
     const id = await repo.insertRequest(db, fields);
+    const point = await resolveDecisionPoint(db, {
+      type, kind, routes, fromDate: fields.fromDate, toDate: fields.toDate,
+    });
+    await repo.setDecisionPoint(db, id, point);
     const ctx = await repo.routingContext(db, id);
     const at = await routeFrom(db, ctx, routes, 1, 'submitted');
     if (!at) throw stepNotAllowed('No approver is available for this request right now.');
     const summary = await repo.findSummary(db, id);
     await repo.audit(db, principal.userId, 'REQUEST_CREATED', id, {
       type: type.type_name, kind, level: at.level, approverRole: at.route.approver_role,
+      decidesAt: { level: point.level, role: point.role, ruleId: point.ruleId, days: point.days },
     });
     await repo.notify(db, at.holders, {
       title: `New request: ${type.type_name}`,
@@ -248,6 +289,8 @@ async function getRequest(principal, requestId) {
     attachmentUrl: r.supporting_document_url,
     onBehalfOfSectionId: r.on_behalf_of_section_id == null ? null : Number(r.on_behalf_of_section_id),
     finalDecisionAt: r.final_decision_at,
+    decidesAt: r.decides_at_level == null ? null
+      : { level: Number(r.decides_at_level), approverRole: r.decides_at_role },
     current,
     timeline: steps.map((s) => ({
       level: Number(s.approval_level),
@@ -323,7 +366,8 @@ async function decide(principal, requestId, { decision, remarks }) {
     const ctx = await repo.routingContext(db, id);
     const routes = await repo.routesFor(db, ctx.kind, ctx.category);
     const lastLevel = routes.length ? routes[routes.length - 1].level : level;
-    const decisionLevel = Math.min(ctx.decisionLevel, lastLevel);
+    // Resolved when raised (z_032); older rows fall back to the type's level.
+    const decisionLevel = Math.min(ctx.decidesAtLevel ?? ctx.decisionLevel, lastLevel);
     const summary = await repo.findSummary(db, id);
 
     if (decision === 'reject') {

@@ -13,8 +13,10 @@ const createRules = [
   body('description').optional({ nullable: true }).isString().isLength({ max: 5000 }),
   body('fromDate').optional({ nullable: true }).isISO8601({ strict: true }).withMessage('fromDate must be YYYY-MM-DD'),
   body('toDate').optional({ nullable: true }).isISO8601({ strict: true }).withMessage('toDate must be YYYY-MM-DD')
-    .custom((to, { req }) => !req.body.fromDate || to >= req.body.fromDate)
-    .withMessage('toDate must not be before fromDate'),
+    .custom((to, { req }) => !!req.body.fromDate).withMessage('toDate needs a fromDate')
+    .custom((to, { req }) => to >= req.body.fromDate).withMessage('toDate must not be before fromDate')
+    .custom((to, { req }) => (Date.parse(to) - Date.parse(req.body.fromDate)) / 86400000 < 366)
+    .withMessage('A request can span at most one year'),
   body('onBehalfOfSectionId').optional({ nullable: true }).isInt({ min: 1 }).toInt(),
   body('aboutStudentId').optional({ nullable: true }).isString().trim().isLength({ min: 1, max: 50 }),
   body('labId').optional({ nullable: true }).isInt({ min: 1 }).toInt(),
