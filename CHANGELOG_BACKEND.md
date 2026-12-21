@@ -277,6 +277,27 @@ announcements, revocation and section move take effect next call).
 Mutation checks: any-section CR role, body section honoured, CR seeing any
 section's requests, missing type flag — each caught.
 
+### Step 5 — parent portal
+
+- `/api/parent`: dashboard (every linked child: attendance, CIE, fees,
+  eligibility, open requests, recent announcements; masked parent phone),
+  per-child summary / attendance / marks / results / eligibility, and the
+  parent's own notifications (`docs/api/parent.md`). Fees endpoints come with
+  step 9; requests about a child already use `POST /requests`.
+- Access: role `parent` on a parent-portal session; `:studentId` must be
+  linked in `student_parents` and Enrolled / On Leave, re-checked on every
+  request (404 otherwise). Unlinking, the child leaving, or the parent going
+  inactive take effect on the next call; no linked child left → session ends.
+- The child views reuse the student-portal service: same Q4 gate, published
+  results only, no CR data, no staff contact details. No migration.
+
+Tests: `tests/db/parentPortal.test.js` (9 cases: portal matrix incl. the
+parent's own account on another portal, masked phone and no contact leaks,
+linked child vs other parent's child vs unknown id on every child endpoint,
+Q4 gate, requests about the child, child who left, unlinking, inactive
+parent). Mutation checks: any parent's child, left children visible, missing
+portal check, CR flag in the summary — each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
