@@ -112,3 +112,38 @@ async function closePool() {
 }
 
 module.exports = { SKIP, DB, srcRequire, pool, withRollback, mockRes, closePool };
+
+/**
+ * Start the real Express app on a free port inside withRollback(), call
+ * fn({ base, sql, login }) and stop the server. Every query the app runs goes
+ * through the rolled-back transaction.
+ */
+async function withApp(fn) {
+  const app = srcRequire('app');
+  return withRollback(async ({ sql }) => {
+    const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+    const base = `http://127.0.0.1:${server.address().port}/api`;
+    const http = async (method, path, { token, body, headers = {} } = {}) => {
+      const res = await fetch(base + path, {
+        method,
+        headers: {
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...headers,
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* binary / empty */ }
+      return { status: res.status, body: json, text, headers: res.headers };
+    };
+    try {
+      return await fn({ base, sql, http });
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+}
+
+module.exports.withApp = withApp;
