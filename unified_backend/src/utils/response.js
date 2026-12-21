@@ -9,10 +9,18 @@
 // ═════════════════════════════════════════════════════════════════════════════
 
 class ApiError extends Error {
-  constructor(statusCode, message, details = null) {
+  /**
+   * @param {number} statusCode
+   * @param {string} message   safe to show to the user
+   * @param {*}      details   optional (e.g. field errors)
+   * @param {string} code      optional machine code for error.code
+   *                           (BACKEND_PLAN §3.2); defaults by status
+   */
+  constructor(statusCode, message, details = null, code = null) {
     super(message);
     this.statusCode = statusCode;
     this.details = details;
+    this.code = code;
     this.name = 'ApiError';
   }
 }

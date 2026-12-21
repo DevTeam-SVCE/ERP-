@@ -11,7 +11,8 @@ same `401 INVALID_CREDENTIALS` whatever the reason.
 | POST | `/auth/logout` | any session | ✎ revokes the refresh family |
 | GET | `/auth/me` | any session | allowed while a password change is pending |
 | POST | `/auth/change-password` | any session | ✎ allowed while a password change is pending |
-| POST | `/auth/admin/login`, `/auth/faculty/login`, `/hod/auth/login` | public | **legacy**, unchanged response shapes; mapped to portals `admin`, `faculty` / `hod` (when `departmentCode` sent), `hod` |
+| POST | `/auth/switch-portal` | any session | ✎ `{ portal, client? }` → new session for another portal the user holds; 403 otherwise |
+| POST | `/auth/admin/login`, `/auth/faculty/login`, `/hod/auth/login`, `/auth/login` without `portal` | public | **legacy**, unchanged response shapes and `JWT_EXPIRES_IN` lifetime; same credential and role check (portals `admin`, `faculty`, `hod` when `departmentCode` is sent — must be HOD of that department — and `hod` by e-mail); revocable session, no refresh token |
 
 ## POST /auth/login
 
@@ -20,7 +21,10 @@ same `401 INVALID_CREDENTIALS` whatever the reason.
 ```
 
 `portal` ∈ `admin | md | principal | dean | hod | faculty | lab | student | parent`.
-`identifier`: username or email; students also by USN; parents also by phone (Q2).
+`identifier`: students — USN (any case), or library_id while the USN is not assigned;
+parents — phone number (any format, last 10 digits) or e-mail; everyone else —
+username or e-mail. `client`: `web` (default; refresh token as an httpOnly cookie
+on `/api/auth`) or `app` (refresh token in the body).
 
 | Portal | Active role required |
 |---|---|
@@ -29,7 +33,7 @@ same `401 INVALID_CREDENTIALS` whatever the reason.
 | hod | `hod` |
 | faculty | `faculty` (linked faculty row ACTIVE) |
 | lab | `lab_technician` (≥ 1 active lab assignment) |
-| student | `student` (linked student enrolled) |
+| student | `student` (linked student `Enrolled` or `On Leave`) |
 | parent | `parent` (≥ 1 linked child) |
 
 **200**
@@ -86,5 +90,10 @@ if either is gone → `401 SESSION_INVALID` and the family is revoked.
 
 ## POST /auth/change-password
 
-`{ "currentPassword": "…", "newPassword": "…" }`. Policy: ≥ 8 chars, letters
-and digits, not equal to the username. Revokes every other session. ✎
+`{ "currentPassword": "…", "newPassword": "…" }`. Policy: 8–100 chars, a letter
+and a digit, not the username, not the current password. Wrong current password
+or policy failure → `400 VALIDATION_FAILED` with field details (values never
+echoed). Keeps this session and ends every other session of the user. ✎
+
+While `mustChangePassword` is true, every other route returns
+`403 PASSWORD_CHANGE_REQUIRED`.

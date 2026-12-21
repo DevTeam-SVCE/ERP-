@@ -5,6 +5,7 @@
  */
 
 const { pool } = require('../config/db');
+const { visibleSectionIds } = require('../services/scopeService');
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
 const studentService = require('../services/studentService');
@@ -212,8 +213,9 @@ const getStudentsBySection = async (req, res) => {
        JOIN sections  sec ON sec.section_id  = s.section_id
        WHERE sem.semester_number = $1
          AND UPPER(sec.section_name) = $2
+         AND ($3::bigint[] IS NULL OR s.section_id = ANY($3::bigint[]))
        ORDER BY s.name ASC`,
-      [semesterNumber, sectionName]
+      [semesterNumber, sectionName, await visibleSectionIds(req.principal)]
     );
     res.json({ students: result.rows });
   } catch (err) {

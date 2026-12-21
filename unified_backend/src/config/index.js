@@ -105,6 +105,16 @@ const config = {
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
   },
 
+  // Sessions and login protection (BACKEND_PLAN §2.2). The legacy login
+  // endpoints keep JWT_EXPIRES_IN until the frontends use /auth/refresh.
+  auth: {
+    accessTtl:         process.env.AUTH_ACCESS_TTL || '15m',
+    refreshTtlDays:    parseInt(process.env.AUTH_REFRESH_TTL_DAYS, 10) || 7,
+    maxFailedLogins:   parseInt(process.env.AUTH_MAX_FAILED_LOGINS, 10) || 5,
+    lockMinutes:       parseInt(process.env.AUTH_LOCK_MINUTES, 10) || 15,
+    loginRateLimitMax: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || 50,
+  },
+
   // Logging configuration
   logging: {
     level:             process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),

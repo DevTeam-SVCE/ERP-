@@ -50,8 +50,23 @@ const industryProjectRoutes = require('./industryProject.routes');
 const otherCurricularRoutes = require('./otherCurricular.routes');
 
 // ── Mount Routes ─────────────────────────────────────────────────────────────
+// Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
+// Legacy routers keep their own per-route checks below this rule; the app
+// refuses to start if any /api route is left without one (assertRouteCoverage).
+//
+//   STAFF  = faculty (every HOD, class teacher, coordinator also holds it) + admins
+//   ADMIN  = admin / super_admin, on an admin-portal session only
+// Students, parents, lab technicians and pure MD / principal / dean accounts
+// never reach the legacy staff routers.
 
-router.get('/', (req, res) => {
+const { access } = require('../middleware/access');
+
+const ADMIN = ['admin', 'super_admin'];
+const STAFF = ['faculty', ...ADMIN];
+const FACULTY = ['faculty'];
+const HOD = ['hod'];
+
+router.get('/', access.public(), (req, res) => {
   res.json({
     success: true,
     message: 'Unified ERP API is running',
@@ -59,47 +74,49 @@ router.get('/', (req, res) => {
   });
 });
 
+// Public: logins (session routes inside authenticate themselves)
+router.use('/auth', access.public(), authRoutes);
+router.use('/hod/auth', access.public(), slAuthRoutes);              // legacy HOD e-mail login
+
 // Core
-router.use('/auth', authRoutes);
-router.use('/students', studentRoutes);
-router.use('/dropdown', dropdownRoutes);
-router.use('/transfer', transferRoutes);
-router.use('/export', exportRoutes);
-router.use('/audit-logs', auditRoutes);
-router.use('/settings', settingsRoutes);
-router.use('/admin-users', adminUsersRoutes);
-router.use('/analytics', analyticsRoutes);
-router.use('/analytics/attendance', attendanceAnalyticsRoutes);
+router.use('/students', access({ roles: STAFF }), studentRoutes);   // per-route rules inside
+router.use('/dropdown', access({ roles: STAFF }), dropdownRoutes);  // was public (A7)
+router.use('/transfer', access({ roles: ADMIN }), transferRoutes);
+router.use('/export', access({ roles: ADMIN }), exportRoutes);
+router.use('/audit-logs', access({ roles: STAFF }), auditRoutes);
+router.use('/settings', access({ roles: ADMIN }), settingsRoutes);
+router.use('/admin-users', access({ roles: ADMIN }), adminUsersRoutes);
+router.use('/analytics', access({ roles: STAFF }), analyticsRoutes);
+router.use('/analytics/attendance', access({ roles: STAFF }), attendanceAnalyticsRoutes);
 
 // Dashboard
-router.use('/dashboard', dashboardRoutes);
+router.use('/dashboard', access({ roles: STAFF }), dashboardRoutes);
 
 // Academic
-router.use('/achievements', achievementsRoutes);
-router.use('/assignments', assignmentRoutes);
-router.use('/attendance', attendanceRoutes);
-router.use('/ia-marks', iaMarksRoutes);
-router.use('/ai-checker', aiCheckerRoutes);
-router.use('/schedules', scheduleRoutes);
-router.use('/meetings', meetingRoutes);
+router.use('/achievements', access({ roles: STAFF }), achievementsRoutes);
+router.use('/assignments', access({ roles: STAFF }), assignmentRoutes);
+router.use('/attendance', access({ roles: STAFF }), attendanceRoutes);
+router.use('/ia-marks', access({ roles: STAFF }), iaMarksRoutes);
+router.use('/ai-checker', access({ roles: FACULTY }), aiCheckerRoutes);   // was public (A7)
+router.use('/schedules', access({ roles: STAFF }), scheduleRoutes);
+router.use('/meetings', access({ roles: STAFF }), meetingRoutes);
 
 // Faculty & Management
-router.use('/faculty', facultyRoutes);
-router.use('/roles', roleRoutes);
-router.use('/hod/student-list', studentListRoutes);  // HOD section dashboard
-router.use('/hod/academic', hodAcademicRoutes);
-router.use('/hod/auth', slAuthRoutes);               // HOD alt auth
+router.use('/faculty', access({ roles: STAFF }), facultyRoutes);
+router.use('/roles', access({ roles: STAFF }), roleRoutes);
+router.use('/hod/student-list', access({ roles: HOD }), studentListRoutes);
+router.use('/hod/academic', access({ roles: HOD }), hodAcademicRoutes);
 
 // Admin-only registries (no department scoping)
-router.use('/admin/faculty', adminFacultyRoutes);
-router.use('/admin/non-teaching-staff', nonTeachingStaffRoutes);
+router.use('/admin/faculty', access({ roles: ADMIN }), adminFacultyRoutes);
+router.use('/admin/non-teaching-staff', access({ roles: ADMIN }), nonTeachingStaffRoutes);
 
 // Extracurricular Activities
-router.use('/activities/cultural', culturalActivityRoutes);
-router.use('/activities/sports', sportsActivityRoutes);
-router.use('/activities/technical', technicalEventRoutes);
-router.use('/activities/hackathons', hackathonRoutes);
-router.use('/activities/industry-projects', industryProjectRoutes);
-router.use('/activities/other-curricular', otherCurricularRoutes);
+router.use('/activities/cultural', access({ roles: STAFF }), culturalActivityRoutes);
+router.use('/activities/sports', access({ roles: STAFF }), sportsActivityRoutes);
+router.use('/activities/technical', access({ roles: STAFF }), technicalEventRoutes);
+router.use('/activities/hackathons', access({ roles: STAFF }), hackathonRoutes);
+router.use('/activities/industry-projects', access({ roles: STAFF }), industryProjectRoutes);
+router.use('/activities/other-curricular', access({ roles: STAFF }), otherCurricularRoutes);
 
 module.exports = router;

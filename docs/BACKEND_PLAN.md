@@ -1,6 +1,6 @@
 # SVCE ERP — Backend Plan (Phase 2)
 
-Status: **draft for approval.** No Phase 3 code is written yet.
+Status: **approved** (Phase 2). Phase 3 progress: A1 hotfix done; step 1 (auth and guards) done — see `CHANGELOG_BACKEND.md`.
 API reference per portal: [`docs/api/`](api/README.md).
 Database it builds on: Phase 1B (`database/README.md` §L, `CHANGELOG_BACKEND.md`).
 
@@ -32,9 +32,10 @@ calling the **running server** (bootstrapped on the restored backup, `erp_p1_bac
 | A3 | **Deactivated accounts keep working** with an existing token. | Faculty set `INACTIVE` (`users.status = inactive`) → old token, `/api/attendance` `200`. | **High** |
 | A4 | **HOD portals log in non-HODs.** | `POST /api/hod/auth/login` as a non-HOD faculty member → `200` + token. `POST /api/auth/faculty/login` with `departmentCode` as a non-HOD → `200`. (The HOD-only routes then refuse the token, so this is not yet a privilege gain — but the portal accepts a login for a role the user does not hold.) | Medium |
 | A5 | **The HOD-email token works on every `authenticate`-only route.** It is a faculty-wide token with no role. | Non-HOD HOD-email token → `/api/students/list` `200`. | Medium |
-| A6 | **Any faculty member can read any student and college-wide analytics.** `authenticate` only, no scope. | Non-HOD faculty → `/api/students/<any id>/profile` `200`, `/api/analytics/overview` `200`. | High (data scope) |
+| A6 | **Any faculty member can read any student.** `authenticate` only, no scope. | Non-HOD faculty → `/api/students/<any id>/profile` `200`, `/api/students/list` `200`. (Re-checked in step 1: `/api/analytics/overview` `200` is the faculty member's **own-class** overview — already scoped by role, not a leak.) | High (data scope) |
 | A7 | `/api/ai-checker/extract` and `/api/dropdown/*` have no authentication. | `ai-checker` without token → `400` (reaches the handler); `dropdown/department` → `200`. Dropdown is master data (low); ai-checker lets anyone use server CPU for PDF parsing. | Low |
 | A8 | `requireRole` / `requireHOD` / `requireAdmin` read only token claims; `requireAdmin` also accepts `role === 'admin'` from any token shape. | Code reading (`middleware/authenticate.js`). | Root cause of A2 |
+| A10 | **`/uploads` is served without login** (found in step 1). Photos and faculty documents use random UUID names (not guessable); **meeting documents** are stored as `<timestamp>-<original name>`, so a URL can be guessed. | Code reading (`app.js` static `/uploads`, `meetingDocument.controller.js`). Not fixed yet: the frontends load these URLs directly, so a fix needs an authenticated download route (or short-lived signed URLs) plus a frontend change. | Medium |
 | A9 | No lockout. `login_attempts` exists (z_017) but is unused; only an IP rate limit (50 / 15 min). Refresh tokens are never issued. | Code reading. | Medium |
 
 **Recommendation:** A1 is a live data leak. I recommend fixing it **before**
@@ -167,7 +168,7 @@ router.get('/sections/:sectionId/attendance',
 ### 2.6 Service accounts (exam module)
 
 `/api/integration/exam/*` uses an API key (`X-Integration-Key`), stored hashed
-in a new `integration_clients` table (z_030) with allowed scopes
+in a new `integration_clients` table (step 14 migration) with allowed scopes
 (`exam_feed:read`, `exam_results:write`). It reads `exam_feed` views and writes
 results only through `withExamResultsWriter('exam_module', …)`.
 
@@ -226,8 +227,9 @@ and set `erp.actor_user_id` so DB history rows carry the actor.
 
 ### 3.5 Database changes expected in Phase 3
 
-New migrations only: `z_030_integration_clients`, `z_031_notification_links`,
-and small additions per portal if needed (each listed in the step's commit).
+New migrations only, numbered in build order (`z_030_auth_sessions` in step 1;
+integration clients, notification links, the provisional-marks setting (Q4) and
+portal additions follow in their steps, each listed in the step's commit).
 
 ---
 
@@ -259,13 +261,13 @@ collection, docs, `CHANGELOG_BACKEND.md`, final report.
 
 ---
 
-## 5. Decisions needed
+## 5. Decisions (approved)
 
-| # | Question | Proposed default |
+| # | Question | Decision |
 |---|---|---|
-| Q1 | Hotfix A1 (unauthenticated export) now, before Phase 3? | **Yes** — `authenticate + requireAdmin` on `/export`, one commit. |
-| Q2 | Login identifiers: students by USN *or* username; parents by phone *or* email? | USN or username for students; email or phone for parents. |
-| Q3 | Principal fee view: totals plus named defaulter lists? (MD stays totals only.) | Yes, named lists for principal and HOD (own department). |
-| Q4 | Before HOD approval, show IA marks to students / parents as "provisional", or hide them? | Show as provisional (clearly labelled); CIE and eligibility only after approval. |
-| Q5 | Access-token lifetime 15 min with 7-day refresh, and refresh token in an httpOnly cookie for web + body for the mobile app? | Yes. |
-| Q6 | Request escalation: automatic after `request_routes.escalate_after_days` (default 3 days), or manual only? | Automatic, plus manual "escalate now" for the requester after the deadline. |
+| Q1 | Hotfix A1 (unauthenticated export) now, before Phase 3? | **Approved:** fixed in `af5526f`; A2–A7 fixed in step 1, each with a regression test. |
+| Q2 | Login identifiers? | **Approved:** students by USN, falling back to library_id while the USN is empty; parents by phone (primary) or e-mail. Staff by username or e-mail. |
+| Q3 | Who sees named fee defaulters? | **Approved:** principal college-wide; HOD own department only; dean no fee data; MD totals only. |
+| Q4 | Provisional IA marks before HOD approval? | **Approved: no.** Students and parents see IA, CIE and eligibility only after HOD approval ("Pending" before). An `academic_settings` switch (default off) allows provisional display later. |
+| Q5 | Token lifetimes? | **Approved:** 15-minute access, 7-day rotating refresh (httpOnly cookie on web, body on app). Legacy login endpoints keep `JWT_EXPIRES_IN` until the frontends call `/auth/refresh`; their sessions are still re-checked on every request and revocable. |
+| Q6 | Request escalation? | **Approved:** automatic after 3 days (configurable per route); resolved / withdrawn requests skipped; "escalate now" only for the requester and only after 24 hours; old and new approver notified; the job must never double-run. |

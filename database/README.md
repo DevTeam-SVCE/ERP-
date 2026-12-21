@@ -373,3 +373,10 @@ Approved decisions D1–D6 (see `CHANGELOG_BACKEND.md` and `docs/DB_AUDIT.md`). 
 | Migration files | 25 | 38 |
 
 `ER_DIAGRAM_SCHEMA.md` is generated from the live catalog: `node database/tools/generate_er_schema.js <database>`.
+
+## M. Phase 3 — `z_030` onward
+
+| Migration | What it does |
+|---|---|
+| `z_030_auth_sessions` | Parent logins get the `parent` role from `parents.user_id` (revoked on unlink / deactivation; every-boot grant for linked parents that never had one). Indexes for login identifiers (lower e-mail, last 10 phone digits, upper USN) and the per-request session check (`refresh_tokens.family_id` where not revoked). |
+

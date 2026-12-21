@@ -13,6 +13,18 @@ const config = require('../config');
  * 404 Not Found Handler
  * Place this after all routes
  */
+// error.code when the error carries none (BACKEND_PLAN §3.2).
+const DEFAULT_CODES = {
+  400: 'VALIDATION_FAILED',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'DUPLICATE',
+  413: 'PAYLOAD_TOO_LARGE',
+  423: 'LOCKED',
+  429: 'RATE_LIMITED',
+};
+
 const notFound = (req, res, next) => {
   const error = new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`);
   next(error);
@@ -39,7 +51,7 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // Business-rule errors raised by the database (Phase 1B SQLSTATEs EL423, EWF01 …)
-  let errorCode = null;
+  let errorCode = err instanceof ApiError && typeof err.code === 'string' ? err.code : null;
   const dbMapped = mapDbError(err);
   if (dbMapped && Object.prototype.hasOwnProperty.call(CUSTOM_DB_ERRORS, err.code)) {
     statusCode = dbMapped.status;
@@ -148,12 +160,14 @@ const errorHandler = (err, req, res, next) => {
     });
   }
 
+  if (!errorCode) errorCode = DEFAULT_CODES[statusCode] || (statusCode >= 500 ? 'INTERNAL' : null);
+
   // Send error response
   res.status(statusCode).json({
     success: false,
     message,
     ...(details && { details }),
-    ...(errorCode && { error: { code: errorCode, message } }),
+    ...(errorCode && { error: { code: errorCode, message, details } }),
     ...(config.env === 'development' && statusCode >= 500 && { stack: err.stack }),
     timestamp: new Date().toISOString(),
   });

@@ -27,6 +27,9 @@ if (DB) {
   if (process.env.TEST_PG_PASSWORD !== undefined) process.env.PG_PASSWORD = process.env.TEST_PG_PASSWORD;
   process.env.DUCKDB_ENABLED = 'false';
   process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error';
+  // HTTP tests log in many times from 127.0.0.1; the per-IP login limit is
+  // exercised separately, the per-identifier lockout is tested explicitly.
+  process.env.AUTH_RATE_LIMIT_MAX = process.env.AUTH_RATE_LIMIT_MAX || '100000';
 }
 
 const SRC = path.resolve(__dirname, '..', '..', 'src');

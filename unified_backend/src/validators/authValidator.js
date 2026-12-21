@@ -32,4 +32,26 @@ const slLoginRules = [
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
-module.exports = { loginRules, facultyLoginRules, slLoginRules };
+// POST /auth/login with `portal` (BACKEND_PLAN §2.2).
+const PORTAL_VALUES = ['admin', 'md', 'principal', 'dean', 'hod', 'faculty', 'lab', 'student', 'parent'];
+
+const portalLoginRules = [
+  body('portal').isIn(PORTAL_VALUES).withMessage(`portal must be one of: ${PORTAL_VALUES.join(', ')}`),
+  body('identifier').isString().trim().isLength({ min: 1, max: 150 }).withMessage('Identifier is required'),
+  body('password').isString().isLength({ min: 1, max: 200 }).withMessage('Password is required'),
+  body('client').optional().isIn(['web', 'app']).withMessage('client must be web or app'),
+];
+
+const switchPortalRules = [
+  body('portal').isIn(PORTAL_VALUES).withMessage(`portal must be one of: ${PORTAL_VALUES.join(', ')}`),
+  body('client').optional().isIn(['web', 'app']).withMessage('client must be web or app'),
+];
+
+const changePasswordRules = [
+  body('currentPassword').isString().isLength({ min: 1, max: 200 }).withMessage('Current password is required'),
+  body('newPassword').isString().isLength({ min: 1, max: 200 }).withMessage('New password is required'),
+];
+
+module.exports = {
+  loginRules, facultyLoginRules, slLoginRules, portalLoginRules, switchPortalRules, changePasswordRules,
+};

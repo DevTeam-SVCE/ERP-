@@ -14,6 +14,7 @@ const path         = require('path');
 const fs           = require('fs');
 
 const config                    = require('./config');
+const { assertRouteCoverage }   = require('./middleware/access');
 const routes                    = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { logger }                = require('./utils/logger');
@@ -52,7 +53,7 @@ const globalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 50, // Increased for development
+  max: config.auth.loginRateLimitMax,
   message: { success: false, message: 'Too many login attempts. Try again after 15 minutes.' },
   handler: (req, res) => {
     logger.warn(`Auth rate limit reached for IP: ${req.ip}, Path: ${req.path}`);
@@ -65,6 +66,7 @@ app.use('/api/auth/login',         authLimiter);
 app.use('/api/auth/admin/login',   authLimiter);
 app.use('/api/auth/faculty/login', authLimiter);
 app.use('/api/hod/auth/login',     authLimiter);
+app.use('/api/auth/refresh',       authLimiter);
 
 // ── Body Parsing ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
@@ -106,5 +108,8 @@ app.get('/', (req, res) => res.json({
 // ── Error Handling ────────────────────────────────────────────────────────────
 app.use(notFound);
 app.use(errorHandler);
+
+// Deny by default: refuse to start with any /api route lacking an access rule.
+assertRouteCoverage(app);
 
 module.exports = app;

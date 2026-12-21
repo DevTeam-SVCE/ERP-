@@ -7,6 +7,8 @@
 const { validationResult } = require('express-validator');
 const { ApiError } = require('../utils/response');
 
+const SECRET_FIELD = /password|token|secret|otp/i;
+
 /**
  * Admin-erp pattern: Takes validation chains as argument
  * Runs validations and throws ApiError if validation fails
@@ -35,11 +37,13 @@ const validate = (validations) => {
     }
 
     // Format errors
-    const details = errors.array().map((e) => ({
-      field: e.path || e.param,
-      message: e.msg,
-      value: e.value,
-    }));
+    // Values are echoed back for convenience — never for secrets.
+    const details = errors.array().map((e) => {
+      const field = e.path || e.param;
+      return SECRET_FIELD.test(String(field || ''))
+        ? { field, message: e.msg }
+        : { field, message: e.msg, value: e.value };
+    });
 
     // Throw validation error
     next(new ApiError(400, 'Validation failed', details));
@@ -70,12 +74,12 @@ const checkValidation = (req, res, next) => {
     return next();
   }
 
-  // Format errors
-  const details = errors.array().map((e) => ({
-    field: e.path || e.param,
-    message: e.msg,
-    value: e.value,
-  }));
+  const details = errors.array().map((e) => {
+    const field = e.path || e.param;
+    return SECRET_FIELD.test(String(field || ''))
+      ? { field, message: e.msg }
+      : { field, message: e.msg, value: e.value };
+  });
 
   // Throw validation error
   next(new ApiError(422, 'Validation failed', details));

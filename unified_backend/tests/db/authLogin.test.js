@@ -84,11 +84,16 @@ test('faculty and HOD accounts keep their old passwords; admin login is role-che
         assert.ok(!payload.isAdmin, 'faculty token must not be admin');
       });
 
+      // A4: the HOD portal opens only for an active HOD of that department.
       await t.test(`${f.username} via the HOD portal (department code ${f.department_code})`, async () => {
-        const res = await authService.facultyLogin({
+        const attempt = authService.facultyLogin({
           departmentCode: f.department_code, username: f.username, password: creds.get(f.username),
         });
-        assert.ok(res.token);
+        if (HOD_USERNAMES.has(f.username)) {
+          assert.ok((await attempt).token);
+        } else {
+          await assert.rejects(attempt, (err) => err.statusCode === 401 && err.code === 'INVALID_CREDENTIALS');
+        }
       });
     }
 

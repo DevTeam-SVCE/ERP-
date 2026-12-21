@@ -1,5 +1,84 @@
 # Backend / Database Changelog
 
+## Phase 3 — backend build
+
+Plan and API reference: `docs/BACKEND_PLAN.md`, `docs/api/`. Decisions Q1–Q6
+approved with the plan (recorded in BACKEND_PLAN §5).
+
+### Hotfix before step 1 — A1 (commit `af5526f`)
+
+- `/api/export/*` had no authentication (anyone could download the student,
+  faculty and staff registers). Now `authenticate + requireAdmin`.
+
+### Step 1 — auth and access guards (`z_030_auth_sessions`)
+
+Fixes A2–A9 from the login-path audit (BACKEND_PLAN §1); each has a
+regression test in `tests/db/securityRegressions.test.js`.
+
+- **One credential check for every portal** (`services/authService.js`,
+  `services/portalGate.js`): password + an **active** role that opens the
+  portal (admin, md, principal, dean, hod, faculty, lab, student, parent).
+  Extra gates: faculty / HOD record ACTIVE, lab technician with an active lab
+  assignment, student Enrolled or On Leave, parent with a linked child. Any
+  failure → the same `401 INVALID_CREDENTIALS`. Identifiers (Q2): students by
+  USN, or library_id while the USN is empty; parents by phone (any format,
+  last 10 digits) or e-mail; everyone else by username or e-mail.
+- **Lockout** (A9): 5 failures per identifier in 15 minutes → locked 15
+  minutes (`login_attempts`, `429 ACCOUNT_LOCKED`). Per-IP limit now
+  `AUTH_RATE_LIMIT_MAX`, also on `/auth/refresh`.
+- **Sessions** (Q5): `POST /api/auth/login {portal, identifier, password,
+  client}` → 15-minute access token `{sub, sid, portal}` + 7-day refresh token
+  (httpOnly cookie on `/api/auth` for web, body for app), stored hashed in
+  `refresh_tokens`, rotated on every refresh; reuse of a rotated token revokes
+  the whole session. New: `/auth/refresh`, `/auth/switch-portal`,
+  `/auth/change-password`; `/auth/logout` now ends the session server-side.
+- **Every request re-checks the database** (A2, A3, A5, A8): `authenticate`
+  loads account status, session and active roles in one query; a revoked
+  role, deactivated account or logged-out session fails on the next request.
+  `req.user` keeps its legacy fields but is computed from the database;
+  `requireHOD` / `requireAdmin` therefore no longer trust token claims. Admin
+  roles count only on an admin-portal session.
+- **Forced password change:** `users.must_change_password` blocks every route
+  except `/auth/me`, `/auth/change-password`, `/auth/logout`
+  (`403 PASSWORD_CHANGE_REQUIRED`). Policy: 8–100 chars, a letter and a digit,
+  not the username, not the current password. Changing it ends the user's other
+  sessions.
+- **Legacy logins** (`/auth/admin/login`, `/auth/faculty/login`, `/auth/login`
+  without `portal`, `/hod/auth/login`) keep their response shapes and the
+  `JWT_EXPIRES_IN` lifetime (the current frontends do not refresh yet), but go
+  through the same check and open a revocable session. The HOD portal (with
+  `departmentCode`, or by e-mail) now requires an active HOD of that
+  department (A4).
+- **Deny by default** (`middleware/access.js`): every `/api` mount and route
+  names an `access({ roles, scope })` rule or `access.public()`; the app
+  refuses to start if any route has none. Wrong role → 403, outside scope →
+  404. Legacy routers: staff routers need `faculty` or an admin role (students,
+  parents, lab technicians, pure MD / principal / dean accounts are refused);
+  admin registries need an admin session; `/dropdown` and `/ai-checker` now
+  need a session (A7).
+- **Student data scope** (A6): `/students/list`, `/students`, `/students/:id`
+  admin only; `/students/search` and the semester/section structure HOD or
+  admin; `/students/:id/profile` admin, dean, principal, or staff who teach the
+  section, are its class teacher, its department's HOD or the student's mentor
+  (otherwise 404); `/students/by-section` returns only visible sections.
+  (Re-check of the audit: `/analytics/overview` was already scoped by role —
+  a faculty member gets their own classes — so it needed no change.)
+- **No secrets echoed:** validation errors no longer return the value of
+  password / token fields. Auth audit rows (`LOGIN_SUCCESS`, `LOGIN_FAILED`,
+  `LOGIN_LOCKED`, `LOGOUT`, `PASSWORD_CHANGED`, `PORTAL_SWITCH`,
+  `REFRESH_TOKEN_REUSED`) never contain a password, hash or token.
+- **Errors** now always carry `error.code` (BACKEND_PLAN §3.2); `ApiError`
+  takes an optional code.
+- `.env.example`: `AUTH_ACCESS_TTL`, `AUTH_REFRESH_TTL_DAYS`,
+  `AUTH_MAX_FAILED_LOGINS`, `AUTH_LOCK_MINUTES`, `AUTH_RATE_LIMIT_MAX`.
+
+Tests: `tests/db/securityRegressions.test.js` (A1–A9, portal × account login
+matrix, route coverage incl. a negative check), `tests/db/authSessions.test.js`
+(refresh rotation and reuse, logout, forced password change, identifiers,
+`/auth/me`, portal switching, no secrets). Mutation checks: removing the
+per-request role check, the session check, the status check, the parent child
+check or the student scope each makes tests fail.
+
 ## Phase 1B — database fixes (z_017 … z_029)
 
 Decisions D1–D6 and the IA / attendance approval flow were approved after the

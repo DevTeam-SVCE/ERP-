@@ -1,35 +1,15 @@
-const bcrypt  = require('bcryptjs');
-const jwt     = require('jsonwebtoken');
-const config  = require('../config');
-const slFacultyRepo = require('../repositories/slFacultyRepository');
+/**
+ * Legacy HOD login by e-mail (POST /api/hod/auth/login). Goes through the
+ * same credential and portal check as every login: the user must actively
+ * hold the `hod` role (BACKEND_PLAN §1, A4/A5).
+ */
+
+const authService = require('./authService');
 
 const SlAuthService = {
-  async login(email, password) {
-    const faculty = await slFacultyRepo.findByEmail(email);
-    if (!faculty) {
-      const err = new Error('Invalid email or password');
-      err.statusCode = 401;
-      throw err;
-    }
-
-    const valid = await bcrypt.compare(password, faculty.password);
-    if (!valid) {
-      const err = new Error('Invalid email or password');
-      err.statusCode = 401;
-      throw err;
-    }
-
-    const token = jwt.sign(
-      { id: faculty.id, email: faculty.email, role: faculty.role, name: faculty.name },
-      config.jwt.secret,
-      { expiresIn: config.jwt.expiresIn }
-    );
-
-    return {
-      token,
-      user: { id: faculty.id, name: faculty.name, email: faculty.email, role: faculty.role }
-    };
-  }
+  async login(email, password, client = {}) {
+    return authService.hodEmailLogin({ email, password, ...client });
+  },
 };
 
 module.exports = SlAuthService;
