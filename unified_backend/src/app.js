@@ -18,12 +18,16 @@ const { assertRouteCoverage }   = require('./middleware/access');
 const routes                    = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { logger }                = require('./utils/logger');
+const { requestContext } = require('./middleware/requestContext');
 
 // ── Ensure upload directory exists ───────────────────────────────────────────
 const uploadPath = path.join(process.cwd(), config.uploadDir);
 if (!fs.existsSync(uploadPath)) fs.mkdirSync(uploadPath, { recursive: true });
 
 const app = express();
+
+// Request id + 5xx safety net (A11) — first, so every response has an id.
+app.use(requestContext);
 
 // ── Security ──────────────────────────────────────────────────────────────────
 app.use(helmet({
@@ -35,7 +39,8 @@ app.use(cors({
   origin: config.corsOrigin,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  exposedHeaders: ['X-Request-Id'],
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────

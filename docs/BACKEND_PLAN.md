@@ -36,6 +36,7 @@ calling the **running server** (bootstrapped on the restored backup, `erp_p1_bac
 | A7 | `/api/ai-checker/extract` and `/api/dropdown/*` have no authentication. | `ai-checker` without token → `400` (reaches the handler); `dropdown/department` → `200`. Dropdown is master data (low); ai-checker lets anyone use server CPU for PDF parsing. | Low |
 | A8 | `requireRole` / `requireHOD` / `requireAdmin` read only token claims; `requireAdmin` also accepts `role === 'admin'` from any token shape. | Code reading (`middleware/authenticate.js`). | Root cause of A2 |
 | A10 | **`/uploads` is served without login** (found in step 1). Photos and faculty documents use random UUID names (not guessable); **meeting documents** are stored as `<timestamp>-<original name>`, so a URL can be guessed. | Code reading (`app.js` static `/uploads`, `meetingDocument.controller.js`). **Fixed** before step 3: only photos stay public; documents go through `/api/files/<kind>/:id` with access checks; new meeting / transfer uploads get random names (`docs/api/files.md`). Frontend change needed (see CHANGELOG). | Medium |
+| A11 | **Meeting documents, minutes, action items and participants failed for every faculty / HOD session** (found in step 3): the controllers used `req.user.id`, which is the employee id for faculty sessions, as a `users.user_id` → 500 with the raw database error in the body. Action items also failed for everyone (insert missed a NOT NULL column; update named a column that does not exist). | Reproduced in a test. **Fixed** before step 4: session user id everywhere; action-item queries corrected; every 5xx answered with a generic body + request id, details only in the server log. | High |
 | A9 | No lockout. `login_attempts` exists (z_017) but is unused; only an IP rate limit (50 / 15 min). Refresh tokens are never issued. | Code reading. | Medium |
 
 **Recommendation:** A1 is a live data leak. I recommend fixing it **before**
@@ -206,7 +207,7 @@ results only through `withExamResultsWriter('exam_module', …)`.
 | 409 | `DUPLICATE`, `WORKFLOW_STEP_NOT_ALLOWED` (`EWF01`), `FINANCIAL_RECORD_IMMUTABLE` (`EFN01`), `LIMIT_EXCEEDED` (`ELIM1`), `REFERENCE_CONFLICT` | |
 | 423 | `LOCKED` | DB `EL423` |
 | 429 | `RATE_LIMITED`, `ACCOUNT_LOCKED` | |
-| 500 | `INTERNAL` | message never includes SQL, stack or secrets |
+| 500 | `INTERNAL` | generic message + `error.requestId` (also the `X-Request-Id` header); never SQL, driver text, stack or secrets — enforced for every route, including handlers that answer 500 themselves |
 
 ### 3.3 Layers
 

@@ -8,6 +8,7 @@ const { ApiError } = require('../utils/response');
 const { mapDbError, CUSTOM_DB_ERRORS } = require('../utils/dbErrors');
 const { logger } = require('../utils/logger');
 const config = require('../config');
+const { genericBody } = require('./requestContext');
 
 /**
  * 404 Not Found Handler
@@ -48,6 +49,8 @@ const errorHandler = (err, req, res, next) => {
     // Handle errors with statusCode property
     statusCode = err.statusCode || err.status;
     message = err.message || message;
+    // body-parser: never echo the parser's message
+    if (err.type === 'entity.parse.failed') message = 'Malformed JSON body';
   }
 
   // Business-rule errors raised by the database (Phase 1B SQLSTATEs EL423, EWF01 …)
@@ -130,9 +133,10 @@ const errorHandler = (err, req, res, next) => {
     details = err.errors;
   }
 
-  // Log server errors (5xx) - ALWAYS log with full details
+  // Log server errors (5xx) - ALWAYS log with full details (server side only)
   if (statusCode >= 500) {
-    logger.error(`${statusCode} - ${message}`, {
+    logger.error(`${statusCode} - ${err.message || message}`, {
+      requestId: req.id,
       url: req.originalUrl,
       method: req.method,
       ip: req.ip,
@@ -162,13 +166,20 @@ const errorHandler = (err, req, res, next) => {
 
   if (!errorCode) errorCode = DEFAULT_CODES[statusCode] || (statusCode >= 500 ? 'INTERNAL' : null);
 
+  // A11: a server error never reaches the client — no message, detail or
+  // stack from the database, driver or code. The request id ties the generic
+  // reply to the server log.
+  if (statusCode >= 500) {
+    res.locals.safeErrorBody = true;
+    return res.status(statusCode).json(genericBody(req, statusCode));
+  }
+
   // Send error response
-  res.status(statusCode).json({
+  return res.status(statusCode).json({
     success: false,
     message,
     ...(details && { details }),
     ...(errorCode && { error: { code: errorCode, message, details } }),
-    ...(config.env === 'development' && statusCode >= 500 && { stack: err.stack }),
     timestamp: new Date().toISOString(),
   });
 };

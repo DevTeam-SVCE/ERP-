@@ -44,6 +44,12 @@ database, so a revoked role or deactivated account stops working at once.
 in one response. Numbers are display-ready: percentages 0–100 with one decimal,
 money as `"12500.00"` strings with `currency: "INR"`, dates `YYYY-MM-DD`.
 
+Every response carries an `X-Request-Id` header (a well-formed incoming one is
+kept). A server error (5xx) always has the same generic body —
+`{ success: false, message: "Internal Server Error", error: { code: "INTERNAL", message, requestId } }`
+— and never database or driver text; the details are in the server log under
+that request id.
+
 **Errors** (full table in BACKEND_PLAN §3.2): `VALIDATION_FAILED` 400,
 `INVALID_VALUE` 400, `INVALID_CREDENTIALS` 401, `SESSION_INVALID` 401,
 `FORBIDDEN` 403, `NOT_PERMITTED` 403, `PASSWORD_CHANGE_REQUIRED` 403,

@@ -211,6 +211,31 @@ Mutation checks: approval gate, CIE in eligibility, assignment marks gate,
 portal check, announcement scope, unpublished results, mark-read scope and
 finalised attendance are each caught.
 
+### Hotfix after step 3 — A11: meetings for faculty / HOD; no raw errors to clients
+
+- Meeting documents, minutes, action items and participants use the
+  session's `users.user_id` (faculty / HOD sessions sent the employee id →
+  500 for every faculty call). Admin check uses `isAdmin`; the
+  same-department rule needs a department on both sides.
+- Action items: insert sets `updated_by_user_id` (NOT NULL); update writes
+  the existing `completion_notes` (there is no `progress_notes` column) and
+  `completed_at` (given date or now). Both failed for every user before.
+- Every request gets an id (`X-Request-Id`, kept when a well-formed one is
+  sent). Every 5xx response is the same generic body with `error.requestId`
+  — from the error handler and, via a `res.json` safety net, from older
+  controllers that answer `500 { message: err.message }` themselves. Details
+  go to the server log with the request id. No stack in any response (also
+  not in development). Malformed JSON → 400 "Malformed JSON body".
+- Role bulk update reports database business rules as before and anything
+  else as "This role could not be changed." (logged).
+
+Tests: `tests/db/meetingsA11.test.js` (9 cases: documents, minutes, action
+items and participants as HOD creator / faculty participant / outsider;
+forced database errors through the error handler and through a legacy
+controller — generic body, request id in header and body, details logged;
+malformed JSON). Mutation checks: safety net off, handler echoing the error,
+employee id instead of user id — each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

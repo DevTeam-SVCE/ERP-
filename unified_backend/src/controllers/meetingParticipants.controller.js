@@ -6,6 +6,15 @@
 const pool = require('../config/db').pool;
 const { logger } = require('../utils/logger');
 
+// A11: meeting tables store users.user_id, but req.user.id is the employee id
+// for faculty / HOD sessions. Always compare and write the session's user id.
+const actor = (req) => ({
+  userId: req.principal.userId,
+  isAdmin: req.user.isAdmin === true,
+  departmentCode: req.user.departmentCode || null,
+});
+const sameUser = (dbId, userId) => dbId != null && Number(dbId) === userId;
+
 /**
  * Get available faculty for meeting invitation
  * GET /api/meetings/faculty?department_code=CSE&search=john
@@ -86,7 +95,7 @@ const getMeetingParticipants = async (req, res) => {
        FROM meetings m
        LEFT JOIN departments d ON m.department_id = d.department_id
        WHERE m.meeting_id = $1 AND m.status != 'deleted'`,
-      [id, req.user.id]
+      [id, actor(req).userId]
     );
 
     if (meetingResult.rows.length === 0) {
@@ -96,10 +105,10 @@ const getMeetingParticipants = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Check access
-    const hasAccess = meeting.requester_user_id === req.user.id ||
+    const hasAccess = sameUser(meeting.requester_user_id, actor(req).userId) ||
                      meeting.is_participant ||
-                     req.user.role === 'admin' ||
-                     (req.user.role !== 'admin' && meeting.department_code === req.user.departmentCode);
+                     actor(req).isAdmin ||
+                     (!actor(req).isAdmin && actor(req).departmentCode != null && meeting.department_code === actor(req).departmentCode);
 
     if (!hasAccess) {
       return res.status(403).json({ success: false, message: 'Access denied' });
@@ -160,7 +169,7 @@ const addParticipant = async (req, res) => {
 
     const meeting = meetingResult.rows[0];
 
-    if (meeting.requester_user_id !== req.user.id && req.user.role !== 'admin') {
+    if (!sameUser(meeting.requester_user_id, actor(req).userId) && !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Only meeting creator or admin can add participants' });
     }
 
@@ -249,7 +258,7 @@ const removeParticipant = async (req, res) => {
 
     const meeting = meetingResult.rows[0];
 
-    if (meeting.requester_user_id !== req.user.id && req.user.role !== 'admin') {
+    if (!sameUser(meeting.requester_user_id, actor(req).userId) && !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Only meeting creator or admin can remove participants' });
     }
 

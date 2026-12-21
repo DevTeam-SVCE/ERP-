@@ -6,6 +6,15 @@
 const pool = require('../config/db').pool;
 const { logger } = require('../utils/logger');
 
+// A11: meeting tables store users.user_id, but req.user.id is the employee id
+// for faculty / HOD sessions. Always compare and write the session's user id.
+const actor = (req) => ({
+  userId: req.principal.userId,
+  isAdmin: req.user.isAdmin === true,
+  departmentCode: req.user.departmentCode || null,
+});
+const sameUser = (dbId, userId) => dbId != null && Number(dbId) === userId;
+
 /**
  * Create or update meeting minutes
  * POST /api/meetings/:id/minutes
@@ -36,7 +45,7 @@ const saveMinutes = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Only meeting creator or admin can create minutes
-    if (meeting.requester_user_id !== req.user.id && req.user.role !== 'admin') {
+    if (!sameUser(meeting.requester_user_id, actor(req).userId) && !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
@@ -55,7 +64,7 @@ const saveMinutes = async (req, res) => {
          SET summary = $1, last_updated_by_user_id = $2, updated_at = NOW()
          WHERE meeting_id = $3
          RETURNING *`,
-        [content, req.user.id, id]
+        [content, actor(req).userId, id]
       );
     } else {
       // Create new minutes
@@ -63,7 +72,7 @@ const saveMinutes = async (req, res) => {
         `INSERT INTO meeting_minutes (meeting_id, summary, recorded_by_user_id)
          VALUES ($1, $2, $3)
          RETURNING *`,
-        [id, content, req.user.id]
+        [id, content, actor(req).userId]
       );
     }
 
@@ -126,7 +135,7 @@ const getMinutes = async (req, res) => {
        FROM meetings m
        LEFT JOIN departments d ON m.department_id = d.department_id
        WHERE m.meeting_id = $1 AND m.status != 'deleted'`,
-      [id, req.user.id]
+      [id, actor(req).userId]
     );
 
     if (meetingResult.rows.length === 0) {
@@ -136,10 +145,10 @@ const getMinutes = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Check access
-    const hasAccess = meeting.requester_user_id === req.user.id ||
+    const hasAccess = sameUser(meeting.requester_user_id, actor(req).userId) ||
                      meeting.is_participant ||
-                     req.user.role === 'admin' ||
-                     (req.user.role !== 'admin' && meeting.department_code === req.user.departmentCode);
+                     actor(req).isAdmin ||
+                     (!actor(req).isAdmin && actor(req).departmentCode != null && meeting.department_code === actor(req).departmentCode);
 
     if (!hasAccess) {
       return res.status(403).json({ success: false, message: 'Access denied' });
@@ -221,15 +230,16 @@ const createActionItem = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Only meeting creator or admin can create action items
-    if (meeting.requester_user_id !== req.user.id && req.user.role !== 'admin') {
+    if (!sameUser(meeting.requester_user_id, actor(req).userId) && !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     // Insert action item
     const actionItemQuery = `
       INSERT INTO meeting_action_items (
-        meeting_id, description, assigned_to_user_id, assignee_name, due_date, priority, created_by_user_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+        meeting_id, description, assigned_to_user_id, assignee_name, due_date, priority,
+        created_by_user_id, updated_by_user_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
       RETURNING *
     `;
 
@@ -248,7 +258,7 @@ const createActionItem = async (req, res) => {
     const assignee = assigneeResult.rows[0];
 
     const result = await pool.query(actionItemQuery, [
-      id, description, assignee.user_id, assignee.name, due_date, priority, req.user.id
+      id, description, assignee.user_id, assignee.name, due_date, priority, actor(req).userId
     ]);
 
     res.status(201).json({
@@ -281,7 +291,7 @@ const getActionItems = async (req, res) => {
        FROM meetings m
        LEFT JOIN departments d ON m.department_id = d.department_id
        WHERE m.meeting_id = $1 AND m.status != 'deleted'`,
-      [id, req.user.id]
+      [id, actor(req).userId]
     );
 
     if (meetingResult.rows.length === 0) {
@@ -291,10 +301,10 @@ const getActionItems = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Check access
-    const hasAccess = meeting.requester_user_id === req.user.id ||
+    const hasAccess = sameUser(meeting.requester_user_id, actor(req).userId) ||
                      meeting.is_participant ||
-                     req.user.role === 'admin' ||
-                     (req.user.role !== 'admin' && meeting.department_code === req.user.departmentCode);
+                     actor(req).isAdmin ||
+                     (!actor(req).isAdmin && actor(req).departmentCode != null && meeting.department_code === actor(req).departmentCode);
 
     if (!hasAccess) {
       return res.status(403).json({ success: false, message: 'Access denied' });
@@ -358,26 +368,26 @@ const updateActionItem = async (req, res) => {
     const actionItem = actionItemResult.rows[0];
 
     // Only assignee, meeting creator, or admin can update
-    if (actionItem.assigned_to_user_id !== req.user.id &&
-        actionItem.meeting_creator !== req.user.id &&
-        req.user.role !== 'admin') {
+    if (!sameUser(actionItem.assigned_to_user_id, actor(req).userId) &&
+        !sameUser(actionItem.meeting_creator, actor(req).userId) &&
+        !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     // Update action item
     const updateQuery = `
       UPDATE meeting_action_items
-      SET status = COALESCE($1, status),
-          progress_notes = COALESCE($2, progress_notes),
-          completion_notes = COALESCE($3, completion_notes),
-          completed_at = CASE WHEN $1 = 'completed' THEN NOW() ELSE completed_at END,
+      SET status = COALESCE($1::text, status),
+          -- the table has one notes column (completion_notes); there is no progress_notes
+          completion_notes = COALESCE($2::text, completion_notes),
+          completed_at = CASE WHEN $1::text = 'completed' THEN COALESCE($3::timestamptz, NOW()) ELSE completed_at END,
           updated_at = NOW(),
           updated_by_user_id = $5
       WHERE action_id = $4
       RETURNING *
     `;
 
-    const result = await pool.query(updateQuery, [status, progress_notes, completion_date, itemId, req.user.id]);
+    const result = await pool.query(updateQuery, [status || null, progress_notes || null, completion_date || null, itemId, actor(req).userId]);
 
     res.json({
       success: true,

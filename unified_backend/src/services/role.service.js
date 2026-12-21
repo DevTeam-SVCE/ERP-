@@ -1,6 +1,17 @@
 const roleRepo = require('../repositories/role.repository');
 const facultyRepo = require('../repositories/faculty.repository');
 const auditRepo = require('../repositories/audit.repository');
+const { CUSTOM_DB_ERRORS } = require('../utils/dbErrors');
+const { logger } = require('../utils/logger');
+
+// Business rules raised by the database (e.g. role limits) are shown; any
+// other error is logged and reported generically (A11).
+const safeRoleError = (e) => {
+  if (e && Object.prototype.hasOwnProperty.call(CUSTOM_DB_ERRORS, e.code)) return e.message;
+  if (e && e.statusCode && e.statusCode < 500 && !e.code) return e.message;
+  logger.error('Role change failed', { error: e && e.message, code: e && e.code });
+  return 'This role could not be changed.';
+};
 
 // Roles that cannot be assigned via coordinator assignment endpoint
 const PROTECTED_ROLES = ['HOD', 'FACULTY'];
@@ -125,7 +136,7 @@ const syncRoles = async (facultyId, { add = [], remove = [] }, performedBy, hodD
         });
       }
     } catch (e) {
-      results.errors.push({ roleId, error: e.message });
+      results.errors.push({ roleId, error: safeRoleError(e) });
     }
   }
 
@@ -140,7 +151,7 @@ const syncRoles = async (facultyId, { add = [], remove = [] }, performedBy, hodD
         details: { roleName: role.name },
       });
     } catch (e) {
-      results.errors.push({ roleId, error: e.message });
+      results.errors.push({ roleId, error: safeRoleError(e) });
     }
   }
 

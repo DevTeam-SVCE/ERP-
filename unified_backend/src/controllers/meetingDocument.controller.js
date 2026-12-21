@@ -9,6 +9,15 @@ const fs = require('fs');
 const multer = require('multer');
 const fileService = require('../services/fileService');
 
+// A11: meeting tables store users.user_id, but req.user.id is the employee id
+// for faculty / HOD sessions. Always compare and write the session's user id.
+const actor = (req) => ({
+  userId: req.principal.userId,
+  isAdmin: req.user.isAdmin === true,
+  departmentCode: req.user.departmentCode || null,
+});
+const sameUser = (dbId, userId) => dbId != null && Number(dbId) === userId;
+
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, fileService.folderPath('meeting-documents')),
@@ -61,7 +70,7 @@ const uploadDocument = async (req, res) => {
        FROM meetings m
        LEFT JOIN departments d ON m.department_id = d.department_id
        WHERE m.meeting_id = $1 AND m.status != 'deleted'`,
-      [id, req.user.id]
+      [id, actor(req).userId]
     );
 
     if (meetingResult.rows.length === 0) {
@@ -71,10 +80,10 @@ const uploadDocument = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Check access: creator, participant, or admin
-    const hasAccess = meeting.requester_user_id === req.user.id ||
+    const hasAccess = sameUser(meeting.requester_user_id, actor(req).userId) ||
                      meeting.is_participant ||
-                     req.user.role === 'admin' ||
-                     (req.user.role !== 'admin' && meeting.department_code === req.user.departmentCode);
+                     actor(req).isAdmin ||
+                     (!actor(req).isAdmin && actor(req).departmentCode != null && meeting.department_code === actor(req).departmentCode);
 
     if (!hasAccess) {
       return res.status(403).json({ success: false, message: 'Access denied' });
@@ -104,7 +113,7 @@ const uploadDocument = async (req, res) => {
       req.file.size,
       req.file.mimetype,
       description,
-      req.user.id
+      actor(req).userId
     ]);
 
     res.status(201).json({
@@ -142,7 +151,7 @@ const getDocuments = async (req, res) => {
        FROM meetings m
        LEFT JOIN departments d ON m.department_id = d.department_id
        WHERE m.meeting_id = $1 AND m.status != 'deleted'`,
-      [id, req.user.id]
+      [id, actor(req).userId]
     );
 
     if (meetingResult.rows.length === 0) {
@@ -152,10 +161,10 @@ const getDocuments = async (req, res) => {
     const meeting = meetingResult.rows[0];
 
     // Check access
-    const hasAccess = meeting.requester_user_id === req.user.id ||
+    const hasAccess = sameUser(meeting.requester_user_id, actor(req).userId) ||
                      meeting.is_participant ||
-                     req.user.role === 'admin' ||
-                     (req.user.role !== 'admin' && meeting.department_code === req.user.departmentCode);
+                     actor(req).isAdmin ||
+                     (!actor(req).isAdmin && actor(req).departmentCode != null && meeting.department_code === actor(req).departmentCode);
 
     if (!hasAccess) {
       return res.status(403).json({ success: false, message: 'Access denied' });
@@ -214,9 +223,9 @@ const deleteDocument = async (req, res) => {
     const document = documentResult.rows[0];
 
     // Only uploader, meeting creator, or admin can delete
-    if (document.uploaded_by_user_id !== req.user.id &&
-        document.meeting_creator !== req.user.id &&
-        req.user.role !== 'admin') {
+    if (!sameUser(document.uploaded_by_user_id, actor(req).userId) &&
+        !sameUser(document.meeting_creator, actor(req).userId) &&
+        !actor(req).isAdmin) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
