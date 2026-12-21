@@ -19,6 +19,7 @@ const { initializeDatabase }          = require('./src/config/dbBootstrap');
 const { logger }                      = require('./src/utils/logger');
 const duckdbService                   = require('./src/services/analytics/duckdbService');
 const refreshService                  = require('./src/services/analytics/analyticsRefreshService');
+const requestService                  = require('./src/services/requestService');
 
 async function start() {
   // 1. Verify PostgreSQL
@@ -60,11 +61,15 @@ async function start() {
       logger.error('DuckDB startup error (non-fatal)', { error: err.message }),
     );
 
+  // 5. Request escalation job (Q6): overdue requests move up one level.
+  requestService.startEscalationJob(config.requests.escalationIntervalMinutes);
+
   // 4. Graceful Shutdown
   const shutdown = async (signal) => {
     logger.info(`\n${signal} received — shutting down...`);
     server.close(async () => {
       refreshService.stopScheduledRefresh();
+      requestService.stopEscalationJob();
       await duckdbService.close();
       await closePool();
       logger.info('✅  PostgreSQL pool and DuckDB closed. Bye!');

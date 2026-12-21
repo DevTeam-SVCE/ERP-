@@ -1,31 +1,61 @@
 # Requests engine — `/api/requests`
 
 One engine for every request (leave, bonafide, fee waiver, class request, lab
-requirement, parent concern …). Routing comes from `request_routes`
-(requester kind × category × level → approver role + scope rule); the MD is never
-an approver.
+requirement, parent concern …). Built in Phase 3 step 2.
 
-Default chains (z_024):
+## Routing
+
+The chain comes from `request_routes` (requester kind × category × level →
+approver role + scope rule); the MD is never an approver (database CHECK).
 
 | Requester | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
-| student / CR / parent | class teacher of the student's section | HOD of that section's department | Dean (academic) or Principal (fees, administrative) |
-| faculty | HOD of own department | Dean / Principal | — |
-| lab technician | faculty in-charge of the lab | HOD of the lab's department | Dean / Principal |
+| student / CR / parent | class teacher of the student's section (parent: the child's section) | HOD of that section's department | dean (academic) or principal (fees, administrative) |
+| faculty | HOD of own department (class teacher on behalf of a section: that section's department) | dean / principal | — |
+| lab technician | faculty in-charge of the lab | HOD of the lab's department | dean / principal |
 
-A level that is overdue (`escalate_after`, default 3 days) moves to the next
-level automatically (Q6) and the requester and both approvers are notified.
+- A level with no active approver — or whose only approver is the requester
+  (nobody approves their own request) — is recorded as `skipped` and the
+  request goes to the next level.
+- **Decision level** (`request_types.decision_level`): approval at or above it
+  decides the request; approval below it is a recommendation and moves the
+  request up. Defaults: Leave, Bonafide, Duty Leave, Class Request, Lab
+  Requirement, Parent Concern, Resource Request, Other → 1; NOC, Transfer → 2;
+  Fee Waiver, Scholarship → 3 (capped at the chain length). If no higher
+  approver exists, a recommendation decides.
+- **Reject** closes the request at any level. **Forward** moves it up without
+  a recommendation. Both need remarks.
+
+## Escalation (Q6)
+
+- A level is overdue after `request_routes.escalate_after_days` (default 3)
+  → the job moves the request one level up, marks the level `escalated`, and
+  notifies the old approver(s), the new approver(s) and the requester.
+- Only open requests (`submitted`, `under_review`); approved, rejected and
+  withdrawn requests are never escalated.
+- At the highest available level the timer stops (`dueAt: null`); nothing loops.
+- **Escalate now:** the requester only, and only 24 hours after the request
+  reached its current level (`actions.canEscalate`).
+- The job never double-runs: it holds a database advisory lock while running
+  (a second runner returns at once) and re-checks each row under
+  `FOR UPDATE SKIP LOCKED` in its own transaction. Interval:
+  `REQUEST_ESCALATION_INTERVAL_MINUTES` (default 10, 0 = off).
+
+## Endpoints
 
 | Method | Path | Access | |
 |---|---|---|---|
-| GET | `/requests/types` | any session | types the caller may raise |
-| POST | `/requests` | student, cr, parent, faculty, lab_technician | ✎ |
-| GET | `/requests/mine` | any session — own requests (parent: also requests about linked children) | list |
-| GET | `/requests/:id` | requester, or a current / past approver of it | 404 otherwise |
-| POST | `/requests/:id/cancel` | requester, while not decided | ✎ |
-| GET | `/requests/inbox` | approver roles — requests whose current level is the caller's role **and** scope | list |
-| POST | `/requests/:id/decision` | current approver | ✎ `approve` / `reject` / `forward` |
-| POST | `/requests/:id/escalate` | requester after the deadline | ✎ |
+| GET | `/requests/types` | student (incl. CR), parent, faculty, lab technician | types the caller may raise |
+| POST | `/requests` | same | ✎ raise |
+| GET | `/requests/mine?status=&page=&pageSize=` | same | own requests; a parent also sees requests by or about linked children |
+| GET | `/requests/inbox?status=pending\|decided&category=` | class teacher, HOD, faculty (lab in-charge), dean, principal | `pending`: requests at the caller's level **and** scope; `decided`: ones the caller decided |
+| GET | `/requests/:id` | requester, linked parent, a past decider, or an approver of a level the request **reached** | 404 otherwise |
+| POST | `/requests/:id/decision` | the current approver | ✎ `approve` / `reject` / `forward` |
+| POST | `/requests/:id/cancel` | the requester, while open | ✎ withdraw |
+| POST | `/requests/:id/escalate` | the requester, ≥ 24 h at the current level | ✎ |
+
+Requests are raised from the student, parent, faculty / HOD and lab portals.
+MD and admin sessions have no access (403).
 
 ## POST /requests
 
@@ -37,12 +67,16 @@ level automatically (Q6) and the requester and both approvers are notified.
   "fromDate": "2026-09-01", "toDate": "2026-09-03",
   "onBehalfOfSectionId": null,
   "aboutStudentId": null,
+  "labId": null,
   "attachmentUrl": null
 }
 ```
 
-- `onBehalfOfSectionId`: CR (own section, active CR) or class teacher only.
-- `aboutStudentId`: required for parents; must be a linked child.
+- `onBehalfOfSectionId`: an active CR (own section) or the class teacher of
+  that section → otherwise 403.
+- `aboutStudentId`: required for parents; must be a linked child → otherwise 404.
+- `labId`: lab technicians; optional when they have exactly one lab.
+- **400** wrong type for the requester, bad dates; **409** no approver available.
 
 **201** `data` = the request as in `GET /requests/:id`.
 
@@ -53,39 +87,59 @@ level automatically (Q6) and the requester and both approvers are notified.
   "success": true,
   "data": {
     "requestId": 41, "type": "Leave", "category": "academic",
-    "subject": "Medical leave", "description": "…",
+    "subject": "Medical leave", "description": "…", "status": "under_review",
+    "requester": "Ananya R (1SV22CS004)", "requesterKind": "student", "section": "CSE 5A",
+    "aboutStudent": null, "onBehalfOfSectionId": null,
     "fromDate": "2026-09-01", "toDate": "2026-09-03",
-    "status": "under_review",
-    "requester": { "kind": "student", "name": "Ananya R", "usn": "1SV22CS004", "section": "CSE 5A" },
-    "onBehalfOf": null,
-    "current": { "level": 1, "approverRole": "class_teacher", "approverName": "Prof. Meera Singh", "dueAt": "2026-09-04T09:00:00Z" },
+    "level": 2, "approverRole": "hod", "dueAt": "2026-09-07T09:00:00Z", "overdue": false,
+    "current": { "level": 2, "approverRole": "hod", "approvers": ["Dr. Rajesh Kumar"],
+                 "dueAt": "2026-09-07T09:00:00Z", "since": "2026-09-04T09:00:00Z" },
     "timeline": [
-      { "level": 1, "role": "class_teacher", "by": null, "status": "pending", "remarks": null, "at": "2026-09-01T08:02:11Z" }
+      { "level": 1, "role": "class_teacher", "status": "approved", "by": "Prof. Meera Singh",
+        "remarks": "Genuine", "reachedAt": "2026-09-01T08:02:11Z", "decidedAt": "2026-09-04T09:00:00Z", "escalated": false },
+      { "level": 2, "role": "hod", "status": "pending", "by": null, "remarks": null,
+        "reachedAt": "2026-09-04T09:00:00Z", "decidedAt": null, "escalated": false }
     ],
-    "createdAt": "2026-09-01T08:02:11Z"
+    "actions": { "canDecide": false, "canWithdraw": true, "canEscalate": false },
+    "finalDecisionAt": null, "createdAt": "2026-09-01T08:02:11Z"
   }
 }
 ```
 
-## GET /requests/inbox
+Timeline statuses: `pending`, `approved`, `rejected`, `forwarded`, `escalated`,
+`skipped`, `withdrawn`. Request statuses: `submitted` → `under_review` →
+`approved` / `rejected` / `withdrawn`.
 
-Query: `status` (`pending` default | `decided`), `category`, `page`, `pageSize`.
+## GET /requests/inbox
 
 ```json
 {
   "success": true,
   "data": [
-    { "requestId": 41, "type": "Leave", "subject": "Medical leave", "requester": "Ananya R (1SV22CS004)",
-      "section": "CSE 5A", "level": 1, "dueAt": "2026-09-04T09:00:00Z", "overdue": false, "createdAt": "2026-09-01T08:02:11Z" }
+    { "requestId": 41, "type": "Leave", "category": "academic", "subject": "Medical leave",
+      "status": "submitted", "requester": "Ananya R (1SV22CS004)", "requesterKind": "student",
+      "section": "CSE 5A", "aboutStudent": null, "level": 1, "approverRole": "class_teacher",
+      "dueAt": "2026-09-04T09:00:00Z", "overdue": false,
+      "fromDate": "2026-09-01", "toDate": "2026-09-03", "createdAt": "2026-09-01T08:02:11Z" }
   ],
   "meta": { "page": 1, "pageSize": 20, "total": 1 }
 }
 ```
 
+Pending items are ordered by due time (most urgent first).
+
 ## POST /requests/:id/decision
 
 `{ "decision": "approve" | "reject" | "forward", "remarks": "…" }` — remarks
-required for `reject` and `forward`. `approve` at the last level (or a level
-marked final for the type) closes the request; otherwise it moves to the next
-level. **409** `WORKFLOW_STEP_NOT_ALLOWED` when the caller is no longer the
-current approver.
+required for `reject` and `forward`. Returns the updated request.
+**409** `WORKFLOW_STEP_NOT_ALLOWED` when the caller is not (or no longer) the
+current approver, or there is no higher level to forward to.
+
+## Notifications and audit
+
+Each step writes one `audit_logs` row (module `requests`: `REQUEST_CREATED`,
+`REQUEST_RECOMMENDED`, `REQUEST_FORWARDED`, `REQUEST_APPROVED`,
+`REQUEST_REJECTED`, `REQUEST_WITHDRAWN`, `REQUEST_ESCALATED`,
+`REQUEST_ESCALATION_EXHAUSTED`) and notifications with
+`category = 'request'`, `entity_type = 'request'`, `entity_id = <requestId>`
+for deep links.

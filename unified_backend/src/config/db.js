@@ -94,11 +94,35 @@ const closePool = async () => {
   }
 };
 
+/**
+ * Run fn(client) in one transaction. When actorUserId is given it is set as
+ * erp.actor_user_id for the transaction, so database history rows and guard
+ * triggers see who acted. Rolls back on any error and rethrows it.
+ */
+const withTransaction = async (fn, { actorUserId = null } = {}) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    if (actorUserId != null) {
+      await client.query("SELECT set_config('erp.actor_user_id', $1, true)", [String(actorUserId)]);
+    }
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
 // Export pool and utility functions
 module.exports = {
   pool,           // Direct pool access (faculty_student pattern)
   query,          // Query helper (Admin-erp pattern)
   getClient,      // Get client for transactions
+  withTransaction, // BEGIN / COMMIT / ROLLBACK around fn(client)
   testConnection, // Test database connection
   closePool,      // Graceful shutdown
 };

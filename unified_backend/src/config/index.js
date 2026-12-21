@@ -115,6 +115,13 @@ const config = {
     loginRateLimitMax: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || 50,
   },
 
+  // Requests engine: how often overdue requests are escalated (0 = off).
+  requests: {
+    escalationIntervalMinutes: process.env.REQUEST_ESCALATION_INTERVAL_MINUTES !== undefined
+      ? parseInt(process.env.REQUEST_ESCALATION_INTERVAL_MINUTES, 10) || 0
+      : 10,
+  },
+
   // Logging configuration
   logging: {
     level:             process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),

@@ -379,4 +379,5 @@ Approved decisions D1–D6 (see `CHANGELOG_BACKEND.md` and `docs/DB_AUDIT.md`). 
 | Migration | What it does |
 |---|---|
 | `z_030_auth_sessions` | Parent logins get the `parent` role from `parents.user_id` (revoked on unlink / deactivation; every-boot grant for linked parents that never had one). Indexes for login identifiers (lower e-mail, last 10 phone digits, upper USN) and the per-request session check (`refresh_tokens.family_id` where not revoked). |
+| `z_031_requests_engine` | `request_types.decision_level` (level whose approval decides; defaults by type, admin edits kept). `request_approvals` statuses `forwarded` / `escalated` / `skipped` / `withdrawn` (system steps need no approver). `requests.current_scope_rule` and FK on `current_lab_id`. `notifications.category / entity_type / entity_id` for deep links. Indexes for parent / student request lookups and unread notifications. |
 

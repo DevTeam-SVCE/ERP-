@@ -49,6 +49,9 @@ const hackathonRoutes = require('./hackathon.routes');
 const industryProjectRoutes = require('./industryProject.routes');
 const otherCurricularRoutes = require('./otherCurricular.routes');
 
+// ── Phase 3 portal APIs ──────────────────────────────────────────────────────
+const requestRoutes = require('./request.routes');
+
 // ── Mount Routes ─────────────────────────────────────────────────────────────
 // Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
 // Legacy routers keep their own per-route checks below this rule; the app
@@ -118,5 +121,8 @@ router.use('/activities/technical', access({ roles: STAFF }), technicalEventRout
 router.use('/activities/hackathons', access({ roles: STAFF }), hackathonRoutes);
 router.use('/activities/industry-projects', access({ roles: STAFF }), industryProjectRoutes);
 router.use('/activities/other-curricular', access({ roles: STAFF }), otherCurricularRoutes);
+
+// Phase 3 portal APIs (new response envelope; per-route rules inside)
+router.use('/requests', access({ roles: requestRoutes.REQUEST_ROLES }), requestRoutes);
 
 module.exports = router;

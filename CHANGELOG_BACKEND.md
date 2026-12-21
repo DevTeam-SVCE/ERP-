@@ -79,6 +79,45 @@ matrix, route coverage incl. a negative check), `tests/db/authSessions.test.js`
 per-request role check, the session check, the status check, the parent child
 check or the student scope each makes tests fail.
 
+### Step 2 — requests engine (`z_031_requests_engine`)
+
+- `/api/requests`: types, raise, mine, inbox, detail, decision
+  (approve / reject / forward), withdraw, escalate — new response envelope
+  (`docs/api/requests.md`).
+- Routing from `request_routes`: student / CR / parent → class teacher →
+  HOD → dean (academic) or principal (fees, administrative); faculty → HOD →
+  dean / principal; lab technician → lab in-charge → HOD → dean / principal.
+  MD never routes (database CHECK). Levels without an active approver, or
+  whose only approver is the requester, are recorded as `skipped`.
+- `request_types.decision_level`: approval at that level decides; lower
+  levels recommend and move the request up. Defaults: 1 for most types, 2 for
+  NOC / Transfer, 3 for Fee Waiver / Scholarship.
+- CR may raise for their own section only; class teachers for their section;
+  parents only about a linked child (and see the child's own requests).
+- Visibility: requester, linked parent, past deciders and approvers of levels
+  the request reached; approvers of later levels cannot see it (404).
+- Escalation (Q6): job every `REQUEST_ESCALATION_INTERVAL_MINUTES` (10);
+  overdue open requests move up one level, the old and new approvers and the
+  requester are notified; closed / withdrawn requests are skipped; at the top
+  the timer stops. A session advisory lock admits one runner and rows are
+  re-checked under `FOR UPDATE SKIP LOCKED`, so it never double-escalates.
+  "Escalate now": requester only, 24 h after reaching the current level.
+- Audit row for every step; notifications carry `category / entity_type /
+  entity_id` (new columns) for deep links.
+- `config/db.withTransaction(fn, { actorUserId })` helper.
+- z_031: `request_types.decision_level`; `request_approvals` statuses
+  forwarded / escalated / skipped / withdrawn (approver optional for system
+  steps); `requests.current_scope_rule`, FK on `current_lab_id`;
+  notification link columns; indexes.
+
+Tests: `tests/db/requests.test.js` (19 cases: routing per requester kind,
+scope, decision levels, reject / forward / withdraw, CR, parent, faculty
+self-skip, lab in-charge, MD rule, escalation once / never for closed / top
+level / lock against a second runner, escalate-now 24 h rule, notifications,
+audit). Mutation checks: section scope in the inbox, the job lock, the
+status filter, self-approval, the decision level and the 24 h rule are each
+caught.
+
 ## Phase 1B — database fixes (z_017 … z_029)
 
 Decisions D1–D6 and the IA / attendance approval flow were approved after the
