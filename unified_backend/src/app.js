@@ -82,13 +82,19 @@ if (config.env !== 'test') {
 }
 
 // ── Static Files (uploads) ───────────────────────────────────────────────────
-// Relax frame/CORP headers so the document-viewer modal works across origins
-app.use('/uploads', (req, res, next) => {
-  res.removeHeader('X-Frame-Options');
-  res.removeHeader('Content-Security-Policy');
+// A10: only staff photos (random names, images only) are public. Every other
+// upload — faculty / meeting / transfer documents, exports — is read through
+// GET /api/files/<kind>/<id>, which checks access; /uploads/<other> is 404.
+app.use('/uploads/photos', (req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   next();
-}, express.static(uploadPath));
+}, express.static(path.join(uploadPath, 'photos'), { index: false, dotfiles: 'deny' }));
+app.use('/uploads', (req, res) => res.status(404).json({
+  success: false,
+  message: 'Not found.',
+  error: { code: 'NOT_FOUND', message: 'Files are downloaded through /api/files.', details: null },
+}));
 
 // ── Health Check ──────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({

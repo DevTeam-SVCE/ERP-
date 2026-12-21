@@ -9,7 +9,7 @@ const transfer = asyncHandler(async (req, res) => {
     studentId, newProgramId, newDepartmentId, newSemester, newSectionId, remarks,
   } = req.body;
 
-  const supportingDocumentUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+  const supportingDocumentUrl = req.file ? `/uploads/transfers/${req.file.filename}` : undefined;
 
   const result = await transferService.transferStudent({
     studentId,                              // library_id — string, do NOT parseInt

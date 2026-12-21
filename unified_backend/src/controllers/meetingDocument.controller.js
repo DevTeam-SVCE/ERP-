@@ -5,26 +5,15 @@
 
 const pool = require('../config/db').pool;
 const { logger } = require('../utils/logger');
-const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
-const config = require('../config');
+const fileService = require('../services/fileService');
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadPath = path.join(process.cwd(), config.uploadDir, 'meeting-documents');
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
-    cb(null, uploadPath);
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename: timestamp-original-name
-    const timestamp = Date.now();
-    const cleanName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-    cb(null, `${timestamp}-${cleanName}`);
-  }
+  destination: (req, file, cb) => cb(null, fileService.folderPath('meeting-documents')),
+  // A10: random, unguessable name; the original name is kept in the database.
+  filename: (req, file, cb) => cb(null, fileService.randomName('mtg', file.originalname)),
 });
 
 const upload = multer({
@@ -189,7 +178,10 @@ const getDocuments = async (req, res) => {
 
     res.json({
       success: true,
-      data: result.rows
+      data: result.rows.map((row) => ({
+        ...row,
+        download_url: fileService.downloadUrl('meeting-documents', row.document_id),
+      })),
     });
 
   } catch (error) {
@@ -230,8 +222,9 @@ const deleteDocument = async (req, res) => {
 
     // Delete file from filesystem
     try {
-      const filePath = path.join(process.cwd(), document.file_path);
-      if (fs.existsSync(filePath)) {
+      // Stored as 'meeting-documents/<name>' relative to the upload root.
+      const filePath = fileService.resolveStored(document.file_path);
+      if (filePath) {
         fs.unlinkSync(filePath);
       }
     } catch (fileError) {

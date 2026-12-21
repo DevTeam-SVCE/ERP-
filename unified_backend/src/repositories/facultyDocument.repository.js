@@ -1,4 +1,5 @@
 const { query } = require('../config/db');
+const { downloadUrl } = require('../services/fileService');
 
 const mapRow = (row) => ({
   id: row.document_id,
@@ -8,6 +9,7 @@ const mapRow = (row) => ({
   fileType: row.file_type,
   fileSize: row.file_size,
   uploadedAt: row.uploaded_at,
+  downloadUrl: downloadUrl('faculty-documents', row.document_id),
 });
 
 const create = async ({

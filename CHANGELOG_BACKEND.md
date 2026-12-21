@@ -118,6 +118,46 @@ audit). Mutation checks: section scope in the inbox, the job lock, the
 status filter, self-approval, the decision level and the 24 h rule are each
 caught.
 
+### Hotfix after step 2 — A10: uploaded files no longer public
+
+- `/uploads` now serves **staff photos only** (random names, images,
+  `nosniff`). Any other `/uploads/...` path → 404.
+- New `GET /api/files/faculty-documents/:id` (owner, HOD of the owner's
+  department, admin), `/api/files/meeting-documents/:id` (creator,
+  participants, admin, meeting's department — same rule as the list),
+  `/api/files/transfers/:id` (admin). Not allowed → 404. Stored paths are
+  resolved inside the upload folder only. `docs/api/files.md`.
+- New meeting uploads are named `mtg_<uuid>`; transfer uploads go to
+  `uploads/transfers/trf_<uuid>`. Meeting document delete now removes the
+  file (it looked in the wrong folder before).
+- Lists return the link: `downloadUrl` (faculty documents), `download_url`
+  (meeting documents), `documentDownloadUrl` (transfers).
+- Checked every other upload type: assignments, submissions, fee receipts,
+  achievements, placements and request attachments have no upload endpoint
+  (link columns only), so nothing is on disk for them.
+
+**Frontend change needed** (not made — `unified-frontend/` is out of scope):
+
+1. `components/faculty/ui/DocumentUpload.tsx:96` and
+   `screens/hod/FacultyProfile.tsx:648`: open `doc.downloadUrl` instead of
+   `resolveFileUrl(doc.filePath)`.
+2. Meeting documents (`services/meeting.service.ts`): open
+   `doc.download_url` instead of `file_path`.
+3. Transfer screens: open `documentDownloadUrl` instead of `documentUrl`.
+4. These routes need the login: fetch with the `Authorization` header and
+   show the result from a blob (web: `URL.createObjectURL`; app:
+   `expo-file-system` `downloadAsync(url, path, { headers })` and open it).
+   A plain `<a href>` / `window.open` works on web only while the `token`
+   cookie is set (legacy web logins). The iframe document viewer should load
+   the blob URL.
+5. Photos (`resolveFileUrl(photoUrl)` in avatars) need no change.
+
+Tests: `tests/db/files.test.js` (7 cases: static lockdown incl. traversal,
+faculty / meeting / transfer access matrix, HOD of another department,
+path escape, upload → download for faculty and meeting documents, random
+meeting names). Mutation checks: serving all of `/uploads`, any-HOD access,
+no path containment and no meeting check are each caught.
+
 ## Phase 1B — database fixes (z_017 … z_029)
 
 Decisions D1–D6 and the IA / attendance approval flow were approved after the

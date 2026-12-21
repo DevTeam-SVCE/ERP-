@@ -1,7 +1,6 @@
 const express = require('express');
 const multer = require('multer');
-const path = require('path');
-const config = require('../config');
+const fileService = require('../services/fileService');
 const transferController = require('../controllers/transferController');
 const { authenticate, requireAdmin } = require('../middleware/authenticate');
 const { validate } = require('../middleware/validate');
@@ -13,12 +12,10 @@ const router = express.Router();
 // Admin-only feature — verified no HOD/faculty frontend calls this router.
 router.use(authenticate, requireAdmin);
 
+// A10: own folder, random name; downloaded via /api/files/transfers/:id.
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(process.cwd(), config.uploadDir)),
-  filename: (req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${path.extname(file.originalname)}`);
-  },
+  destination: (req, file, cb) => cb(null, fileService.folderPath('transfers')),
+  filename: (req, file, cb) => cb(null, fileService.randomName('trf', file.originalname)),
 });
 
 const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/png'];

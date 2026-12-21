@@ -76,6 +76,7 @@ async function findByStudentId(studentId) {
        t.new_section_id AS "newSectionId",         nsec.section_name AS "newSectionName",
        t.reason,
        t.document_url AS "documentUrl",
+       CASE WHEN t.document_url IS NOT NULL THEN '/api/files/transfers/' || t.transfer_id END AS "documentDownloadUrl",
        t.transfer_date AS "transferDate"
      FROM student_transfers t
      LEFT JOIN programs      op   ON op.program_id    = t.old_program_id
@@ -115,6 +116,7 @@ async function findAll() {
        t.new_section_id AS "newSectionId",         nsec.section_name AS "newSectionName",
        t.reason,
        t.document_url AS "documentUrl",
+       CASE WHEN t.document_url IS NOT NULL THEN '/api/files/transfers/' || t.transfer_id END AS "documentDownloadUrl",
        t.transfer_date AS "transferDate"
      FROM student_transfers t
      JOIN students            s    ON s.library_id     = t.student_id
