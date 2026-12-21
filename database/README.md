@@ -58,7 +58,22 @@ psql -U postgres -d education_erp -f database/migrations/z_013_integrity_correct
 psql -U postgres -d education_erp -f database/migrations/z_014_dashboard_views.sql
 psql -U postgres -d education_erp -f database/migrations/z_015_user_roles_null_uniqueness_fix.sql
 psql -U postgres -d education_erp -f database/migrations/z_016_fee_category_rename.sql
+psql -U postgres -d education_erp -f database/migrations/z_017_auth_and_identity.sql
+psql -U postgres -d education_erp -f database/migrations/z_018_roles_single_source.sql
+psql -U postgres -d education_erp -f database/migrations/z_019_academic_settings.sql
+psql -U postgres -d education_erp -f database/migrations/z_020_cr_limit.sql
+psql -U postgres -d education_erp -f database/migrations/z_021_attendance_periods.sql
+psql -U postgres -d education_erp -f database/migrations/z_022_academic_workflow.sql
+psql -U postgres -d education_erp -f database/migrations/z_023_fees_ledger.sql
+psql -U postgres -d education_erp -f database/migrations/z_024_requests_routing.sql
+psql -U postgres -d education_erp -f database/migrations/z_025_labs.sql
+psql -U postgres -d education_erp -f database/migrations/z_026_admissions_intake.sql
+psql -U postgres -d education_erp -f database/migrations/z_027_exam_results_guard.sql
+psql -U postgres -d education_erp -f database/migrations/z_028_types_and_indexes.sql
+psql -U postgres -d education_erp -f database/migrations/z_029_exam_feed.sql
 ```
+
+The bootstrap runs all of this in ONE transaction under an advisory lock (`pg_advisory_xact_lock`), so two backend instances starting together cannot interleave DDL, and any failure rolls the whole start back. Every migration is idempotent and re-runs on every start; one-time data backfills are recorded in `schema_backfills` and never repeat.
 
 `add_schedules_idempotency_fix.sql` must run immediately before `add_schedules_table.sql` (its filename guarantees this order). It drops the schedules updated_at trigger so the older migration's plain `CREATE TRIGGER` succeeds on every startup, keeping the bootstrap transaction green so later migrations always apply.
 
@@ -72,7 +87,7 @@ npm install
 npm start
 ```
 
-The startup bootstrap applies the schema, seeds and every migration in the order listed above, so a fresh clone reaches the full 59-table state with no manual SQL steps.
+The startup bootstrap applies the schema, seeds and every migration in the order listed above, so a fresh clone reaches the full 81-table state with no manual SQL steps.
 
 ### Verify successful setup
 
@@ -83,6 +98,8 @@ SELECT
    WHERE table_schema='public' AND table_type='BASE TABLE') AS tables,
   (SELECT COUNT(*) FROM information_schema.views
    WHERE table_schema='public') AS views,
+  (SELECT COUNT(*) FROM information_schema.views
+   WHERE table_schema='exam_feed') AS exam_feed_views,
   (SELECT COUNT(*) FROM roles) AS roles,
   (SELECT COUNT(*) FROM departments) AS departments,
   (SELECT COUNT(*) FROM users WHERE username='admin') AS admin_user;"
@@ -91,9 +108,9 @@ SELECT
 Expected result:
 
 ```
- tables | views | roles | departments | admin_user
---------+-------+-------+-------------+------------
-     59 |     9 |    15 |           8 |          1
+ tables | views | exam_feed_views | roles | departments | admin_user
+--------+-------+-----------------+-------+-------------+------------
+     81 |    17 |               6 |    17 |           8 |          1
 ```
 
 ### Restore the complete backup
@@ -103,7 +120,7 @@ psql -U postgres -c "CREATE DATABASE education_erp_restored;"
 psql -U postgres -d education_erp_restored -f database/erp_complete_backup.sql
 ```
 
-The restored database contains all 59 tables, 9 views, 15 roles and the seed data.
+The backup predates Phase 1B: restored as-is it contains 59 tables, 9 views and 15 roles. Point the backend at it (or run the migrations above) and the bootstrap upgrades it in place to 81 tables, 17 + 6 views and 17 roles; existing faculty keep their passwords (D1, verified by `npm run test:db`).
 
 ## B. Previously Existing Tables
 
@@ -182,7 +199,7 @@ The restored database contains all 59 tables, 9 views, 15 roles and the seed dat
 - `scope_academic_year` — time-boxes the assignment.
 - `is_active` — enables or disables the assignment without deleting history.
 
-The original `users.role_id` single-role column is untouched for backward compatibility. Role rows in the database never grant access by themselves; backend authorization must consult `user_roles` (or the token claims derived from it) and enforce scope.
+The original `users.role_id` single-role column is kept for backward compatibility; since `z_018` its admin / super_admin values are mirrored into `user_roles`, which is the single source of truth (see section L). Role rows in the database never grant access by themselves; backend authorization must consult `user_roles` (or the token claims derived from it) and enforce scope.
 
 ## F. Fee Management
 
@@ -298,3 +315,61 @@ All items below were executed against the live local PostgreSQL 18.4 instance du
 | Migration files | 25 |
 
 Reconciliation: 36 original + 23 new = 59 base tables. Views are counted separately and are not included in the table counts. The four modified tables (`students`, `activities`, `audit_logs`, `fee_structures`) are part of the 36 original tables, not the new set.
+
+## L. Phase 1B — `z_017` … `z_029`
+
+Approved decisions D1–D6 (see `CHANGELOG_BACKEND.md` and `docs/DB_AUDIT.md`). Every file is idempotent and runs on every start through the real bootstrap.
+
+| File | What it does |
+|---|---|
+| `z_017_auth_and_identity` | **D1.** Faculty logins live in `users` (hashes copied, no password changes); `faculty.password_hash` is never read — a write is moved into `users` by `trg_faculty_credentials_to_users`. One login per person (`users.faculty_id / student_id / staff_id` unique, at most one set). `login_attempts`; refresh-token rotation columns. Parents never hold a password. |
+| `z_018_roles_single_source` | **D2.** `user_roles` is authoritative. College roles (MD, principal, dean) one holder; HOD one per department; class teacher one per section/year (`uq_user_roles_exclusive`). Assignment tables drive `user_roles`; the legacy columns are trigger-kept read-only caches. `user_role_history`. New roles `lab_technician`, `class_teacher`. |
+| `z_019_academic_settings` | **D6.** Every IA / CIE / attendance / fee number lives in `academic_settings` (tests counted 2, raw max 20, IA and assignments fed /50 and scaled to /25, CIE /50, min CIE 20, attendance 85 / 80 / 75, max CRs 2 …). IA marks are validated against it. |
+| `z_020_cr_limit` | **D3.** Drops `uq_cr_active_section`; at most `max_crs_per_section` active CRs per section and year (ELIM1). |
+| `z_021_attendance_periods` | **D4.** `attendance.period` 1–8; unique (student, class, date, period); existing rows backfilled from the timetable, else period 1. `v_attendance_period_summary`. |
+| `z_022_academic_workflow` | IA and attendance approval: subject teacher → class teacher (can return with remarks, forwards only when every subject is in) → HOD of the **section's** department (approve / return; only the HOD reopens, reason ≥ 10 chars). Locks on every path (EL423). One history row and a notification per step. `attendance_final_summary` freezes the % at approval. `v_cie_marks`. |
+| `z_023_fees_ledger` | `fee_heads`, `student_fee_demands`, `fee_payment_allocations`, `fee_receipts`, `fee_refunds`, `fee_adjustments`, `payment_gateway_events`; gateway ids and receipt numbers unique; payments, allocations, receipts immutable; no over-allocation or over-refund (EFN01). `v_student_fee_dues`. |
+| `z_024_requests_routing` | `request_routes` (requester kind × category × level → role + scope; class teacher / lab in-charge → HOD → dean or principal; never MD). Any login can raise a request; a CR can raise one for the class. Requester / author FKs RESTRICT. |
+| `z_025_labs` | Faculty in-charge per lab; technicians, equipment, issues (routed to the in-charge, escalated to the HOD), maintenance, consumables. `v_user_labs`. |
+| `z_026_admissions_intake` | `admission_intake` seat matrix; MD views with totals only. |
+| `z_027_exam_results_guard` | **D5.** `exam_results` writable only inside a transaction declared as `exam_module` or `admin_import` (`unified_backend/src/repositories/examResults.writer.js`); `source` stamped. |
+| `z_028_types_and_indexes` | Lossless type widening (audit §3.2) and indexes on FK / dashboard columns. |
+| `z_029_exam_feed` | Schema `exam_feed`: rules, students, **HOD-approved** IA / CIE, **finalised** attendance, fee clearance, eligibility (`Eligible` / `Condonation` / `Not Eligible` / `Marks pending` with reasons) in the exam module's field names. |
+
+**One approved edit to an existing migration:** `z_002_parents_and_cr.sql` line 80 — the unique index `uq_cr_active_section` became the plain index `idx_cr_active_section` (it is re-created on every start, so `z_020` alone could not lift the one-CR limit).
+
+**New tables (22):** `schema_backfills`, `login_attempts`, `user_role_history`, `section_workflows`, `class_workflows`, `academic_workflow_history`, `attendance_final_summary`, `fee_heads`, `student_fee_demands`, `fee_payment_allocations`, `fee_receipts`, `fee_refunds`, `fee_adjustments`, `payment_gateway_events`, `request_routes`, `lab_staff_assignments`, `lab_equipment`, `lab_issue_reports`, `lab_maintenance_logs`, `lab_consumables`, `lab_consumable_requests`, `admission_intake`.
+
+**New views (14):** public `v_attendance_period_summary`, `v_cie_marks`, `ia_workflow_history`, `attendance_workflow_history`, `v_student_fee_dues`, `v_user_labs`, `v_md_admission_intake`, `v_md_dashboard_summary`; `exam_feed.v_rules`, `v_students`, `v_final_ia_marks`, `v_attendance_summary`, `v_fee_clearance`, `v_exam_eligibility`.
+
+**Deprecated columns** (kept, never written by the app; full list in `ER_DIAGRAM_SCHEMA.md` section H): `faculty.password_hash`, `parents.password_hash`, `faculty.is_hod`, `faculty.coordinator_roles`, `students.is_cr`, `classes.class_teacher_id`, `departments.hod_faculty_id` (caches, refreshed one-way by triggers; a direct write fails with EPR03), `ia_marks.average` and `ia_marks.ia3` (not used for CIE), `users.role_id`.
+
+**Database error codes** raised by triggers and workflow functions, mapped to HTTP by `unified_backend/src/utils/dbErrors.js`:
+
+| SQLSTATE | Meaning | HTTP |
+|---|---|---|
+| `EL423` | record locked (submitted / approved IA or attendance) | 423 |
+| `EWF01` | workflow step not allowed now | 409 |
+| `EFN01` | financial record immutable / over-allocation / over-refund | 409 |
+| `EPR03` | not permitted (wrong actor, read-only cache, guarded table) | 403 |
+| `ELIM1` | limit exceeded | 409 |
+| `EVAL1` | invalid value | 400 |
+
+**Tests**
+
+- `database/tests/phase1_constraints.sql` — 152 must-succeed / must-fail cases, all in one rolled-back transaction: `psql -U postgres -d <db> -v ON_ERROR_STOP=1 -v nullout=/dev/null -f database/tests/phase1_constraints.sql` (use `nullout=NUL` on Windows).
+- `cd unified_backend && TEST_PG_DATABASE=<bootstrapped db> npm run test:db` — runs the SQL suite plus login (every faculty / HOD keeps its password; admin portal rejects non-admins), per-period attendance through the controllers (incl. 423 when locked) and CIE parity with the exam module. All rolled back.
+- Verified: fresh database bootstrapped twice and the restored backup bootstrapped twice through `initializeDatabase()`; all tests pass on both.
+
+**Phase 1B inventory**
+
+| Measure | Before | After |
+|---|---|---|
+| Base tables | 59 | 81 |
+| Views (public) | 9 | 17 |
+| Views (exam_feed) | 0 | 6 |
+| Roles | 15 | 17 |
+| Foreign keys | 137 | 196 |
+| Migration files | 25 | 38 |
+
+`ER_DIAGRAM_SCHEMA.md` is generated from the live catalog: `node database/tools/generate_er_schema.js <database>`.
