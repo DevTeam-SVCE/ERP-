@@ -1,0 +1,30 @@
+-- =============================================================================
+-- add_schedules_idempotency_fix.sql
+-- =============================================================================
+-- PURPOSE
+--   add_schedules_table.sql (an existing migration that cannot be modified)
+--   contains a plain CREATE TRIGGER with no IF NOT EXISTS guard.
+--   On every server restart after the first, that statement fails with:
+--     ERROR: trigger "schedules_updated_at_trigger" for relation "schedules"
+--            already exists
+--   This causes the entire dbBootstrap.js transaction to roll back,
+--   silently blocking every future migration from being applied on restart.
+--
+-- FIX
+--   Drop the trigger with IF EXISTS immediately before add_schedules_table.sql
+--   runs. add_schedules_table.sql then recreates it cleanly every time.
+--
+-- SORT ORDER
+--   This filename sorts immediately BEFORE add_schedules_table.sql
+--   alphabetically, so the bootstrap executes this file first.
+--
+-- SAFE ON FRESH DB
+--   IF EXISTS means no error when schedules table does not yet exist.
+--
+-- SAFE ON EXISTING DB
+--   Drops the trigger so add_schedules_table.sql can recreate it.
+--
+-- DO NOT MODIFY add_schedules_table.sql.
+-- =============================================================================
+
+DROP TRIGGER IF EXISTS schedules_updated_at_trigger ON schedules;
