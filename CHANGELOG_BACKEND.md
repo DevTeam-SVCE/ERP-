@@ -16,9 +16,8 @@ section L. Schema reference: `database/ER_DIAGRAM_SCHEMA.md` (generated).
   it. `z_020` also runs `DROP INDEX IF EXISTS uq_cr_active_section` for
   databases that already have it, and enforces the real rule (at most
   `academic_settings.max_crs_per_section` = 2 active CRs per section and year)
-  with a trigger. The comment above the edited line in `z_002` still says
-  "Only one active CR per section"; it was left unchanged because only the
-  one-line edit was approved.
+  with a trigger. A second approved, comment-only edit updated the comment
+  above that line to say max 2 is enforced by `z_020`.
 - No other existing migration and not `unified_schema.sql` was changed.
 
 ### Decisions implemented

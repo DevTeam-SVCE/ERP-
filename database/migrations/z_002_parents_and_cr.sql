@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS cr_assignments (
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Only one active CR per section per academic year
+-- Lookup index for active CRs. Max 2 active CRs per section per academic year
+-- (academic_settings.max_crs_per_section) is enforced by z_020_cr_limit.sql.
 CREATE INDEX IF NOT EXISTS idx_cr_active_section
   ON cr_assignments (section_id, academic_year)
   WHERE is_active = TRUE;
