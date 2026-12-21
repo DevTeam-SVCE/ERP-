@@ -17,6 +17,10 @@ async function initializeDatabase() {
 
   try {
     await client.query('BEGIN');
+    // Two backend instances starting together must not run the same DDL at the
+    // same time (deadlocks / duplicate-object errors). The second one waits here
+    // and then finds everything already applied.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('svce_erp_db_bootstrap'))");
 
     for (const statement of splitSqlStatements(schemaSql)) {
       await client.query(statement);

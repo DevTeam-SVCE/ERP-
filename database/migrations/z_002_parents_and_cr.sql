@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS cr_assignments (
 );
 
 -- Only one active CR per section per academic year
-CREATE UNIQUE INDEX IF NOT EXISTS uq_cr_active_section
+CREATE INDEX IF NOT EXISTS idx_cr_active_section
   ON cr_assignments (section_id, academic_year)
   WHERE is_active = TRUE;
 
