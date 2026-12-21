@@ -140,7 +140,7 @@ const getAdminOverview = async (req, res) => {
     `),
     pool.query(`SELECT availability_status AS label, COUNT(*)::int AS value FROM meeting_participants GROUP BY availability_status`),
     pool.query(`SELECT COUNT(*) FILTER (WHERE status = 'Present')::int AS present, COUNT(*)::int AS total FROM attendance`),
-    pool.query(`SELECT AVG(average) AS avg FROM ia_marks`),
+    pool.query(`SELECT AVG(tests_total / NULLIF(ia_tests_counted, 0)) AS avg FROM v_cie_marks`),   // D6: counted IA tests only
   ]);
 
   const totalActiveFaculty = Number(facultyCoordinatorCoverage.rows[0]?.total || 0);
@@ -240,15 +240,14 @@ const getHodOverview = async (req, res) => {
       SELECT COUNT(*) FILTER (WHERE a.status = 'Present')::int AS present, COUNT(*)::int AS total
       FROM attendance a
       JOIN classes c ON c.class_id = a.class_id
-      JOIN faculty f ON f.faculty_id = c.faculty_id
-      WHERE f.department_id = $1
+      JOIN sections sec ON sec.section_id = c.section_id   -- the section's department, not the teacher's
+      WHERE sec.department_id = $1
     `, [departmentId]),
     pool.query(`
-      SELECT AVG(im.average) AS avg
-      FROM ia_marks im
-      JOIN classes c ON c.class_id = im.class_id
-      JOIN faculty f ON f.faculty_id = c.faculty_id
-      WHERE f.department_id = $1
+      SELECT AVG(im.tests_total / NULLIF(im.ia_tests_counted, 0)) AS avg   -- D6: counted tests only
+      FROM v_cie_marks im
+      JOIN sections sec ON sec.section_id = im.section_id
+      WHERE sec.department_id = $1
     `, [departmentId]),
   ]);
 
@@ -314,7 +313,7 @@ const getFacultyOverview = async (req, res) => {
   ] = await Promise.all([
     pool.query(`SELECT COUNT(*)::int AS total FROM attendance WHERE class_id IN (${ownClasses})`, [facultyId]),
     pool.query(`SELECT COUNT(*)::int AS total FROM attendance WHERE status = 'Present' AND class_id IN (${ownClasses})`, [facultyId]),
-    pool.query(`SELECT AVG(average) AS avg FROM ia_marks WHERE class_id IN (${ownClasses})`, [facultyId]),
+    pool.query(`SELECT AVG(tests_total / NULLIF(ia_tests_counted, 0)) AS avg FROM v_cie_marks WHERE class_id IN (${ownClasses})`, [facultyId]),
     pool.query(`SELECT COUNT(*)::int AS total FROM assignments WHERE class_id IN (${ownClasses})`, [facultyId]),
     pool.query(`SELECT COUNT(*)::int AS total FROM assignments WHERE status = 'Open' AND class_id IN (${ownClasses})`, [facultyId]),
     pool.query(`SELECT COUNT(DISTINCT student_id)::int AS total FROM attendance WHERE class_id IN (${ownClasses})`, [facultyId]),
@@ -367,11 +366,11 @@ const getFacultyOverview = async (req, res) => {
     pool.query(`
       SELECT
         sub.subject_code || ' - Sec ' || sec.section_name AS label,
-        AVG(im.average) AS avg
+        AVG(im.tests_total / NULLIF(im.ia_tests_counted, 0)) AS avg   -- D6: counted tests only
       FROM classes c
       JOIN subjects sub ON sub.subject_id = c.subject_id
       JOIN sections sec ON sec.section_id = c.section_id
-      LEFT JOIN ia_marks im ON im.class_id = c.class_id
+      LEFT JOIN v_cie_marks im ON im.class_id = c.class_id
       WHERE c.faculty_id = $1
       GROUP BY c.class_id, sub.subject_code, sec.section_name
       ORDER BY sub.subject_code

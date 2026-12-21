@@ -13,6 +13,7 @@
  */
 
 const pool = require('../config/db').pool;
+const { sendDbError } = require('../utils/dbErrors');
 const { isOwnClass } = require('../utils/classOwnership');
 const { logActivity } = require('../services/activityAudit.helper');
 
@@ -62,6 +63,7 @@ const getIAMarks = async (req, res) => {
     );
     res.json(result.rows);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -95,6 +97,7 @@ const addIAMarks = async (req, res) => {
     }).catch(() => {});
     res.status(201).json(result.rows[0]);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -127,6 +130,7 @@ const updateIAMarks = async (req, res) => {
     }).catch(() => {});
     res.json(result.rows[0]);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -156,6 +160,7 @@ const deleteIAMarks = async (req, res) => {
     }).catch(() => {});
     res.json({ message: 'IA marks deleted.', id });
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };

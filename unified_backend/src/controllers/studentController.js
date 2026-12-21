@@ -109,7 +109,8 @@ const getStudentProfile = async (req, res) => {
       return res.status(404).json({ message: `Student ${id} not found.` });
     const student = studentResult.rows[0];
 
-    // Attendance summary per subject (via class_id → subjects)
+    // Attendance summary per subject (via class_id → subjects). One row per
+    // period (D4), so total = periods recorded and present = periods attended.
     const attResult = await pool.query(
       `SELECT sub.subject_name AS subject,
               COUNT(*)                                              AS total,
@@ -135,12 +136,12 @@ const getStudentProfile = async (req, res) => {
 
     // Recent attendance (last 15)
     const recentAtt = await pool.query(
-      `SELECT sub.subject_name AS subject, a.attendance_date, a.status
+      `SELECT sub.subject_name AS subject, a.attendance_date, a.period, a.status
        FROM attendance a
        JOIN classes c    ON c.class_id    = a.class_id
        JOIN subjects sub ON sub.subject_id = c.subject_id
        WHERE a.student_id = $1
-       ORDER BY a.attendance_date DESC
+       ORDER BY a.attendance_date DESC, a.period DESC
        LIMIT 15`,
       [id],
     );

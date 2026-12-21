@@ -8,6 +8,10 @@
  *   random 64-byte hex secret is generated and written back into .env so it
  *   persists across restarts. Restarting the server will NOT invalidate tokens
  *   as long as .env is not deleted or reset.
+ *
+ *   The write happens ONLY on a normal server start (server.js is the entry
+ *   point and NODE_ENV is not 'test'). Scripts, tests and tools that load this
+ *   config get an in-memory secret and never touch .env.
  */
 
 const fs     = require('fs');
@@ -18,6 +22,12 @@ require('dotenv').config();
 // ─── JWT Secret auto-generation ───────────────────────────────────────────────
 const PLACEHOLDER = 'change-this-to-a-long-random-secret';
 const ENV_PATH    = path.resolve(__dirname, '..', '..', '.env');
+
+function isNormalServerStart() {
+  if (process.env.NODE_ENV === 'test') return false;
+  const entry = require.main && require.main.filename;
+  return !!entry && path.resolve(entry) === path.resolve(__dirname, '..', '..', 'server.js');
+}
 
 function ensureJwtSecret() {
   const current = process.env.JWT_SECRET;
@@ -32,7 +42,9 @@ function ensureJwtSecret() {
 
   // Write it back into .env so it survives restarts
   try {
-    if (fs.existsSync(ENV_PATH)) {
+    if (!isNormalServerStart()) {
+      // Not a server start (tests, scripts, tooling): never write .env.
+    } else if (fs.existsSync(ENV_PATH)) {
       let envContent = fs.readFileSync(ENV_PATH, 'utf8');
 
       if (envContent.includes('JWT_SECRET=')) {

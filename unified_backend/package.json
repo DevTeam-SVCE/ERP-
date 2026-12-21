@@ -18,7 +18,8 @@
     "prisma:migrate": "prisma migrate deploy --schema=../prisma/schema.prisma",
     "prisma:studio": "prisma studio --schema=../prisma/schema.prisma",
     "prisma:validate": "prisma validate --schema=../prisma/schema.prisma",
-    "test:unit": "node --test \"tests/unit/**/*.test.js\""
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:db": "node --test --test-concurrency=1 \"tests/db/**/*.test.js\""
   },
   "dependencies": {
     "@duckdb/node-api": "1.4.1-r.5",

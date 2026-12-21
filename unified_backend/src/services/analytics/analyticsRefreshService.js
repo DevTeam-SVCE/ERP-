@@ -37,6 +37,7 @@ const FACT_COLUMN_TYPES = [
   'varchar',  // student_id  (library_id, e.g. "4SV21CS001")
   'bigint',   // class_id
   'date',     // attendance_date
+  'integer',  // period (1–8, D4)
   'varchar',  // status
   'bigint',   // subject_id
   'bigint',   // section_id
@@ -47,7 +48,7 @@ const FACT_COLUMN_TYPES = [
 ];
 
 const FACT_COLUMNS = [
-  'attendance_id', 'student_id', 'class_id', 'attendance_date', 'status',
+  'attendance_id', 'student_id', 'class_id', 'attendance_date', 'period', 'status',
   'subject_id', 'section_id', 'semester_id', 'department_id', 'faculty_id',
   'academic_year',
 ];
@@ -111,6 +112,7 @@ const runRefresh = async () => {
         class_id        BIGINT,
         attendance_date DATE,
         attendance_date_raw VARCHAR,
+        period          INTEGER,
         status          VARCHAR,
         subject_id      BIGINT,
         section_id      BIGINT,
@@ -138,6 +140,7 @@ const runRefresh = async () => {
               ? r.attendance_date.toISOString().slice(0, 10)
               : String(r.attendance_date).slice(0, 10))
           : null,
+        r.period          != null ? Number(r.period)          : null,
         r.status          ?? null,
         r.subject_id      != null ? Number(r.subject_id)      : null,
         r.section_id      != null ? Number(r.section_id)      : null,

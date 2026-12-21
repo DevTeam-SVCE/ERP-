@@ -31,6 +31,30 @@ const findByUsername = async (username) => {
 };
 
 /**
+ * Faculty / HOD login lookup. The credential lives ONLY in users (z_017, D1);
+ * faculty.password_hash is deprecated and never read. users.username mirrors
+ * faculty.username. Returns the hash for bcrypt.compare only.
+ */
+const findForLogin = async (username) => {
+  const result = await query(
+    `SELECT f.*, d.department_code,
+            u.user_id                AS login_user_id,
+            u.password_hash          AS login_password_hash,
+            u.status                 AS login_status,
+            u.must_change_password   AS login_must_change_password
+     FROM users u
+     JOIN faculty f     ON f.faculty_id = u.faculty_id
+     JOIN departments d ON d.department_id = f.department_id
+     WHERE u.username = $1`,
+    [username],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  const { login_password_hash: hash, password_hash: _deprecated, ...rest } = row;
+  return { ...normalizeFacultyRow(rest), passwordHash: hash };
+};
+
+/**
  * Find faculty by faculty_id (numeric PK).
  * Used by authService.getMe which passes the numeric id from the JWT payload.
  */
@@ -125,9 +149,8 @@ const create = async (data) => {
   const result = await query(
     `INSERT INTO faculty
        (employee_id, name, email, phone, designation, qualification, specialization,
-        experience_years, department_id, photo_url, username, password_hash,
-        coordinator_roles, is_hod, status)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+        experience_years, department_id, photo_url, username, password_hash, status)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      RETURNING *`,
     [
       data.employee_id || data.employeeId,
@@ -141,9 +164,7 @@ const create = async (data) => {
       data.department_id || data.departmentId,
       data.photo_url || data.photoUrl || null,
       data.username || null,
-      data.password_hash || data.passwordHash || null,
-      data.coordinator_roles || data.coordinatorRoles || null,
-      data.is_hod ?? data.isHod ?? false,
+      data.password_hash || data.passwordHash || null,   // moved into users by z_017 trigger
       data.status || 'ACTIVE',
     ],
   );
@@ -172,12 +193,10 @@ const update = async (employeeId, data) => {
     photoUrl: 'photo_url',
     photo_url: 'photo_url',
     username: 'username',
+    // password_hash is accepted for compatibility: the z_017 trigger moves it into users.
+    // is_hod / coordinator_roles are read-only caches (D2) and are not writable here.
     passwordHash: 'password_hash',
     password_hash: 'password_hash',
-    coordinatorRoles: 'coordinator_roles',
-    coordinator_roles: 'coordinator_roles',
-    isHod: 'is_hod',
-    is_hod: 'is_hod',
     status: 'status',
   };
 
@@ -279,8 +298,33 @@ const getDepartmentStats = async (departmentCode) => {
   return result.rows[0];
 };
 
+/**
+ * Coordinator roles are assignment rows (D2); z_018 triggers turn them into
+ * user_roles and refresh faculty.coordinator_roles.
+ */
+const addCoordinatorAssignment = async (facultyId, roleName, departmentId) => {
+  await query(
+    `INSERT INTO coordinator_assignments (faculty_id, role_id, department_id, assigned_date)
+     SELECT $1, role_id, $3, CURRENT_DATE FROM roles WHERE role_name = $2
+     ON CONFLICT (faculty_id, role_id, department_id) DO NOTHING`,
+    [facultyId, roleName, departmentId],
+  );
+};
+
+const removeCoordinatorAssignment = async (facultyId, roleName, departmentId) => {
+  await query(
+    `DELETE FROM coordinator_assignments
+     WHERE faculty_id = $1 AND department_id = $3
+       AND role_id = (SELECT role_id FROM roles WHERE role_name = $2)`,
+    [facultyId, roleName, departmentId],
+  );
+};
+
 module.exports = {
+  addCoordinatorAssignment,
+  removeCoordinatorAssignment,
   findByUsername,
+  findForLogin,
   findById,
   findByEmployeeId,
   findAllByDepartment,

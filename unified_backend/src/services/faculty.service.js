@@ -108,8 +108,7 @@ const createFaculty = async (data, createdBy, departmentCode) => {
     status:           data.status || 'ACTIVE',
     departmentId,
     username:         data.username,
-    passwordHash,
-    coordinatorRoles: null,  // No roles initially
+    passwordHash,   // moved into users by the z_017 write-through trigger
   });
 
   await auditRepo.log({
@@ -192,8 +191,8 @@ const deleteFaculty = async (id, deletedBy, departmentCode) => {
     throw { statusCode: 403, message: 'Access denied.' };
   }
 
-  // Cannot delete HOD
-  const isHOD = faculty.designation.includes('HOD');
+  // Cannot delete HOD (faculty.is_hod is the cache of user_roles(hod))
+  const isHOD = faculty.isHod === true;
   if (isHOD) {
     throw { statusCode: 400, message: 'Cannot delete HOD. Reassign HOD role first.' };
   }
@@ -240,21 +239,19 @@ const syncRoles = async (facultyId, { add, remove }, syncedBy, departmentCode) =
     };
   }
 
-  let newRoles = [...currentRoles];
-  
-  for (const roleId of (add || [])) {
-    // roleId is actually the role slug from frontend
-    if (VALID_ROLES.includes(roleId) && !newRoles.includes(roleId)) {
-      newRoles.push(roleId);
+  // D2: coordinator_assignments drives user_roles (z_018 triggers), which in
+  // turn rebuilds the faculty.coordinator_roles cache. The cache column is
+  // never written from the app.
+  for (const slug of (add || [])) {
+    if (!currentRoles.includes(slug)) {
+      await facultyRepo.addCoordinatorAssignment(faculty.facultyId, slug.toLowerCase(), faculty.departmentId);
     }
   }
-
-  for (const roleId of (remove || [])) {
-    newRoles = newRoles.filter(r => r !== roleId);
+  for (const slug of (remove || [])) {
+    if (currentRoles.includes(slug)) {
+      await facultyRepo.removeCoordinatorAssignment(faculty.facultyId, slug.toLowerCase(), faculty.departmentId);
+    }
   }
-
-  const coordinatorRoles = newRoles.length > 0 ? newRoles.join(',') : null;
-  await facultyRepo.update(facultyId, { coordinatorRoles });
 
   // Log the changes
   const added = (add || []).filter(r => !currentRoles.includes(r));
@@ -303,7 +300,7 @@ const sanitizeFaculty = (f) => {
       }))
     : [];
   
-  const isHOD = f.designation.includes('HOD');
+  const isHOD = f.isHod === true;
   const roles = [...coordinatorRoles];
   
   if (isHOD) {

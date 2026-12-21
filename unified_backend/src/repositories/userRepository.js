@@ -23,6 +23,41 @@ async function findByUsername(username) {
 }
 
 /**
+ * Admin login lookup. Only a login that holds an ACTIVE admin / super_admin
+ * grant in user_roles qualifies — every faculty member also has a users row
+ * (z_017), so a plain username match must never be enough for an admin token.
+ * Returns the hash for bcrypt.compare only; callers must not pass it on.
+ */
+async function findAdminForLogin(username) {
+  const result = await query(
+    `SELECT
+       u.user_id AS id,
+       u.username,
+       u.password_hash AS "passwordHash",
+       u.username AS "fullName",
+       (u.status = 'active') AS "isActive",
+       ar.role_name AS role
+     FROM users u
+     JOIN LATERAL (
+       SELECT r.role_name
+         FROM user_roles ur
+         JOIN roles r ON r.role_id = ur.role_id
+        WHERE ur.user_id = u.user_id AND ur.is_active
+          AND r.role_name IN ('super_admin', 'admin')
+        ORDER BY (r.role_name = 'super_admin') DESC
+        LIMIT 1
+     ) ar ON TRUE
+     WHERE u.username = $1`,
+    [username],
+  );
+  return result.rows[0] || null;
+}
+
+async function touchLastLogin(userId) {
+  await query('UPDATE users SET last_login = NOW() WHERE user_id = $1', [userId]);
+}
+
+/**
  * Find user by user_id.
  */
 async function findById(id) {
@@ -97,5 +132,5 @@ async function setStatus(id, status) {
 }
 
 module.exports = {
-  findByUsername, findById, findAllAdmins, createAdmin, setStatus,
+  findByUsername, findAdminForLogin, touchLastLogin, findById, findAllAdmins, createAdmin, setStatus,
 };

@@ -19,7 +19,8 @@ const INVALID_CREDENTIALS = 'Invalid credentials.';
  * Admin login — username + password only
  */
 async function adminLogin({ username, password }) {
-  const user = await userRepository.findByUsername(username);
+  // Only accounts with an active admin / super_admin role (user_roles).
+  const user = await userRepository.findAdminForLogin(username);
 
   if (!user) {
     throw new ApiError(401, INVALID_CREDENTIALS);
@@ -40,6 +41,7 @@ async function adminLogin({ username, password }) {
     config.jwt.secret,
     { expiresIn: config.jwt.expiresIn },
   );
+  await userRepository.touchLastLogin(user.id);
 
   logger.info(`Admin login: ${username}`);
 
@@ -61,7 +63,8 @@ async function adminLogin({ username, password }) {
  * member can log in with just username + password.
  */
 async function facultyLogin({ departmentCode, username, password }) {
-  const faculty = await facultyRepo.findByUsername(username);
+  // Credential is read ONLY from users (D1). faculty.password_hash is never read.
+  const faculty = await facultyRepo.findForLogin(username);
 
   if (!faculty) {
     throw new ApiError(401, INVALID_CREDENTIALS);
@@ -72,16 +75,18 @@ async function facultyLogin({ departmentCode, username, password }) {
     throw new ApiError(401, INVALID_CREDENTIALS);
   }
 
-  if (faculty.status === 'INACTIVE') {
+  if (faculty.status === 'INACTIVE' || faculty.login_status !== 'active') {
     throw new ApiError(403, 'Your account has been deactivated. Contact HOD.');
   }
 
-  const isValid = await bcrypt.compare(password, faculty.passwordHash);
+  const isValid = !!faculty.passwordHash && await bcrypt.compare(password, faculty.passwordHash);
   if (!isValid) {
     throw new ApiError(401, INVALID_CREDENTIALS);
   }
 
-  const isHOD = String(faculty.designation ?? '').toUpperCase().includes('HOD');
+  // faculty.is_hod is a cache of user_roles(hod), kept by z_018 triggers (D2).
+  const isHOD = faculty.isHod === true;
+  await userRepository.touchLastLogin(faculty.login_user_id);
 
   const token = generateToken(faculty);
 
@@ -130,7 +135,9 @@ function _sanitizeFaculty(faculty) {
   // normalizeFacultyRow spreads the raw pg row AND adds camelCase aliases,
   // so the hash exists under both password_hash and passwordHash — dropping
   // only one leaked the raw column straight into the login response.
-  const { passwordHash, password_hash, ...safe } = faculty;
+  const {
+    passwordHash, password_hash, login_user_id, login_status, login_must_change_password, ...safe
+  } = faculty;
 
   const roles = faculty.coordinatorRoles
     ? faculty.coordinatorRoles.split(',').map(r => ({
@@ -138,7 +145,7 @@ function _sanitizeFaculty(faculty) {
       }))
     : [];
 
-  const isHOD = String(faculty.designation ?? '').toUpperCase().includes('HOD');
+  const isHOD = faculty.isHod === true;
   if (isHOD) {
     roles.push({ role: { name: 'Faculty', slug: 'FACULTY' } });
     roles.push({ role: { name: 'HOD', slug: 'HOD' } });

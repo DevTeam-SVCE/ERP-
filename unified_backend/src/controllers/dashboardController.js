@@ -93,8 +93,8 @@ const getDashboardStats = async (req, res) => {
         ? pool.query("SELECT COUNT(*) FROM attendance WHERE status='Present'")
         : pool.query(`SELECT COUNT(*) FROM attendance WHERE status='Present' AND class_id IN (${ownClasses})`, [employeeId]),
       isAdmin
-        ? pool.query('SELECT AVG(average) AS avg FROM ia_marks')
-        : pool.query(`SELECT AVG(average) AS avg FROM ia_marks WHERE class_id IN (${ownClasses})`, [employeeId]),
+        ? pool.query('SELECT AVG(tests_total / NULLIF(ia_tests_counted, 0)) AS avg FROM v_cie_marks')   // D6: counted IA tests only
+        : pool.query(`SELECT AVG(tests_total / NULLIF(ia_tests_counted, 0)) AS avg FROM v_cie_marks WHERE class_id IN (${ownClasses})`, [employeeId]),
       isAdmin
         ? pool.query("SELECT 'Student added: ' || name AS activity, created_at FROM students ORDER BY created_at DESC LIMIT 2")
         : Promise.resolve({ rows: [] }),

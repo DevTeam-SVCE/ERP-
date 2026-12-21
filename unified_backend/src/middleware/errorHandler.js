@@ -5,6 +5,7 @@
  */
 
 const { ApiError } = require('../utils/response');
+const { mapDbError, CUSTOM_DB_ERRORS } = require('../utils/dbErrors');
 const { logger } = require('../utils/logger');
 const config = require('../config');
 
@@ -35,6 +36,15 @@ const errorHandler = (err, req, res, next) => {
     // Handle errors with statusCode property
     statusCode = err.statusCode || err.status;
     message = err.message || message;
+  }
+
+  // Business-rule errors raised by the database (Phase 1B SQLSTATEs EL423, EWF01 …)
+  let errorCode = null;
+  const dbMapped = mapDbError(err);
+  if (dbMapped && Object.prototype.hasOwnProperty.call(CUSTOM_DB_ERRORS, err.code)) {
+    statusCode = dbMapped.status;
+    message = dbMapped.message;
+    errorCode = dbMapped.code;
   }
 
   // PostgreSQL Errors (pg library)
@@ -143,6 +153,7 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message,
     ...(details && { details }),
+    ...(errorCode && { error: { code: errorCode, message } }),
     ...(config.env === 'development' && statusCode >= 500 && { stack: err.stack }),
     timestamp: new Date().toISOString(),
   });

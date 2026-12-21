@@ -15,6 +15,7 @@
  */
 
 const pool = require('../config/db').pool;
+const { sendDbError } = require('../utils/dbErrors');
 const { isOwnClass } = require('../utils/classOwnership');
 const { logActivity } = require('../services/activityAudit.helper');
 
@@ -62,6 +63,7 @@ const getAssignments = async (req, res) => {
     );
     res.json(result.rows);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -94,6 +96,7 @@ const addAssignment = async (req, res) => {
     }).catch(() => {});
     res.status(201).json(result.rows[0]);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -128,6 +131,7 @@ const updateAssignment = async (req, res) => {
     }).catch(() => {});
     res.json(result.rows[0]);
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };
@@ -157,6 +161,7 @@ const deleteAssignment = async (req, res) => {
     }).catch(() => {});
     res.json({ message: 'Assignment deleted.', id });
   } catch (err) {
+    if (sendDbError(res, err)) return;
     res.status(500).json({ message: err.message });
   }
 };

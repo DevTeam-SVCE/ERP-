@@ -550,15 +550,17 @@ const createMeeting = async (req, res) => {
 
         const faculty = facultyQuery.rows[0];
 
-        // Create user record for this faculty member
-        const createUserQuery = await client.query(
-          `INSERT INTO users (username, email, password_hash, faculty_id, role_id, status)
-           VALUES ($1, $2, 'faculty_placeholder', $3, 4, 'active')
-           RETURNING user_id`,
-          [faculty.username || employee_id, faculty.email, faculty.faculty_id]
+        // Every faculty member has a login since z_017; if one is missing, let
+        // the DB create / adopt it (no placeholder password, faculty role granted).
+        const ensureUser = await client.query(
+          'SELECT fn_faculty_ensure_user($1, NULL) AS user_id',
+          [faculty.faculty_id]
         );
 
-        requester_user_id = createUserQuery.rows[0].user_id;
+        requester_user_id = ensureUser.rows[0].user_id;
+        if (!requester_user_id) {
+          throw new Error(`No login could be linked for employee ID: ${employee_id}`);
+        }
       }
     }
 

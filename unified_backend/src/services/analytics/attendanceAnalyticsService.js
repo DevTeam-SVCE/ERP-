@@ -2,6 +2,8 @@
  * Attendance Analytics Service
  *
  * All calculations run against the DuckDB attendance_fact table.
+ * One fact row = one student in one period (attendance is per period, D4), so
+ * present / total rows = periods attended / periods conducted.
  * None of these functions modify PostgreSQL or DuckDB; they are read-only.
  *
  * Risk bands are DEMO DEFAULTS — not verified VTU/SVCE policy.

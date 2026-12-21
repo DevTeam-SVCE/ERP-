@@ -254,9 +254,10 @@ async function getStudentsBySectionId(sectionId) {
        GROUP BY student_id
      ) att  ON att.student_id  = s.library_id
      LEFT JOIN (
+       -- D6: CIE as a % of cie_max, from academic_settings (never ia_marks.average / 3)
        SELECT student_id,
-              ROUND(AVG((COALESCE(ia1,0) + COALESCE(ia2,0) + COALESCE(ia3,0)) / 3.0), 2) AS performance_percentage
-       FROM ia_marks
+              ROUND(AVG(cie * 100.0 / NULLIF(cie_max, 0)), 2) AS performance_percentage
+       FROM v_cie_marks
        GROUP BY student_id
      ) perf ON perf.student_id = s.library_id
      WHERE s.section_id = $1

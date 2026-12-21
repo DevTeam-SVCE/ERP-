@@ -493,13 +493,28 @@ BEGIN
   IF NEW.staff_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.staff_id IS DISTINCT FROM OLD.staff_id) THEN
     PERFORM fn_set_user_role(NEW.user_id, 'lab_technician', NULL, NULL, NULL, TRUE);
   END IF;
+  -- Legacy users.role_id (admin accounts): mirror admin / super_admin into user_roles
+  -- when it is set. Other legacy role_id values are covered by the person links above.
+  IF NEW.role_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.role_id IS DISTINCT FROM OLD.role_id)
+     AND (SELECT role_name FROM roles WHERE role_id = NEW.role_id) IN ('admin','super_admin') THEN
+    PERFORM fn_set_user_role(NEW.user_id, (SELECT role_name FROM roles WHERE role_id = NEW.role_id),
+                             NULL, NULL, NULL, TRUE);
+  END IF;
   RETURN NULL;
 END;
 $$;
 DROP TRIGGER IF EXISTS trg_users_person_link_sync ON users;
 CREATE TRIGGER trg_users_person_link_sync
-  AFTER INSERT OR UPDATE OF faculty_id, student_id, staff_id ON users
+  AFTER INSERT OR UPDATE OF faculty_id, student_id, staff_id, role_id ON users
   FOR EACH ROW EXECUTE FUNCTION fn_users_person_link_sync();
+
+-- Every boot: an admin / super_admin account whose legacy users.role_id was never
+-- mirrored gets its user_roles row. A row that exists (even revoked) is left alone,
+-- so a revocation is never undone here.
+SELECT fn_set_user_role(u.user_id, r.role_name, NULL, NULL, NULL, TRUE)
+  FROM users u JOIN roles r ON r.role_id = u.role_id
+ WHERE r.role_name IN ('admin','super_admin')
+   AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.user_id AND ur.role_id = u.role_id);
 
 -- ─── 8. One-time backfill legacy → user_roles ────────────────────────────────
 DO $$

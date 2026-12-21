@@ -31,16 +31,17 @@ const fetchAllAttendanceFact = async () => {
       a.student_id,
       a.class_id,
       a.attendance_date,
+      a.period,
       a.status,
       c.subject_id,
       c.section_id,
       c.semester_id,
-      f.department_id,
+      sec.department_id,          -- the section's department (a teacher may teach other departments)
       c.faculty_id,
       c.academic_year
     FROM attendance a
-    JOIN classes c ON c.class_id = a.class_id
-    JOIN faculty f ON f.faculty_id = c.faculty_id
+    JOIN classes c    ON c.class_id = a.class_id
+    JOIN sections sec ON sec.section_id = c.section_id
     ORDER BY a.attendance_id
   `);
   return result.rows;

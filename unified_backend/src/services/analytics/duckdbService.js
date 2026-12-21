@@ -88,6 +88,7 @@ const initialize = async () => {
         student_id      VARCHAR,
         class_id        BIGINT,
         attendance_date DATE,
+        period          INTEGER,
         status          VARCHAR,
         subject_id      BIGINT,
         section_id      BIGINT,

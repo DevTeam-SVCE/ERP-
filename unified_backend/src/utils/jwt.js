@@ -43,8 +43,11 @@ const generateToken = (user) => {
     : [];
 
   // Build roles array: always include FACULTY, add coordinator roles, and HOD if applicable
+  // HOD comes from faculty.is_hod — the trigger-kept cache of user_roles(hod)
+  // (z_018). Designation text is not authoritative.
+  const isHOD = user.isHod === true || user.is_hod === true;
   const roles = ['FACULTY', ...coordinatorRoles];
-  if (user.designation && user.designation.includes('HOD')) {
+  if (isHOD) {
     roles.push('HOD');
   }
 
@@ -53,7 +56,7 @@ const generateToken = (user) => {
     username: user.username,
     departmentCode: user.departmentCode,
     roles,
-    isHOD: user.designation ? user.designation.includes('HOD') : false,
+    isHOD,
   };
 
   return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
