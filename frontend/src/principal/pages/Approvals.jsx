@@ -2,89 +2,113 @@ import { useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Chip, Stat } from '../components/ui';
 import Head from '../components/Head';
-import { approvalFilters, reviewDesk } from '../data';
+import { Live, fmtDate, num, useApi } from '../../api/live';
+import { api } from '../../api/client';
+import { Modal, Textarea } from '../../ui/components';
 
+// GET /requests/inbox?status=pending|decided — requests at the principal's level.
+// POST /requests/:id/decision { decision: approve|reject|forward, remarks } (remarks required to reject / forward).
 const pad = (n) => String(n).padStart(2, '0');
 
 export default function Approvals() {
-  const { approvals, decisions, openModal, approvedCount, returnedCount } = useApp();
-  const [filter, setFilter] = useState(approvalFilters[0]);
-
-  const pending = approvals.filter((a) => a.status === 'pending');
-  const countFor = (f) =>
-    f === 'All requests' ? pending.length : f === 'High priority' ? pending.filter((a) => a.priority === 'High').length : pending.filter((a) => a.category === f).length;
-  const shown = pending.filter((a) => (filter === 'All requests' ? true : filter === 'High priority' ? a.priority === 'High' : a.category === filter));
+  const { toast } = useApp();
+  const [tab, setTab] = useState('pending');
+  const [category, setCategory] = useState('All requests');
+  const [deciding, setDeciding] = useState(null);
+  const pending = useApi('/requests/inbox', { status: 'pending' });
+  const decided = useApi('/requests/inbox', { status: 'decided' });
+  const q = tab === 'pending' ? pending : decided;
 
   return (
     <>
-      <Head back title="Institutional Approvals" subtitle="Review requests requiring principal-level authorization and maintain decision records." />
+      <Head back title="Institutional Approvals" subtitle="Requests that need the principal's decision, and the ones you decided." />
 
       <div className="grid g4">
-        <Stat label="Pending principal decisions" value={pad(pending.length)} hint={`${pad(countFor('High priority'))} high priority`} />
-        <Stat label="Approved this month" value={approvedCount} hint="Across all departments" />
-        <Stat label="Returned for revision" value={pad(returnedCount)} hint="Awaiting resubmission" />
-        <Stat label="Average decision time" value="1.8 days" hint="Target: under 3 days" />
+        <Stat label="Pending principal decisions" value={pad((pending.data || []).length)} hint={`${pad((pending.data || []).filter((r) => r.overdue).length)} overdue`} />
+        <Stat label="Decided by you" value={pad((decided.data || []).length)} hint="Latest first" />
+        <Stat label="Oldest waiting" value={(pending.data || []).length ? fmtDate(pending.data[pending.data.length - 1].createdAt) : '—'} hint="Raised on" />
+        <Stat label="Next due" value={(pending.data || []).length ? fmtDate(pending.data[0].dueAt) : '—'} hint="Most urgent first" />
       </div>
 
-      <div className="grid g-main">
-        <Card>
-          <h3>Principal Decision Queue</h3>
-          <p className="sub">Requests escalated for institutional-level authorization.</p>
-          <div className="filters" style={{ margin: '12px 0' }}>
-            {approvalFilters.map((x) => (
-              <button type="button" key={x} className={`filter ${filter === x ? 'on' : ''}`} onClick={() => setFilter(x)}>
-                {x} {pad(countFor(x))}
-              </button>
+      <Card>
+        <div className="row between">
+          <div><h3>Principal Decision Queue</h3><p className="sub">Transfer certificates, branch changes and other requests at your level.</p></div>
+          <div className="filters" style={{ margin: 0 }}>
+            {[['pending', 'Pending'], ['decided', 'Decided']].map(([k, l]) => (
+              <button type="button" key={k} className={`filter ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>
             ))}
           </div>
-          <div className="stack">
-            {shown.map((a) => (
-              <div className="item-card" key={a.id}>
-                <div className="row between">
-                  <h4>{a.title} {a.badge && <span className="muted small">{a.badge}</span>}</h4>
-                  <Chip>{a.priority}</Chip>
-                </div>
-                <p className="small muted" style={{ margin: '3px 0 8px' }}>{a.type} • {a.dept}</p>
-                <div className="row between small">
-                  <span>Submitted by {a.by} • {a.date}</span>
-                  <b>{a.amount}</b>
-                </div>
-                <div className="row between" style={{ marginTop: 12 }}>
-                  <Chip tone="warn">Awaiting principal</Chip>
-                  <span className="row" style={{ gap: 8 }}>
-                    <Button size="sm" variant="ghost" onClick={() => openModal('budget', { item: a })}>View details</Button>
-                    <Button size="sm" onClick={() => openModal('review', { id: a.id })}>Review request</Button>
-                  </span>
-                </div>
-              </div>
-            ))}
-            {shown.length === 0 && <p className="muted">No pending requests in this category.</p>}
-          </div>
-        </Card>
-
-        <div className="stack" style={{ gap: 16 }}>
-          <Card>
-            <h3>Principal Review Desk</h3>
-            <p className="sub">Institution-wide checks before a final decision.</p>
-            <div className="stack" style={{ marginTop: 12 }}>
-              {reviewDesk.map((r) => (
-                <div className="qrow" key={r.label}><b>{r.label}</b><Chip>{r.value}</Chip></div>
-              ))}
-            </div>
-          </Card>
-          <Card>
-            <h3>Recent decision</h3>
-            <div style={{ margin: '10px 0' }}>
-              <b>{decisions[0].title}</b>
-              <p className="small muted">{decisions[0].status.charAt(0) + decisions[0].status.slice(1).toLowerCase()} {decisions[0].date.replace('NOV', 'Nov')} • {decisions[0].sub}</p>
-            </div>
-            <div className="row">
-              <Button size="sm" variant="ghost" onClick={() => openModal('budget', { item: { title: decisions[0].title, amount: decisions[0].sub.split(' • ')[0], budget: decisions[0].budget } })}>View budget breakdown</Button>
-              <Button size="sm" onClick={() => openModal('register')}>Open decision register</Button>
-            </div>
-          </Card>
         </div>
-      </div>
+        <Live q={q} what="Loading requests…">
+          {(rows) => {
+            const cats = ['All requests', ...new Set(rows.map((r) => r.type))];
+            const shown = category === 'All requests' ? rows : rows.filter((r) => r.type === category);
+            return (
+              <>
+                <div className="filters" style={{ margin: '12px 0' }}>
+                  {cats.map((c) => (
+                    <button type="button" key={c} className={`filter ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>
+                      {c} {pad(c === 'All requests' ? rows.length : rows.filter((r) => r.type === c).length)}
+                    </button>
+                  ))}
+                </div>
+                <div className="stack">
+                  {shown.map((r) => (
+                    <div className="item-card" key={r.requestId}>
+                      <div className="row between">
+                        <h4>{r.type}{r.subject ? ` • ${r.subject}` : ''}</h4>
+                        <Chip tone={r.overdue ? 'danger' : tab === 'pending' ? 'warn' : 'ok'}>{r.overdue ? 'Overdue' : tab === 'pending' ? 'Awaiting principal' : r.status}</Chip>
+                      </div>
+                      <p className="small muted" style={{ margin: '3px 0 8px' }}>{r.requester}{r.section ? ` • ${r.section}` : ''}{r.fromDate ? ` • ${fmtDate(r.fromDate)} – ${fmtDate(r.toDate)}` : ''}</p>
+                      <div className="row between small">
+                        <span>Raised {fmtDate(r.createdAt)}{r.dueAt ? ` • due ${fmtDate(r.dueAt)}` : ''}</span>
+                        {tab === 'pending' && <Button size="sm" onClick={() => setDeciding(r)}>Review request</Button>}
+                      </div>
+                    </div>
+                  ))}
+                  {!shown.length && <p className="muted">{tab === 'pending' ? 'Nothing is waiting on you.' : 'You have not decided any requests yet.'}</p>}
+                </div>
+              </>
+            );
+          }}
+        </Live>
+      </Card>
+
+      {deciding && (
+        <DecideModal request={deciding} onClose={() => setDeciding(null)}
+          onDone={(msg) => { setDeciding(null); pending.reload(); decided.reload(); toast?.(msg); }} />
+      )}
     </>
+  );
+}
+
+function DecideModal({ request, onClose, onDone }) {
+  const [remarks, setRemarks] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const decide = async (decision) => {
+    if (decision !== 'approve' && !remarks.trim()) { setError('Add remarks to reject or forward.'); return; }
+    setBusy(true); setError('');
+    try {
+      await api.post(`/requests/${request.requestId}/decision`, { decision, remarks: remarks.trim() || undefined });
+      onDone(decision === 'approve' ? 'Request approved' : decision === 'reject' ? 'Request rejected' : 'Request forwarded');
+    } catch (e) {
+      setError(e.message || 'Could not save the decision.');
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={`${request.type}${request.subject ? ` • ${request.subject}` : ''}`} onClose={onClose}
+      actions={<>
+        <button type="button" className="ui-btn" disabled={busy} onClick={() => decide('forward')}>Forward</button>
+        <button type="button" className="ui-btn danger" disabled={busy} onClick={() => decide('reject')}>Reject</button>
+        <button type="button" className="ui-btn primary" disabled={busy} onClick={() => decide('approve')}>Approve</button>
+      </>}>
+      <p>{request.requester}{request.section ? ` • ${request.section}` : ''}</p>
+      {request.description && <p className="muted">{request.description}</p>}
+      <p className="small muted">Raised {fmtDate(request.createdAt)}{request.dueAt ? ` • due ${fmtDate(request.dueAt)}` : ''} • level {num(request.level)}</p>
+      <Textarea label="Remarks" hint="Required to reject or forward" value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={3} />
+      {error && <p className="ui-field-error" role="alert">{error}</p>}
+    </Modal>
   );
 }

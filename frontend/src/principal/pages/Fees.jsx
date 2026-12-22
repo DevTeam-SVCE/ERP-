@@ -1,85 +1,111 @@
+import { useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Stat } from '../components/ui';
 import Head from '../components/Head';
-import { deptFees, feeTrend, INSTITUTION } from '../data';
+import { Live, fmtDate, inr, inrShort, pct, useApi } from '../../api/live';
+
+// GET /principal/fees?groupBy=department|program|head&departmentId=
+// GET /principal/fees/defaulters?departmentId=&page=&pageSize=  (named, most overdue first)
+const GROUPS = [['department', 'Department'], ['program', 'Program'], ['head', 'Fee head']];
+const PAGE_SIZE = 15;
 
 export default function Fees() {
-  const { openModal } = useApp();
-  const open = (id) => openModal('detail', { id });
+  const { deptFilter } = useApp();
+  const [groupBy, setGroupBy] = useState('department');
+  const [page, setPage] = useState(1);
+  const depts = useApi('/principal/departments');
+  const deptId = deptFilter === 'All departments' ? undefined
+    : (depts.data?.departments || []).find((d) => d.code === deptFilter)?.departmentId;
+  const q = useApi('/principal/fees', { groupBy, ...(deptId ? { departmentId: deptId } : {}) });
+  const dq = useApi('/principal/fees/defaulters', { page, pageSize: PAGE_SIZE, ...(deptId ? { departmentId: deptId } : {}) });
 
   return (
     <>
-      <Head back title="Fee Details" subtitle="Financial oversight with consolidated fee collection, dues and department comparisons." />
-      <p className="small muted">FINANCE OVERVIEW &nbsp;Institutional view • Sample figures</p>
+      <Head back title="Fee Details" subtitle="Fee demand, collection, dues and named defaulters across the college." />
 
-      <div className="grid g4">
-        <Stat label="Total fee demand" value={INSTITUTION.totalFeeDemand} hint="Academic year 2026–27 • 8 departments" />
-        <Stat label="Fees collected" value={INSTITUTION.feeCollected} hint="86.1% of demand • ₹48.2 L this month" />
-        <Stat label="Collection rate" value="86.1%" hint="Target 90% • 3.9 points below target" />
-        <Stat label="Outstanding dues" value={INSTITUTION.outstanding} hint="₹21.6 L overdue by more than 30 days" action={<Button size="sm" onClick={() => open('feeDues')}>Review dues</Button>} />
-      </div>
-
-      <div className="grid g-main">
-        <Card>
-          <div className="row between">
-            <div>
-              <h3>Department wise fee collection</h3>
-              <p className="sub">Academic year 2026–27 • Collection performance by department</p>
-            </div>
-            <Button size="sm" onClick={() => open('feeCollection')}>View collection report</Button>
-          </div>
-          <table className="tbl">
-            <thead>
-              <tr><th>Department</th><th>Demand</th><th>Collected</th><th>Outstanding</th><th>Collection</th></tr>
-            </thead>
-            <tbody>
-              {deptFees.map((d) => (
-                <tr key={d.name}>
-                  <td>{d.name}</td><td>{d.demand}</td><td>{d.collected}</td><td>{d.outstanding}</td><td className="strong">{d.pct}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-
-        <Card>
-          <h3>Collection trend</h3>
-          <p className="sub">Monthly receipts • August to October 2026</p>
-          <div className="stack" style={{ marginTop: 12 }}>
-            {feeTrend.map((t) => (
-              <div className="row" key={t.label} style={{ gap: 10 }}>
-                <span className="small" style={{ width: 28 }}>{t.label}</span>
-                <div className="hbar" style={{ flex: 1 }}><i style={{ width: `${t.pct}%` }} /></div>
-                <b className="small" style={{ width: 64, textAlign: 'right' }}>{t.value}</b>
+      <Live q={q} what="Loading fees…">
+        {(f) => {
+          const rows = f[`by${groupBy[0].toUpperCase()}${groupBy.slice(1)}`] || [];
+          return (
+            <>
+              <div className="grid g4">
+                <Stat label="Total fee demand" value={inrShort(f.demanded)} hint={`Academic year ${f.academicYear}`} />
+                <Stat label="Fees collected" value={inrShort(f.collected)} hint={`${pct(f.collectionPercent)} of demand`} />
+                <Stat label="Outstanding dues" value={inrShort(f.outstanding)} hint="Not yet paid" />
+                <Stat label="Overdue" value={inrShort(f.overdue)} hint="Past the due date" />
               </div>
-            ))}
-          </div>
-          <h4 style={{ margin: '18px 0 8px', fontSize: 14 }}>Principal review queue</h4>
-          <div className="stack">
-            <div className="qrow"><div><b>Fee concession approvals • 14 requests</b><small>₹8.4 L requested • 5 cases awaiting principal sign off</small></div><Button size="sm" onClick={() => open('feeApprovals')}>Review concessions</Button></div>
-            <div className="qrow"><div><b>Overdue fee follow-up • 126 students</b><small>₹21.6 L overdue beyond 30 days • Review with HODs</small></div><Button size="sm" onClick={() => open('feeDues')}>Overdue follow-up</Button></div>
-            <div className="qrow"><div><b>Bank settlement reconciliation • 2 batches</b><small>Settlement confirmation pending from the finance office</small></div><Button size="sm" onClick={() => open('payments')}>Reconcile batches</Button></div>
-          </div>
-        </Card>
-      </div>
 
-      <div className="grid g3">
-        <Card>
-          <h3 style={{ fontSize: 13, color: 'var(--muted)' }}>Scholarships &amp; concessions</h3>
-          <div className="big-amt" style={{ margin: '6px 0' }}>₹24.6 L sanctioned</div>
-          <div className="row between"><span className="small muted">312 students covered • 14 new requests under review</span><Button size="sm" onClick={() => open('scholarships')}>Scholarship register</Button></div>
-        </Card>
-        <Card>
-          <h3 style={{ fontSize: 13, color: 'var(--muted)' }}>Payment channel mix</h3>
-          <div className="big-amt" style={{ margin: '6px 0' }}>UPI 48% • Bank 32%</div>
-          <div className="row between"><span className="small muted">Card 12% • Cash 8% • Recorded receipts</span><Button size="sm" onClick={() => open('payments')}>Payment channels</Button></div>
-        </Card>
-        <Card>
-          <h3 style={{ fontSize: 13, color: 'var(--muted)' }}>Finance controls &amp; approvals</h3>
-          <div className="big-amt" style={{ margin: '6px 0' }}>5 approvals pending</div>
-          <div className="row between"><span className="small muted">2 bank settlements to reconcile • 3 fee adjustments to verify</span><Button size="sm" onClick={() => open('feeApprovals')}>Finance approvals</Button></div>
-        </Card>
-      </div>
+              <Card>
+                <div className="row between">
+                  <div>
+                    <h3>Fee collection by {GROUPS.find((g) => g[0] === groupBy)[1].toLowerCase()}</h3>
+                    <p className="sub">Academic year {f.academicYear}{deptFilter !== 'All departments' ? ` • ${deptFilter}` : ''}</p>
+                  </div>
+                  <div className="filters" style={{ margin: 0 }}>
+                    {GROUPS.map(([k, label]) => (
+                      <button type="button" key={k} className={`filter ${groupBy === k ? 'on' : ''}`} onClick={() => setGroupBy(k)}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                <table className="tbl">
+                  <thead>
+                    <tr><th>{GROUPS.find((g) => g[0] === groupBy)[1]}</th><th>Students</th><th>Demand</th><th>Collected</th><th>Outstanding</th><th>Overdue</th><th>Collection</th></tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const c = Number(r.demanded) ? (Number(r.collected) / Number(r.demanded)) * 100 : null;
+                      return (
+                        <tr key={r[groupBy]}>
+                          <td>{r[groupBy]}</td><td>{r.students}</td><td>{inrShort(r.demanded)}</td><td>{inrShort(r.collected)}</td>
+                          <td>{inrShort(r.outstanding)}</td><td>{inrShort(r.overdue)}</td><td className="strong">{pct(c)}</td>
+                        </tr>
+                      );
+                    })}
+                    {!rows.length && <tr><td colSpan={7} className="muted">No fees recorded for this year.</td></tr>}
+                  </tbody>
+                </table>
+              </Card>
+            </>
+          );
+        }}
+      </Live>
+
+      <Card>
+        <h3>Fee defaulters</h3>
+        <p className="sub">Students with dues, most overdue first</p>
+        <Live q={dq} what="Loading defaulters…">
+          {(d) => {
+            const items = d.items || [];
+            const total = d.meta?.total || 0;
+            const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            return (
+              <>
+                <table className="tbl">
+                  <thead><tr><th>Student</th><th>USN / Library ID</th><th>Department</th><th>Section</th><th>Due</th><th>Overdue</th><th>Oldest due</th></tr></thead>
+                  <tbody>
+                    {items.map((s) => (
+                      <tr key={s.libraryId}>
+                        <td>{s.name}</td><td>{s.usn || s.libraryId}</td><td>{s.department}</td><td>{s.section || '—'}</td>
+                        <td>{inr(s.due)}</td><td className="strong">{inr(s.overdue)}</td><td>{fmtDate(s.oldestDueDate)}</td>
+                      </tr>
+                    ))}
+                    {!items.length && <tr><td colSpan={7} className="muted">No students with dues.</td></tr>}
+                  </tbody>
+                </table>
+                {total > PAGE_SIZE && (
+                  <div className="row between small" style={{ marginTop: 10 }}>
+                    <span className="muted">{total} students • page {page} of {pages}</span>
+                    <span className="row" style={{ gap: 8 }}>
+                      <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                      <Button size="sm" variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
+                    </span>
+                  </div>
+                )}
+              </>
+            );
+          }}
+        </Live>
+      </Card>
     </>
   );
 }

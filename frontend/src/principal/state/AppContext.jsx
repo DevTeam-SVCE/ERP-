@@ -2,6 +2,8 @@ import { useTheme } from '../../theme';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import * as D from '../data';
 import { clock12, relLabel, TODAY } from '../utils';
+import { useApp as useSession } from '../../store';
+import { initials } from '../../ui/components';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -25,7 +27,16 @@ export function AppProvider({ children }) {
   const [decisions, setDecisions] = useState(D.decisions);
   const [activities, setActivities] = useState(D.activities);
   const [notifications, setNotifications] = useState(D.notifications);
-  const [profile, setProfile] = useState(D.profile);
+  const { user } = useSession();
+  // Signed-in principal from the server; fields the API does not have stay empty.
+  const [profile, setProfile] = useState(() => ({
+    ...D.profile,
+    name: user?.name || user?.username || 'Principal',
+    initials: initials(user?.name || user?.username || 'P'),
+    email: user?.email || '',
+    empId: user?.username || '',
+    contact: '',
+  }));
   const [reportDraft, setReportDraft] = useState(D.reportDefaults);
   const [approvedCount, setApprovedCount] = useState(18);
   const [returnedCount, setReturnedCount] = useState(3);

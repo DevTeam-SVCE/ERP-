@@ -56,14 +56,14 @@ export default function PrincipalShell({ children }) {
       profile={{
         name: profile.name,
         sub: profile.role,
-        details: [['Employee ID', profile.empId], ['Department', profile.department], ['Official email', profile.email], ['Office contact', profile.contact]],
+        details: [['Username', profile.empId || '–'], ['Portal', 'Principal'], ['Email', profile.email || '–']],
         items: [
           { key: 'profile', label: 'My Profile', icon: IdCard, onSelect: () => openModal('profile') },
           { key: 'edit', label: 'Edit Profile', icon: UserPen, onSelect: () => openModal('editProfile') },
         ],
       }}
       onLogout={() => openModal('logout')}
-      banner={<SampleBanner>The Principal portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+      banner={<SampleBanner>Dashboard figures, Departments, Fee Details, Escalated Requests and Approvals show live data. Schedules, Reminders, Reports, Analytics and Activity Log are still sample data.</SampleBanner>}
     >
       {children}
     </AppLayout>

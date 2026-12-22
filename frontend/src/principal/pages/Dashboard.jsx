@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Icon, Stat } from '../components/ui';
-import { INSTITUTION, upcomingEvents, weekDays, weekly } from '../data';
+import { upcomingEvents, weekDays, weekly } from '../data';
+import { Live, inrShort, pct, useApi, weighted } from '../../api/live';
+import { SampleTag } from '../../ui/components';
 
 export function SemesterBars({ data }) {
   const last = data.length - 1;
   return (
-    <div className="bars" role="img" aria-label="Pass rate by semester">
+    <div className="bars" role="img" aria-label="Pass rate by department">
       {data.map((d, i) => (
         <div className="bar-col" key={d.label}>
           <span>{d.value}%</span>
@@ -21,6 +23,8 @@ export function SemesterBars({ data }) {
 export default function Dashboard() {
   const { setPage, profile: me } = useApp();
   const [slide, setSlide] = useState(0);
+  const q = useApi('/principal/dashboard');
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   useEffect(() => {
     const t = setInterval(() => setSlide((s) => (s + 1) % upcomingEvents.length), 6000);
@@ -34,13 +38,13 @@ export default function Dashboard() {
         <div className="page-title">
           <div className="bar" />
           <div>
-            <h1>Welcome back, {me.name.replace('B. M.', 'B.M.')}</h1>
+            <h1>Welcome back, {me.name}</h1>
             <p>Your institution at a glance. Key decisions, department performance and upcoming engagements.</p>
           </div>
         </div>
         <div className="date-block">
           <Icon name="calendar" size={18} />
-          <div><b>{INSTITUTION.dateLabel}</b>{INSTITUTION.year}</div>
+          <div><b>{today}</b>{q.data ? `AY ${q.data.academicYear}` : ''}</div>
           <span className="pill-select">All departments</span>
         </div>
       </div>
@@ -48,7 +52,7 @@ export default function Dashboard() {
       <div className="banner">
         <span className="cal-ic"><Icon name="calendar" size={18} /></span>
         <div className="center">
-          <small>Upcoming Events</small>
+          <small>Upcoming Events <SampleTag /></small>
           <b>{ev.title}</b>
           <small>{ev.sub}</small>
           <div className="dots">
@@ -62,8 +66,8 @@ export default function Dashboard() {
 
       <div className="grid g-main">
         <Card>
-          <h3>Weekly Meeting Schedule</h3>
-          <p className="sub">Principal-level meetings • 02–06 November 2026</p>
+          <h3>Weekly Meeting Schedule <SampleTag /></h3>
+          <p className="sub">Principal-level meetings • not connected to the backend yet</p>
           <div className="week">
             <div className="h">TIME</div>
             {weekDays.map((d) => <div className="h" key={d}>{d}</div>)}
@@ -81,24 +85,35 @@ export default function Dashboard() {
           <div className="row between">
             <div>
               <h3>Institutional Analytics</h3>
-              <p className="sub">Academic &amp; operational overview • AY 2026–27</p>
+              <p className="sub">Academic &amp; operational overview{q.data ? ` • AY ${q.data.academicYear}` : ''}</p>
             </div>
-            <span className="pill-select" style={{ padding: '7px 12px' }}>This year ▾</span>
           </div>
-          <div className="grid g3" style={{ gap: 10, marginTop: 14 }}>
-            <Stat tint small label="Academic pass rate" value={`${INSTITUTION.passRate}%`} hint="↑ 3.2% vs last year" />
-            <Stat tint small label="Fee collection" value={`${INSTITUTION.feeCollection}%`} hint="₹ 4.82 Cr received" />
-            <Stat tint small label="Attendance" value={`${INSTITUTION.attendance}%`} hint="Across 8 departments" />
-          </div>
-          <div className="row between" style={{ marginTop: 16 }}>
-            <b style={{ fontSize: 13 }}>Academic performance trend</b>
-            <span className="small muted">Pass rate by semester</span>
-          </div>
-          <SemesterBars data={INSTITUTION.semesterTrend} />
-          <div className="qrow" style={{ marginTop: 8 }}>
-            <div><b>4 escalated requests</b><small>2 high priority • 2 awaiting review</small></div>
-            <Button size="sm" onClick={() => setPage('escalations')}>Review</Button>
-          </div>
+          <Live q={q} what="Loading institution figures…">
+            {(d) => {
+              const depts = d.departments || [];
+              const pass = weighted(depts, 'resultsPassPercent', 'students');
+              const att = weighted(depts, 'attendancePercent', 'students');
+              const bars = depts.filter((x) => x.resultsPassPercent != null).map((x) => ({ label: x.code, value: Math.round(x.resultsPassPercent) }));
+              return (
+                <>
+                  <div className="grid g3" style={{ gap: 10, marginTop: 14 }}>
+                    <Stat tint small label={d.labels?.resultsPassPercent || 'Subject pass rate'} value={pct(pass)} hint={`${d.counts?.students ?? '—'} students`} />
+                    <Stat tint small label="Fee collection" value={pct(d.fees?.collectionPercent)} hint={`${inrShort(d.fees?.collected)} received`} />
+                    <Stat tint small label="Attendance" value={pct(att)} hint={`Across ${d.counts?.departments ?? depts.length} departments`} />
+                  </div>
+                  <div className="row between" style={{ marginTop: 16 }}>
+                    <b style={{ fontSize: 13 }}>Subject pass rate by department</b>
+                    <span className="small muted">Latest published results</span>
+                  </div>
+                  {bars.length ? <SemesterBars data={bars} /> : <p className="small muted">No published results yet.</p>}
+                  <div className="qrow" style={{ marginTop: 8 }}>
+                    <div><b>{d.requests?.pending ?? 0} requests waiting on you</b><small>{d.requests?.overdue ?? 0} overdue • {d.labs?.escalationsBeyondHod ?? 0} lab issues beyond the HOD</small></div>
+                    <Button size="sm" onClick={() => setPage('approvals')}>Review</Button>
+                  </div>
+                </>
+              );
+            }}
+          </Live>
         </Card>
       </div>
     </>
