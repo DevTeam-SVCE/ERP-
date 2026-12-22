@@ -11,8 +11,7 @@ import { useRouteItems } from "../ui/nav";
 import ModalHost from "./modals";
 
 const SOURCES = [
-  ["students", "/students", "Student"], ["requests", "/requests", "Request"],
-  ["announcements", "/announcements", "Announcement"], ["complaints", "/complaints", "Complaint"],
+  ["students", "/students", "Student"], ["complaints", "/complaints", "Complaint"],
   ["collections", "/collect", "Collection"], ["meetings", "/meetings", "Meeting"],
   ["teacher", "/teacher", "Message"],
 ];
@@ -28,6 +27,7 @@ const MORE = [
   { to: "/announcements", label: "Class Announcements", icon: Megaphone },
   { to: "/meetings", label: "Meetings", icon: CalendarDays },
   { to: "/requests", label: "Requests", icon: FileText },
+  { to: "/timetable", label: "Timetable", icon: CalendarDays },
   { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/profile", label: "My Profile", icon: User },
   { to: "/settings", label: "Account Settings", icon: Settings },
@@ -83,7 +83,7 @@ export default function Shell() {
         ],
       }}
       onLogout={() => openModal("logout")}
-      banner={<SampleBanner>The CR portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+      banner={<SampleBanner>Dashboard, Requests, Class Announcements and Timetable show live data. Students, Collect Info, Complaints, Teacher Comms, Meetings and Notifications are still sample data.</SampleBanner>}
     >
       <Outlet />
       <ModalHost />

@@ -35,6 +35,18 @@ export function AppProvider({ children }) {
 
   const [data, setData] = useState(seed);
   const [profile, setProfile] = useState(seed.profile);
+  // The CR profile comes from the signed-in account, not the sample seed.
+  const sessionUser = session.user;
+  useEffect(() => {
+    if (!sessionUser) return;
+    const cr = sessionUser.roles?.find((r) => r.role === "cr");
+    setProfile((p) => ({
+      ...p,
+      name: sessionUser.name || sessionUser.username || p.name,
+      email: sessionUser.email || "–",
+      cls: cr ? `${cr.departmentCode} · AY ${cr.academicYear}` : p.cls,
+    }));
+  }, [sessionUser]);
   const [prefs, setPrefs] = useState(seed.prefs);
   const [modal, setModal] = useState(null);
   const [toastMsg, setToastMsg] = useState("");

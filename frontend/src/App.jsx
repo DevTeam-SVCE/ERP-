@@ -11,7 +11,8 @@ import LabShell from "./lab/LabShell";
 import {
   Booking, ExamAllocation, Inventory, IssueReturn, LabDashboard, LabProfile, LabSettings, Maintenance, Reports, Schedule, Software,
 } from "./lab/LabPages";
-import { AccountSettings, Dashboard, Help, ListPage, LoggedOut, NotificationPrefs, Profile } from "./pages";
+import { AccountSettings, Help, ListPage, LoggedOut, NotificationPrefs, Profile } from "./pages";
+import { CrAnnouncements, CrDashboard, CrRequests, CrTimetable } from "./cr/LivePages";
 
 const MdPortal = lazy(() => import("./md/MdPortal"));
 const DeanPortal = lazy(() => import("./dean/DeanPortal"));
@@ -118,14 +119,15 @@ export default function App() {
 
         {/* Class Representative portal */}
         <Route element={<Scoped><Shell /></Scoped>}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<CrDashboard />} />
           <Route path="students" element={<ListPage page="students" />} />
           <Route path="collect" element={<ListPage page="collect" />} />
           <Route path="complaints" element={<ListPage page="complaints" />} />
           <Route path="teacher" element={<ListPage page="teacher" />} />
-          <Route path="announcements" element={<ListPage page="announcements" />} />
+          <Route path="announcements" element={<CrAnnouncements />} />
           <Route path="meetings" element={<ListPage page="meetings" />} />
-          <Route path="requests" element={<ListPage page="requests" />} />
+          <Route path="requests" element={<CrRequests />} />
+          <Route path="timetable" element={<CrTimetable />} />
           <Route path="notifications" element={<ListPage page="notifications" />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<AccountSettings />} />
