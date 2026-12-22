@@ -194,10 +194,18 @@ async function reportIssue(principal, labId, body) {
     const i = await repo.createIssue(db, l.lab_id, principal.userId, body);
     // The trigger assigned it to the in-charge, or escalated it (HOD, else principal) when there is none.
     const to = i.status === 'escalated' ? i.escalated_to_user_id : l.incharge_user_id;
+    const unassigned = to == null;
     await facultyRepo.notify(db, to, `Lab issue (${body.severity}): ${body.title}`,
       `${l.lab_code || l.lab_name}: ${body.description}`);
+    if (unassigned) {
+      // No in-charge, HOD or principal to take it: the admin office sees it (GET /admin/lab-issues/unassigned).
+      for (const adminId of await repo.adminUserIds(db)) {
+        await facultyRepo.notify(db, adminId, `Lab issue with nobody to handle it: ${body.title}`,
+          `${l.lab_code || l.lab_name}: no lab in-charge, HOD or principal. Appoint one, then route the issue from the admin portal.`);
+      }
+    }
     await audit(db, principal, 'LAB_ISSUE_REPORTED', 'lab_issue_reports', i.issue_id,
-      { labId: Number(l.lab_id), severity: body.severity, status: i.status });
+      { labId: Number(l.lab_id), severity: body.severity, status: i.status, unassigned });
     return i;
   });
   const [item] = (await repo.issues(l.lab_id, false)).filter((x) => Number(x.issue_id) === Number(row.issue_id));

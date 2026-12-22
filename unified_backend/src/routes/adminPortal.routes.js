@@ -52,6 +52,9 @@ router.post('/labs', admin, validate(v.labCreate), ctrl.createLab);
 router.put('/labs/:labId', admin, validate(v.labUpdate), ctrl.updateLab);
 router.put('/labs/:labId/staff', admin, validate(v.labStaff), ctrl.setLabStaff);
 
+router.get('/lab-issues/unassigned', admin, ctrl.unassignedLabIssues);
+router.post('/lab-issues/:issueId/route', admin, validate(v.issueId), ctrl.routeLabIssue);
+
 router.get('/academic-settings', admin, ctrl.settingsList);
 router.get('/academic-settings/:academicYear', admin, validate(v.settingsYear), ctrl.settings);
 router.put('/academic-settings/:academicYear', admin, validate(v.settingsPut), ctrl.putSettings);

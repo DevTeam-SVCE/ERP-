@@ -71,5 +71,36 @@ test('lab issue routing: in-charge → HOD → principal', { skip: SKIP }, async
       const i = await row('Fan noisy');
       assert.deepEqual([i.status, i.escalated_to_user_id, i.escalation_reason], ['open', null, null]);
     });
+
+    await t.test('admins see issues nobody can act on, and route them once someone is appointed', async () => {
+      const i = await row('Fan noisy');
+      assert.ok(await one("SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'Lab issue with nobody to handle it: Fan noisy'", [a.admin.userId]),
+        'admins notified when raised');
+      assert.equal((await one("SELECT new_value FROM audit_logs WHERE action = 'LAB_ISSUE_REPORTED' AND record_id = $1", [String(i.issue_id)])).new_value.unassigned, true);
+      const admin = await login(http, sql, 'admin', a.admin.login, a.PASSWORD);
+      const as = (method, path, body) => http(method, `/admin${path}`, { token: admin, body });
+      const list = (await as('GET', '/lab-issues/unassigned')).body.data;
+      const mine = list.find((x) => x.issueId === Number(i.issue_id));
+      assert.deepEqual([mine.problem, mine.canRouteNow, mine.department], ['nobody_assigned', false, 'TJU']);
+      assert.ok(!list.some((x) => x.title === 'Mouse broken' || x.title === 'Projector dead'), 'assigned issues not listed');
+      assert.ok((await as('GET', '/dashboard')).body.data.labs.unassignedIssues >= 1);
+      assert.equal((await as('POST', `/lab-issues/${i.issue_id}/route`)).body.error.code, 'NO_ONE_TO_ROUTE_TO');
+
+      // Appoint a principal (hand-over), then route.
+      assert.equal((await as('PUT', '/roles/college/principal', { userId: a.principal.userId })).status, 200);
+      const r = await as('POST', `/lab-issues/${i.issue_id}/route`);
+      assert.equal(r.status, 200, r.text);
+      assert.deepEqual([r.body.data.route, r.body.data.toUserId], ['principal', a.principal.userId]);
+      const after = await row('Fan noisy');
+      assert.deepEqual([after.status, Number(after.escalated_to_user_id)], ['escalated', a.principal.userId]);
+      assert.ok(!(await as('GET', '/lab-issues/unassigned')).body.data.some((x) => x.issueId === Number(i.issue_id)));
+      assert.ok(await one("SELECT 1 FROM audit_logs WHERE action = 'LAB_ISSUE_ROUTED' AND record_id = $1", [String(i.issue_id)]));
+
+      // Escalated to an account that is later deactivated → listed again.
+      await sql("UPDATE users SET status = 'inactive' WHERE user_id = $1", [a.principal.userId]);
+      const again = (await as('GET', '/lab-issues/unassigned')).body.data.filter((x) => ['Fan noisy', 'UPS failed'].includes(x.title));
+      assert.deepEqual(again.map((x) => x.problem), ['escalated_to_inactive_account', 'escalated_to_inactive_account']);
+      assert.equal((await as('POST', '/lab-issues/999999999/route')).status, 404);
+    });
   });
 });

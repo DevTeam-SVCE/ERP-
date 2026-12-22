@@ -644,6 +644,15 @@ rules, Enrolled-only demands) — each caught.
   `PARENT_CONFIRMATION_REQUIRED` and nothing is written. Confirmations are
   audited with both names. Tests in `adminPortal.test.js`; 4 mutation checks
   caught.
+- **Lab issues nobody can act on** (z_037's no-principal case):
+  - Every active admin is notified when such an issue is raised, and the
+    audit entry records `unassigned: true`.
+  - `GET /admin/lab-issues/unassigned` lists them, plus issues escalated to
+    an inactive account or held by an in-charge without an active login.
+    The admin dashboard shows the count.
+  - `POST /admin/lab-issues/:issueId/route` routes again after an
+    appointment.
+  - Tests in `labIssueRouting.test.js`; 5 mutation checks caught.
 
 ### TODO
 

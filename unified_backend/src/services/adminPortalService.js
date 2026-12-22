@@ -59,11 +59,12 @@ const accountItem = (a) => ({
 
 async function dashboard() {
   const year = await deanRepo.collegeYear();
-  const [c, holders, missing, noCt, settingsRows, imports, recent] = await Promise.all([
+  const [c, holders, missing, noCt, settingsRows, imports, recent, unassignedIssues] = await Promise.all([
     repo.dashboardCounts(), repo.collegeRoleHolders(), repo.hodsMissing(),
     year ? repo.sectionsWithoutClassTeacher(year) : 0, repo.settingsList(),
     repo.recentAudit(['IMPORT_STUDENTS', 'IMPORT_FACULTY', 'IMPORT_PARENTS', 'IMPORT_EXAM_RESULTS'], 5),
     repo.recentAudit(null, 10),
+    repo.unassignedLabIssueCount(),
   ]);
   const s = settingsRows.find((x) => x.academic_year === year) || settingsRows[0] || null;
   const holder = Object.fromEntries(holders.map((h) => [h.role_name, h.holders]));
@@ -74,6 +75,7 @@ async function dashboard() {
     },
     roles: { md: holder.md || null, principal: holder.principal || null, dean: holder.dean || null,
       hodsMissing: missing, sectionsWithoutClassTeacher: noCt },
+    labs: { unassignedIssues },
     academicSettings: s && { academicYear: s.academic_year, semesterType: s.current_semester_type,
       minAttendance: num(s.min_attendance_percent), minCie: num(s.min_cie) },
     imports: imports.map((i) => ({ kind: i.action.replace('IMPORT_', '').toLowerCase(), at: i.created_at, by: i.username,
@@ -405,6 +407,49 @@ async function setLabStaff(principal, labId, { staffIds }) {
     const r = await repo.setLabStaff(db, labId, ids, principal.userId);
     if (r.added.length || r.removed.length) await audit(db, principal, 'LAB_STAFF_SET', 'labs', labId, r);
     return { labId: Number(labId), staffIds: ids, ...r };
+  });
+}
+
+// ── lab issues nobody can act on ─────────────────────────────────────────────
+
+const PROBLEM_TEXT = {
+  nobody_assigned: 'Nobody was assigned: the lab has no in-charge, its department no HOD, and there was no principal.',
+  escalated_to_inactive_account: 'Escalated to an account that is no longer active.',
+  incharge_without_active_login: 'The lab in-charge has no active login.',
+};
+
+async function unassignedLabIssues() {
+  return (await repo.unassignedLabIssues()).map((i) => ({
+    issueId: Number(i.issue_id), title: i.title, severity: i.severity, status: i.status, reportedAt: i.created_at,
+    labId: Number(i.lab_id), lab: i.lab_code || i.lab_name, department: i.department_code,
+    problem: i.problem, message: PROBLEM_TEXT[i.problem],
+    canRouteNow: i.has_incharge || i.has_hod || i.has_principal,
+    fix: 'Appoint a lab in-charge, the HOD or the principal, then POST /admin/lab-issues/:issueId/route.',
+  }));
+}
+
+/** Route again after an appointment: in-charge (active login), else HOD, else principal. */
+async function routeLabIssue(principal, issueId) {
+  return tx(principal, async (db) => {
+    const i = await repo.labIssueForRouting(db, issueId);
+    if (!i) throw notFound('Lab issue not found.');
+    if (['resolved', 'closed'].includes(i.status)) throw conflict('This issue is already closed.', 'ISSUE_CLOSED');
+    let to; let route;
+    if (i.incharge_user_id) {
+      to = Number(i.incharge_user_id); route = 'incharge';
+      await repo.routeLabIssue(db, issueId, { facultyId: i.faculty_incharge_id });
+    } else if (i.hod_user_id || i.principal_user_id) {
+      route = i.hod_user_id ? 'hod' : 'principal';
+      to = Number(i.hod_user_id || i.principal_user_id);
+      await repo.routeLabIssue(db, issueId, { escalateTo: to,
+        reason: i.hod_user_id ? 'Lab has no faculty in-charge (routed by admin)'
+          : 'Lab has no faculty in-charge and its department has no HOD (routed by admin)' });
+    } else {
+      throw conflict('Still nobody to route to: appoint a lab in-charge, the HOD or the principal first.', 'NO_ONE_TO_ROUTE_TO');
+    }
+    await facultyRepo.notify(db, to, `Lab issue: ${i.title}`, `${i.lab_code || i.lab_name}: routed to you by the admin office.`);
+    await audit(db, principal, 'LAB_ISSUE_ROUTED', 'lab_issue_reports', issueId, { route, toUserId: to });
+    return { issueId: Number(issueId), route, toUserId: to };
   });
 }
 
@@ -824,5 +869,6 @@ module.exports = {
   listSettings, getSettings, putSettings,
   masterList, masterCreate, masterUpdate,
   requestConfig, updateRequestType, addDecisionRule, removeDecisionRule, updateRoute,
+  unassignedLabIssues, routeLabIssue,
   listIntake, setIntake, auditLogs, importRows, temporaryPassword,
 };

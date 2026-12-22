@@ -37,6 +37,8 @@ except as a bcrypt hash. No response carries a password hash or token.
 | GET · POST | `/admin/labs` | ✎ `{ labName, labCode?, departmentId, capacity?, location?, facultyInchargeId? }`. |
 | PUT | `/admin/labs/:labId` | ✎ Any of the above plus `isActive`. |
 | PUT | `/admin/labs/:labId/staff` | ✎ `{ staffIds: [...] }` replaces the active technicians (`{ added, removed }`). The lab technician role follows automatically. |
+| GET | `/admin/lab-issues/unassigned` | Open lab issues nobody can act on. `problem` is one of:<br>• `nobody_assigned`: no in-charge, HOD or principal when it was raised;<br>• `escalated_to_inactive_account`;<br>• `incharge_without_active_login`.<br>Each item also has `canRouteNow` and a `message`. The dashboard shows the count (`labs.unassignedIssues`), and admins are notified when such an issue is raised. |
+| POST | `/admin/lab-issues/:issueId/route` | ✎ Routes the issue again after an appointment: in-charge (active login), else HOD, else principal. The new holder is notified. 409 `NO_ONE_TO_ROUTE_TO` if there is still nobody, 409 `ISSUE_CLOSED`. |
 | GET | `/admin/academic-settings` · `/admin/academic-settings/:academicYear` | All years / one year (404 if none). |
 | PUT | `/admin/academic-settings/:academicYear` | ✎ Changed fields only (camelCase of the `academic_settings` columns). A new year copies the latest year's values first. Breaking a DB rule → 400 `SETTINGS_INVALID`. The audit keeps the previous values. |
 | GET · POST | `/admin/master/:kind` | ✎ `kind` ∈ departments, programs, sections, subjects. `?departmentId=` filter. Duplicate code / name → 409 `DUPLICATE`. |
@@ -149,6 +151,7 @@ Audited as `IMPORT_<KIND>` (counts only, no row data).
                "hodsMissing": ["CIVIL"], "sectionsWithoutClassTeacher": 3 },
     "academicSettings": { "academicYear": "2026-27", "semesterType": "ODD", "minAttendance": 85, "minCie": 20 },
     "imports": [ { "kind": "students", "at": "2026-08-01T05:00:00Z", "by": "admin", "rows": 640, "errors": 0 } ],
+    "labs": { "unassignedIssues": 1 },
     "recentAudit": [ { "at": "2026-10-01T06:00:00Z", "user": "admin", "action": "ROLE_HANDOVER", "module": "roles", "recordId": "812" } ]
   }
 }

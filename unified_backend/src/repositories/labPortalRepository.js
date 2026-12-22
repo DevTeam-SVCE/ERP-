@@ -272,6 +272,15 @@ async function bookings(labId, date) {
   return rows;
 }
 
+/** Active admin / super admin accounts (told about issues nobody can take). */
+async function adminUserIds(db) {
+  const { rows } = await db.query(
+    `SELECT DISTINCT ur.user_id FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id JOIN users u ON u.user_id = ur.user_id
+      WHERE ur.is_active AND r.role_name IN ('admin', 'super_admin') AND u.status = 'active' ORDER BY ur.user_id`,
+  );
+  return rows.map((r) => Number(r.user_id));
+}
+
 module.exports = {
   technician, myLabs, myLab,
   equipment, equipmentStatusCounts, equipmentForUpdate, createEquipment, updateEquipment,
@@ -279,5 +288,5 @@ module.exports = {
   issues, createIssue, issueInLab,
   consumables, consumableForUpdate, upsertConsumable, updateConsumable, addStock,
   consumableRequests, createConsumableRequest, consumableRequestForUpdate, setConsumableRequestStatus,
-  bookings,
+  bookings, adminUserIds,
 };

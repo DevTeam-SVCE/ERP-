@@ -627,6 +627,62 @@ async function recentAudit(actions, limit) {
   return rows;
 }
 
+// ── lab issues nobody can act on ─────────────────────────────────────────────
+
+/** Open issues with no one to act: nobody assigned (no in-charge / HOD / principal when raised),
+ *  or assigned to an in-charge / escalated to an account that is no longer active. */
+const UNASSIGNED_ISSUES = `
+  WITH x AS (
+    SELECT i.*, CASE
+             WHEN i.assigned_to_faculty_id IS NULL AND i.escalated_to_user_id IS NULL THEN 'nobody_assigned'
+             WHEN i.status = 'escalated' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.user_id = i.escalated_to_user_id AND u.status = 'active')
+               THEN 'escalated_to_inactive_account'
+             WHEN i.status <> 'escalated' AND i.assigned_to_faculty_id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM users u WHERE u.faculty_id = i.assigned_to_faculty_id AND u.status = 'active')
+               THEN 'incharge_without_active_login'
+           END AS problem
+      FROM lab_issue_reports i WHERE i.status NOT IN ('resolved', 'closed'))
+  SELECT x.issue_id, x.title, x.severity, x.status, x.problem, x.created_at, x.lab_id, l.lab_name, l.lab_code,
+         d.department_code, (l.faculty_incharge_id IS NOT NULL) AS has_incharge,
+         (fn_wf_hod_user(l.department_id) IS NOT NULL) AS has_hod, (fn_principal_user() IS NOT NULL) AS has_principal
+    FROM x JOIN laboratories l ON l.lab_id = x.lab_id LEFT JOIN departments d ON d.department_id = l.department_id
+   WHERE x.problem IS NOT NULL`;
+
+async function unassignedLabIssues() {
+  const { rows } = await query(`${UNASSIGNED_ISSUES} ORDER BY x.created_at, x.issue_id`);
+  return rows;
+}
+
+async function unassignedLabIssueCount() {
+  const { rows } = await query(`SELECT COUNT(*)::int AS n FROM (${UNASSIGNED_ISSUES}) z`);
+  return rows[0].n;
+}
+
+/** Who would take the issue now: the in-charge (with an active login), else the HOD, else the principal. */
+async function labIssueForRouting(db, issueId) {
+  const { rows } = await db.query(
+    `SELECT i.issue_id, i.status, i.title, i.lab_id, l.lab_name, l.lab_code, l.faculty_incharge_id,
+            (SELECT u.user_id FROM users u WHERE u.faculty_id = l.faculty_incharge_id AND u.status = 'active') AS incharge_user_id,
+            fn_wf_hod_user(l.department_id) AS hod_user_id, fn_principal_user() AS principal_user_id
+       FROM lab_issue_reports i JOIN laboratories l ON l.lab_id = i.lab_id
+      WHERE i.issue_id = $1 FOR UPDATE OF i`,
+    [issueId],
+  );
+  return rows[0] || null;
+}
+
+async function routeLabIssue(db, issueId, { facultyId = null, escalateTo = null, reason = null }) {
+  await db.query(
+    `UPDATE lab_issue_reports
+        SET assigned_to_faculty_id = COALESCE($2, assigned_to_faculty_id),
+            status = CASE WHEN $3::bigint IS NULL THEN 'open' ELSE 'escalated' END,
+            escalated_to_user_id = $3, escalation_reason = $4,
+            escalated_at = CASE WHEN $3::bigint IS NULL THEN NULL ELSE NOW() END, updated_at = NOW()
+      WHERE issue_id = $1`,
+    [issueId, facultyId, escalateTo, reason],
+  );
+}
+
 // ── request configuration ────────────────────────────────────────────────────
 
 async function requestTypes() {
@@ -730,6 +786,7 @@ module.exports = {
   masterList, masterGet, masterInsert, masterUpdate,
   lookups, existing, insertStudent, insertFaculty, upsertExamResult,
   auditLogs, intake, upsertIntake, dashboardCounts, collegeRoleHolders, hodsMissing, sectionsWithoutClassTeacher, recentAudit,
+  unassignedLabIssues, unassignedLabIssueCount, labIssueForRouting, routeLabIssue,
   requestTypes, requestRoutes, chainRoles, requestType, updateRequestType, insertDecisionRule, decisionRule,
   deactivateDecisionRule, updateRoute, routeRow,
 };

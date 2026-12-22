@@ -140,6 +140,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Admissions intake (seat matrix per year / program / branch / quota) with filled seats. | `/admin/admissions/intake` | 13 |
 | ☐ | Imports: upload CSV / XLSX for students, faculty, parents, exam results → **dry run first** showing the error table (row, field, message) → "Import" enabled only with 0 errors; 422 `IMPORT_HAS_ERRORS` shows the same table. Offer template files with the column names in docs/api/admin.md. | `POST /admin/imports/:kind?dryRun=true` | 13 |
 | ☐ | Parents import: show `warningList` (`PARENT_NAME_MISMATCH`: "phone matches *existing name*, row says *name*") with a tick box per row; "Import" sends the ticked rows as `confirmRows` and stays disabled until every warned row is ticked. 409 `PARENT_CONFIRMATION_REQUIRED` shows the rows still to confirm. | `POST /admin/imports/parents?dryRun=true`, then `?confirmRows=3,5` | 13+ |
+| ☐ | Dashboard tile "Lab issues with nobody to handle them" (`labs.unassignedIssues`) → list with the problem message; "Route now" button (enabled when `canRouteNow`) after appointing an in-charge / HOD / principal. Admins also get a notification when such an issue is raised. | `GET /admin/lab-issues/unassigned`, `POST /admin/lab-issues/:issueId/route` | 13+ |
 | ☐ | Audit log screen with filters (user, module, action, dates, record). | `GET /admin/audit-logs` | 13 |
 
 ## MD portal (new — no screens exist yet)

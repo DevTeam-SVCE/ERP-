@@ -66,6 +66,7 @@ module.exports = {
     body('capacity').optional({ nullable: true }).isInt({ min: 0, max: 1000 }).toInt(), optText(body('location'), 150),
     body('facultyInchargeId').optional({ nullable: true }).custom((v) => v === null || Number.isInteger(Number(v))),
     body('isActive').optional().isBoolean().toBoolean()],
+  issueId: [id('issueId')],
   labStaff: [id('labId'), body('staffIds').isArray({ max: 50 }), body('staffIds.*').isInt({ min: 1 }).toInt()],
   settingsYear: [year(param('academicYear'))],
   settingsPut: [year(param('academicYear')),
