@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, Sun, Bell, ChevronDown } from 'lucide-react'
 import logo from '../assets/logo.png'
-import { student, notifications } from '../data.js'
+import { notifications } from '../data.js'
+import { ordinal, SampleTag } from '../live.jsx'
 import { go, useApp } from './ui.jsx'
 import { modules } from './modules.js'
 
 export default function Header({ dark, onToggleDark }) {
-  const { signOut } = useApp()
+  const { signOut, me } = useApp()
+  const name = me?.name || '…'
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState(null) // 'bell' | 'user' | null
   const input = useRef(null)
@@ -51,10 +53,11 @@ export default function Header({ dark, onToggleDark }) {
 
       <div className="rel">
         <button className="icon-btn bell" onClick={() => setMenu(menu === 'bell' ? null : 'bell')} aria-label="Notifications">
-          <Bell size={22} /><em>{notifications.length}</em>
+          <Bell size={22} />
         </button>
         {menu === 'bell' && (
           <div className="dropdown">
+            <p className="muted" style={{ padding: '6px 10px' }}>Notifications are not connected yet <SampleTag /></p>
             {notifications.map(([t, time]) => (
               <button key={t} onClick={() => open('events/notifications')}>{t}<small>{time}</small></button>
             ))}
@@ -64,8 +67,8 @@ export default function Header({ dark, onToggleDark }) {
 
       <div className="rel">
         <button className="user" onClick={() => setMenu(menu === 'user' ? null : 'user')}>
-          <span className="avatar">{student.initial}</span>
-          <span className="who"><b>{student.name}</b><small>{student.branch} · 5th Sem</small></span>
+          <span className="avatar">{name.charAt(0).toUpperCase()}</span>
+          <span className="who"><b>{name}</b><small>{me ? `${me.department} · ${ordinal(me.semester)} Sem` : ''}</small></span>
           <ChevronDown size={16} />
         </button>
         {menu === 'user' && (

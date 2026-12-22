@@ -1,60 +1,82 @@
 import { Wallet, CalendarDays } from 'lucide-react'
-import { Page, Tabs, Card, Table, Status, Btn, useApp } from '../components/ui.jsx'
+import { Page, Tabs, Card, Table, Btn } from '../components/ui.jsx'
 import { Ring } from '../components/Charts.jsx'
-import { payments } from '../data.js'
+import { Empty, Live, fmtDate, inr, useApi } from '../live.jsx'
 
+// GET /fees/me — the student's statement (read-only here: paying online and
+// downloading receipts are not connected yet).
 export default function Fees({ tab = 'summary' }) {
-  const { demo } = useApp()
-  const receipt = (p) => (p.status === 'Paid'
-    ? <Btn variant="soft" onClick={() => demo(`Receipt for ${p.item}`)}>Download</Btn> : '-')
-  const table = (list) => (
-    <Table head={['Date', 'Particulars', 'Amount', 'Status', 'Receipt']}
-      rows={list.map((p) => [p.date, p.item, <b>{p.amount}</b>, <Status value={p.status} />, receipt(p)])} />
-  )
-
+  const q = useApi('/fees/me')
   return (
     <Page eyebrow="FEES & PAYMENTS" title="Fees & Payments" icon={Wallet}>
       <Tabs base="fees" active={tab} tabs={[['summary', 'Fee Summary'], ['payments', 'Payments'], ['receipts', 'Receipts']]} />
-      {tab === 'payments' ? <Card><h2>Payments</h2>{table(payments)}</Card>
-        : tab === 'receipts' ? <Card><h2>Receipts</h2>{table(payments.filter((p) => p.status === 'Paid'))}</Card>
-        : (
-          <div className="grid split-2-1">
-            <Card>
-              <h2>Fee Overview (2026 – 27)</h2>
-              <div className="fee-top">
-                <dl className="fee-list">
-                  {[['Tuition Fee', '₹1,20,000'], ['Lab & Other Fee', '₹40,000'], ['Exam Fee', '₹40,000'], ['Total', '₹2,00,000']]
-                    .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                </dl>
-                <div>
-                  <div className="grid cols-2 tight">
-                    <div className="amount paid"><b>₹1,70,000</b>Paid (85%)</div>
-                    <div className="amount due"><b>₹30,000</b>Due (15%)</div>
-                  </div>
-                  <Btn className="wide" onClick={() => demo('Pay Now')}>Pay Now</Btn>
-                </div>
-              </div>
-              <h3>Recent Payments</h3>
-              {table(payments)}
-            </Card>
-            <Card>
-              <h2>Payment Analytics</h2>
-              <div className="analytics">
-                <Ring value={85} size={150} label="Paid" />
-                <ul>
-                  <li><i className="green" />Paid Amount<b>₹1,70,000</b></li>
-                  <li><i className="pink" />Due Amount<b>₹30,000</b></li>
-                  <li><i className="beige" />Total Fees<b>₹2,00,000</b></li>
-                </ul>
-              </div>
-              <div className="next-due">
-                <CalendarDays className="accent" />
-                <div className="grow"><b>Next Due</b><small>Exam Fee – ₹30,000</small></div>
-                <b className="accent">30 Nov 2026</b>
-              </div>
-            </Card>
+      <Live q={q} what="Loading your fee statement">{(f) => <Body f={f} tab={tab} />}</Live>
+    </Page>
+  )
+}
+
+const statusClass = (s) => (s === 'paid' || s === 'completed' ? 'ok' : 'warn')
+const Chip = ({ value }) => <span className={`status ${statusClass(value)}`}>{value}</span>
+
+function Payments({ list, receiptsOnly }) {
+  const rows = receiptsOnly ? list.filter((p) => p.receiptNumber) : list
+  if (!rows.length) return <Empty>{receiptsOnly ? 'No receipts yet.' : 'No payments yet.'}</Empty>
+  return (
+    <Table head={['Date', 'Receipt', 'Mode', 'Amount', 'Refunded', 'Status']}
+      rows={rows.map((p) => [fmtDate(p.paidOn || p.paidAt), p.receiptNumber || '–', p.mode, <b>{inr(p.amount)}</b>,
+        Number(p.refunded) ? inr(p.refunded) : '–', <Chip value={p.status} />])} />
+  )
+}
+
+function Body({ f, tab }) {
+  const t = f.totals || {}
+  const demanded = Number(t.demanded) || 0
+  const paidPct = demanded ? Math.round((Number(t.paid) / demanded) * 100) : 0
+  const demands = f.demands || []
+  const next = demands.find((d) => Number(d.balance) > 0)
+
+  if (tab === 'payments') return <Card><h2>Payments</h2><Payments list={f.payments || []} /></Card>
+  if (tab === 'receipts') {
+    return <Card><h2>Receipts</h2><Payments list={f.payments || []} receiptsOnly /><p className="muted">Receipt download is not connected yet.</p></Card>
+  }
+  return (
+    <div className="grid split-2-1">
+      <Card>
+        <h2>Fee Demands</h2>
+        {!demands.length ? <Empty>No fee demands have been raised for you yet.</Empty> : (
+          <Table head={['Head', 'Year', 'Due date', 'Net', 'Paid', 'Balance', 'Status']}
+            rows={demands.map((d) => [
+              <span><b>{d.head}</b>{d.description ? <><br /><small className="muted">{d.description}</small></> : null}</span>,
+              d.academicYear, fmtDate(d.dueDate), inr(d.net), inr(d.paid), <b>{inr(d.balance)}</b>,
+              <span><Chip value={d.status} />{d.overdue ? <small className="accent"> overdue</small> : null}</span>,
+            ])} />
+        )}
+        <h3>Recent Payments</h3>
+        <Payments list={(f.payments || []).slice(0, 5)} />
+      </Card>
+      <Card>
+        <h2>Summary</h2>
+        <div className="analytics">
+          <Ring value={paidPct} size={150} label="Paid" />
+          <ul>
+            <li><i className="green" />Paid<b>{inr(t.paid)}</b></li>
+            <li><i className="pink" />Due<b>{inr(t.due)}</b></li>
+            <li><i className="beige" />Total demanded<b>{inr(t.demanded)}</b></li>
+            {Number(t.overdue) > 0 && <li><i className="pink" />Overdue<b>{inr(t.overdue)}</b></li>}
+          </ul>
+        </div>
+        {next && (
+          <div className="next-due">
+            <CalendarDays className="accent" />
+            <div className="grow"><b>Next Due</b><small>{next.head} – {inr(next.balance)}</small></div>
+            <b className="accent">{fmtDate(next.dueDate)}</b>
           </div>
         )}
-    </Page>
+        <p className="muted">Exam fee clearance: {f.clearance?.examEligible ? 'cleared' : 'not cleared'}</p>
+        <Btn className="wide" disabled title="Online payment is not connected yet">
+          Pay Now (not connected yet{f.onlinePayment?.available === false ? '; online payment is off on the server' : ''})
+        </Btn>
+      </Card>
+    </div>
   )
 }

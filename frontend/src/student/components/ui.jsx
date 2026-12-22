@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { X, Check, ArrowRight } from 'lucide-react'
-import { student } from '../data.js'
+import { ordinal } from '../live.jsx'
 
 export const AppContext = createContext(null)
 export const useApp = () => useContext(AppContext)
@@ -16,11 +16,18 @@ export function Page({ eyebrow, title, icon: Icon, subtitle, children }) {
           <h1>{Icon && <Icon size={32} className="accent" />}{title}</h1>
           {subtitle && <p className="muted">{subtitle}</p>}
         </div>
-        <p className="crumbs">{student.branch} / {student.semester} / {student.section}</p>
+        <Crumbs />
       </div>
       {children}
     </>
   )
+}
+
+/** Department / semester / section of the logged-in student (GET /student/profile). */
+export function Crumbs() {
+  const { me } = useApp()
+  if (!me) return <p className="crumbs">&nbsp;</p>
+  return <p className="crumbs">{me.department} / {ordinal(me.semester)} Semester / Section {me.section}</p>
 }
 
 export function Tabs({ tabs, active, base }) {

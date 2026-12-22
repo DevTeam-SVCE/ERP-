@@ -233,3 +233,13 @@ i.green { background: #8fc572; } i.pink { background: var(--peach); } i.beige { 
 }
 @media print { .header, .bottom-nav, .tabs, .actions, .toast { display: none !important; } }
 :root { min-height: 100vh; }
+
+/* ---------- backend connection states (live.jsx) ---------- */
+.sp .live-state { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+.sp .spin { animation: sp-spin 1s linear infinite; }
+@keyframes sp-spin { to { transform: rotate(360deg); } }
+.sp .live-error { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); margin: 8px 0; }
+.sp .live-error small { display: block; opacity: .8; }
+.sp .sample-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px 14px; margin: 0 0 14px; border-radius: 10px; border: 1px dashed var(--rust); background: var(--peach); color: var(--rust); }
+.sp .sample-banner span { color: var(--text); }
+.sp .sample-tag { margin-left: 8px; padding: 2px 8px; border-radius: 6px; border: 1px dashed var(--rust); color: var(--rust); font: 700 11px/1.4 sans-serif; text-transform: uppercase; letter-spacing: .03em; }

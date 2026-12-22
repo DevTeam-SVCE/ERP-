@@ -1,21 +1,27 @@
-import { Utensils } from 'lucide-react'
-import { days, timetable } from '../data.js'
+// Weekly grid from GET /student/timetable slots: { day, period, subjectCode, subject, faculty, room }.
+// The backend gives period numbers, not clock times.
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-const tone = (subject, day) =>
-  subject.startsWith('Lab') ? 'green' : subject === 'DBMS' ? (day === 3 ? 'green' : 'pink') : ''
-
-export default function Timetable({ compact }) {
+export default function Timetable({ slots = [], compact }) {
+  const days = DAYS.filter((d, i) => i < 5 || slots.some((s) => s.day === d))
+  const periods = [...new Set(slots.map((s) => s.period))].sort((a, b) => a - b)
+  const at = (day, period) => slots.filter((s) => s.day === day && s.period === period)
   return (
     <div className="table-wrap">
       <table className={compact ? 'timetable compact' : 'timetable'}>
-        <thead><tr><th>Time</th>{days.map((d) => <th key={d}>{d}</th>)}</tr></thead>
+        <thead><tr><th>Period</th>{days.map((d) => <th key={d}>{d.slice(0, 3)}</th>)}</tr></thead>
         <tbody>
-          {timetable.map(([time, classes]) => (
-            <tr key={time}>
-              <th>{time}</th>
-              {classes
-                ? classes.map((c, i) => <td key={i}><span className={tone(c, i)}>{c}</span></td>)
-                : <td colSpan={days.length} className="lunch"><Utensils size={14} /> Lunch Break</td>}
+          {periods.map((p) => (
+            <tr key={p}>
+              <th>P{p}</th>
+              {days.map((d) => (
+                <td key={d}>
+                  {at(d, p).map((s) => (
+                    <span key={s.subjectCode} title={[s.subject, s.faculty, s.room].filter(Boolean).join(' · ')}>{s.subjectCode}</span>
+                  ))}
+                  {!at(d, p).length && '–'}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
