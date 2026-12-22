@@ -18,3 +18,5 @@ The Admin, HOD and Faculty screens in `src/rn/` were written for React Native
 | `expo-document-picker`, `expo-image-picker` | `pickers.js`: a file `<input>` |
 | `expo-file-system`, `expo-sharing` | `files.js`: no-ops (the web path downloads with a Blob) |
 | `expo-status-bar`, `react-native-gesture-handler` | `noop.jsx` |
+| `color` (react-native-paper shades) | `color.js`: resolves `var(--token)` from the live theme, then the real package |
+| `@react-native/normalize-colors` (Animated colour blends) | `normalize-colors.js`: same, then the real package |

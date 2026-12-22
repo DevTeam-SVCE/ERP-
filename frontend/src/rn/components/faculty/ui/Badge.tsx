@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   badgeSm: { paddingHorizontal: 8, paddingVertical: 2 },
   badgeLg: { paddingHorizontal: 12, paddingVertical: 4 },
   badgeText: { fontWeight: '500' },
-  textSm: { fontSize: 11 },
+  textSm: { fontSize: 12 },
   textLg: { fontSize: 13 },
   dot: { width: 6, height: 6, borderRadius: 3, marginRight: 5 },
 });

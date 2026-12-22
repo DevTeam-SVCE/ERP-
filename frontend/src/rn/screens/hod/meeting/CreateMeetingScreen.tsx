@@ -370,12 +370,12 @@ export default function CreateMeetingScreen({ navigation }: { navigation: any })
           >
             {isCreating ? (
               <>
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color="var(--on-accent)" />
                 <Text style={[s.submitButtonText, { marginLeft: spacing.sm }]}>Creating...</Text>
               </>
             ) : (
               <>
-                <Icon source="calendar-plus" size={20} color="#FFFFFF" />
+                <Icon source="calendar-plus" size={20} color="var(--on-accent)" />
                 <Text style={s.submitButtonText}>Create Meeting</Text>
               </>
             )}
@@ -416,7 +416,7 @@ export default function CreateMeetingScreen({ navigation }: { navigation: any })
           <View style={[s.modalContent, { backgroundColor: colors.surface }]}>
             <View style={s.modalHeader}>
               <View style={[s.successIcon, { backgroundColor: colors.primary }]}>
-                <Icon source="check" size={32} color="#FFFFFF" />
+                <Icon source="check" size={32} color="var(--on-accent)" />
               </View>
               <Text style={[s.modalTitle, { color: colors.textPrimary }]}>
                 Meeting Created Successfully
@@ -453,7 +453,7 @@ export default function CreateMeetingScreen({ navigation }: { navigation: any })
 
               {(createdMeeting?.effective_meeting_url || createdMeeting?.meeting_url) && (
                 <TouchableOpacity
-                  style={[s.linkButton, { backgroundColor: colors.primary + '15', borderColor: colors.primary }]}
+                  style={[s.linkButton, { backgroundColor: 'var(--accent-soft)', borderColor: colors.primary }]}
                   onPress={handleOpenMeetingLink}
                 >
                   <Icon source="video" size={20} color={colors.primary} />
@@ -561,7 +561,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md,
     marginTop: spacing.md,
   },
-  submitButtonText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  submitButtonText: { fontSize: 16, fontWeight: '600', color: 'var(--on-accent)' },
 
   // Web-specific styles
   webDateTimeInput: {
@@ -575,7 +575,7 @@ const s = StyleSheet.create({
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'var(--backdrop)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
@@ -586,7 +586,7 @@ const s = StyleSheet.create({
     maxWidth: 400,
     width: '100%',
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -671,6 +671,6 @@ const s = StyleSheet.create({
   primaryButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
 });

@@ -350,7 +350,7 @@ const dpStyles = (theme: any) => StyleSheet.create({
   btnSelectText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
 });
 
@@ -553,7 +553,7 @@ const tpmStyles = (theme: any) => StyleSheet.create({
   btnSelectText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
 });
 
@@ -608,7 +608,7 @@ const getStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   required: {
-    color: '#DC2626',
+    color: 'var(--danger-text)',
   },
   input: {
     backgroundColor: theme.background,
@@ -636,11 +636,11 @@ const getStyles = (theme: any) => StyleSheet.create({
     textAlignVertical: 'top',
   },
   inputError: {
-    borderColor: '#DC2626',
+    borderColor: 'var(--danger)',
   },
   errorText: {
     fontSize: 12,
-    color: '#DC2626',
+    color: 'var(--danger-text)',
     marginTop: 4,
   },
   footer: {
@@ -671,7 +671,7 @@ const getStyles = (theme: any) => StyleSheet.create({
   btnTextPrimary: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
   btnTextSecondary: {
     fontSize: 14,

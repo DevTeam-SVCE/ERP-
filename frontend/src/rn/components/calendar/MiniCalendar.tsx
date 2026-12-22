@@ -178,7 +178,7 @@ export default function MiniCalendar({
                       styles.cellText,
                       { color: theme.textPrimary },
                       isToday    && { color: theme.primary, fontWeight: '700' },
-                      isSelected && { color: '#FFFFFF', fontWeight: '700' },
+                      isSelected && { color: 'var(--on-accent)', fontWeight: '700' },
                     ]}
                   >
                     {day.date}
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayLabelText: { fontSize: 10, fontWeight: '600', textTransform: 'uppercase' },
+  dayLabelText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
 
   cell: {
     width: CELL_SIZE,
@@ -242,6 +242,6 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
   },
-  dotRed:  { backgroundColor: '#DC2626' },
-  dotBlue: { backgroundColor: '#2563EB' },
+  dotRed:  { backgroundColor: 'var(--danger)' },
+  dotBlue: { backgroundColor: 'var(--accent)' },
 });

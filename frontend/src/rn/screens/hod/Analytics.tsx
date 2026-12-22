@@ -9,7 +9,7 @@ import { ThemeColors, shadows } from '../../theme/hod/colors';
 import { ROUTES } from '../../navigation/hod/routes';
 
 const PALETTE = {
-  blue: '#3B82F6', teal: '#14B8A6', violet: '#A78BFA', amber: '#F59E0B', rose: '#FB7185', slate: '#94A3B8',
+  blue: 'var(--accent)', teal: 'var(--info)', violet: 'var(--info)', amber: 'var(--hot)', rose: 'var(--danger)', slate: 'var(--muted)',
 };
 const DONUT_COLORS = [PALETTE.blue, PALETTE.teal, PALETTE.violet, PALETTE.amber, PALETTE.rose, PALETTE.slate];
 
@@ -210,7 +210,7 @@ function HODAttendanceIntelligence({ s }: { s: any }) {
       : 'Never refreshed';
     return (
       <View style={[s.freshnessBadge, stale ? s.freshnessBadgeStale : s.freshnessBadgeFresh]}>
-        <Text style={[s.freshnessText, { color: stale ? '#CA8A04' : '#16A34A' }]}>
+        <Text style={[s.freshnessText, { color: stale ? 'var(--warn)' : 'var(--ok)' }]}>
           {f.analyticsAvailable ? label : 'Analytics offline'}
           {stale && f.analyticsAvailable ? ' · Stale' : ''}
         </Text>
@@ -220,7 +220,7 @@ function HODAttendanceIntelligence({ s }: { s: any }) {
 
   const content = () => {
     if (isLoading) return (
-      <ActivityIndicator size="small" color="#1D4ED8" style={{ marginVertical: 16 }} />
+      <ActivityIndicator size="small" color="var(--accent-text)" style={{ marginVertical: 16 }} />
     );
 
     if (isError) {
@@ -275,11 +275,11 @@ function HODAttendanceIntelligence({ s }: { s: any }) {
         {classes.map((c) => {
           const cpct = c.attendancePercentage;
           const bandColors: Record<string, string> = {
-            critical: '#DC2626', at_risk: '#CA8A04', on_track: '#16A34A', insufficient_data: '#94A3B8',
+            critical: 'var(--danger)', at_risk: 'var(--warn)', on_track: 'var(--ok)', insufficient_data: 'var(--muted)',
           };
-          const badgeColor = bandColors[c.overallBand] ?? '#94A3B8';
+          const badgeColor = bandColors[c.overallBand] ?? 'var(--muted)';
           const badgeBg: Record<string, string> = {
-            critical: '#FEE2E2', at_risk: '#FEF9C3', on_track: '#DCFCE7', insufficient_data: '#F1F5F9',
+            critical: 'var(--danger)', at_risk: 'var(--warn)', on_track: 'var(--ok)', insufficient_data: 'var(--accent)',
           };
           return (
             <View key={c.classId} style={s.classRow}>
@@ -289,7 +289,7 @@ function HODAttendanceIntelligence({ s }: { s: any }) {
                   {c.distinctStudents} students · {c.recordedSessions} sessions
                 </Text>
               </View>
-              <View style={[s.classBand, { backgroundColor: badgeBg[c.overallBand] ?? '#F1F5F9' }]}>
+              <View style={[s.classBand, { backgroundColor: badgeBg[c.overallBand] ?? 'var(--accent-soft)' }]}>
                 <Text style={[s.classBandText, { color: badgeColor }]}>
                   {cpct !== null ? `${cpct.toFixed(1)}%` : '—'}
                 </Text>
@@ -329,7 +329,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   statTileValue: { fontSize: 22, fontWeight: '700', color: theme.textPrimary },
   statTileLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 4 },
-  statTileHint: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  statTileHint: { fontSize: 12, color: theme.textMuted, marginTop: 2 },
 
   sectionCard: {
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, borderRadius: 20,
@@ -341,32 +341,32 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: theme.border, gap: 8,
   },
   coordinatorName: { fontSize: 13, fontWeight: '600', color: theme.textPrimary },
-  coordinatorMeta: { fontSize: 11, color: theme.textMuted },
+  coordinatorMeta: { fontSize: 12, color: theme.textMuted },
   roleBadge: { backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  roleBadgeText: { fontSize: 11, fontWeight: '600', color: theme.primary },
+  roleBadgeText: { fontSize: 12, fontWeight: '600', color: theme.primary },
 
-  groupLabel: { fontSize: 11, fontWeight: '700', color: theme.textSecondary, marginBottom: 8, marginTop: 4, letterSpacing: 0.6, textTransform: 'uppercase' },
+  groupLabel: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginBottom: 8, marginTop: 4, letterSpacing: 0.6, textTransform: 'uppercase' },
   chartGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 },
   chartCard: {
     flex: 1, minWidth: 280, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
     borderRadius: 20, padding: 16, minHeight: 260, ...shadows.card,
   },
   chartTitle: { fontSize: 14, fontWeight: '600', color: theme.textPrimary },
-  chartSubtitle: { fontSize: 11, color: theme.textSecondary, marginTop: 2, marginBottom: 8 },
+  chartSubtitle: { fontSize: 12, color: theme.textSecondary, marginTop: 2, marginBottom: 8 },
   emptyChart: { fontSize: 13, color: theme.textMuted, textAlign: 'center', paddingVertical: 32 },
 
   barPlot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', flex: 1, minHeight: 180, marginTop: 12 },
   barColumn: { flex: 1, alignItems: 'center', maxWidth: 70 },
-  barValue: { fontSize: 11, color: theme.textSecondary, marginBottom: 4 },
+  barValue: { fontSize: 12, color: theme.textSecondary, marginBottom: 4 },
   barTrack: { width: 24, height: 140, backgroundColor: theme.background, borderRadius: 8, justifyContent: 'flex-end', overflow: 'hidden' },
   bar: { width: '100%', borderRadius: 8 },
-  barLabel: { fontSize: 11, color: theme.textSecondary, marginTop: 8, textAlign: 'center' },
+  barLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 8, textAlign: 'center' },
 
   pieWrap: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 },
   pie: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background },
   pieCenter: { width: 72, height: 72, borderRadius: 36, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
   pieCenterValue: { fontSize: 18, fontWeight: '700', color: theme.textPrimary },
-  pieCenterLabel: { fontSize: 10, color: theme.textSecondary, marginTop: 2 },
+  pieCenterLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
   legend: { gap: 8, flexShrink: 1 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   legendDot: { width: 9, height: 9, borderRadius: 5 },
@@ -379,17 +379,17 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   intelHeader:     { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, flexWrap: 'wrap' as const, gap: 8, marginBottom: 8 },
   intelTitle:      { fontSize: 17, fontWeight: '700' as const, color: theme.textPrimary },
   freshnessBadge:  { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
-  freshnessBadgeFresh: { backgroundColor: '#DCFCE7', borderColor: '#16A34A' },
-  freshnessBadgeStale: { backgroundColor: '#FEF9C3', borderColor: '#CA8A04' },
-  freshnessText:   { fontSize: 11, fontWeight: '600' as const },
-  unavailableBox:  { backgroundColor: '#FEF9C3', borderRadius: 12, borderWidth: 1, borderColor: '#CA8A04', padding: 14, marginVertical: 8 },
-  unavailableTitle:{ fontSize: 14, fontWeight: '700' as const, color: '#CA8A04', marginBottom: 4 },
-  unavailableBody: { fontSize: 12, color: '#CA8A04', lineHeight: 18 },
-  intelSubLabel:   { fontSize: 11, fontWeight: '700' as const, color: theme.textSecondary, marginTop: 8, marginBottom: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const },
+  freshnessBadgeFresh: { backgroundColor: 'var(--ok-bg)', borderColor: 'var(--ok)' },
+  freshnessBadgeStale: { backgroundColor: 'var(--warn-bg)', borderColor: 'var(--warn)' },
+  freshnessText:   { fontSize: 12, fontWeight: '600' as const },
+  unavailableBox:  { backgroundColor: 'var(--warn-bg)', borderRadius: 12, borderWidth: 1, borderColor: 'var(--warn)', padding: 14, marginVertical: 8 },
+  unavailableTitle:{ fontSize: 14, fontWeight: '700' as const, color: 'var(--warn)', marginBottom: 4 },
+  unavailableBody: { fontSize: 12, color: 'var(--warn)', lineHeight: 18 },
+  intelSubLabel:   { fontSize: 12, fontWeight: '700' as const, color: theme.textSecondary, marginTop: 8, marginBottom: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const },
   classRow:        { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border, gap: 12 },
   classRowId:      { fontSize: 13, fontWeight: '600' as const, color: theme.textPrimary },
-  classRowDetail:  { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
+  classRowDetail:  { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
   classBand:       { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   classBandText:   { fontSize: 13, fontWeight: '700' as const },
-  intelDisclaimer: { fontSize: 11, color: theme.textMuted, fontStyle: 'italic' as const, marginTop: 12, lineHeight: 16 },
+  intelDisclaimer: { fontSize: 12, color: theme.textMuted, fontStyle: 'italic' as const, marginTop: 12, lineHeight: 16 },
 });

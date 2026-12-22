@@ -325,10 +325,10 @@ export default function EditMeetingScreen({ route, navigation }: { route: any; n
             disabled={isUpdating}
           >
             {isUpdating ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color="var(--on-accent)" />
             ) : (
               <>
-                <Icon source="content-save" size={20} color="#FFFFFF" />
+                <Icon source="content-save" size={20} color="var(--on-accent)" />
                 <Text style={s.submitButtonText}>Update Meeting</Text>
               </>
             )}
@@ -446,5 +446,5 @@ const s = StyleSheet.create({
     borderRadius: radius.md,
     marginTop: spacing.md,
   },
-  submitButtonText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  submitButtonText: { fontSize: 16, fontWeight: '600', color: 'var(--on-accent)' },
 });

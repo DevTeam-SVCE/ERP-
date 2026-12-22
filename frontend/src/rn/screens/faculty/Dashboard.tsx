@@ -37,11 +37,11 @@ const getGreeting = () => {
   return 'Good evening';
 };
 
-type TileColor = 'indigo' | 'blue' | 'purple' | 'amber';
+type TileColor = 'brand' | 'sky' | 'grape' | 'amber';
 const COLOR_MAP: Record<TileColor, { light: string; icon: string; border: string }> = {
-  indigo: { light: primaryScale[50],  icon: primaryScale[600],  border: primaryScale[100] },
-  blue:   { light: colors.blue[50],   icon: colors.blue[600],   border: colors.blue[100] },
-  purple: { light: colors.purple[50], icon: colors.purple[600], border: colors.purple[100] },
+  brand: { light: primaryScale[50],  icon: primaryScale[600],  border: primaryScale[100] },
+  sky:   { light: colors.blue[50],   icon: colors.blue[600],   border: colors.blue[100] },
+  grape: { light: colors.purple[50], icon: colors.purple[600], border: colors.purple[100] },
   amber:  { light: colors.amber[50],  icon: colors.amber[600],  border: colors.amber[100] },
 };
 
@@ -163,14 +163,14 @@ export default function Dashboard() {
     {
       title: 'Assignments',
       description: 'Create and manage assignments for your classes',
-      icon: ClipboardList, color: 'indigo', route: ROUTES.ASSIGNMENTS,
+      icon: ClipboardList, color: 'brand', route: ROUTES.ASSIGNMENTS,
       stat: stats.totalAssignments ?? '—',
       statLabel: `${stats.openAssignments ?? 0} open`,
     },
     {
       title: 'IA Marks',
       description: 'Enter and update internal assessment marks',
-      icon: Award, color: 'purple', route: ROUTES.IA_MARKS,
+      icon: Award, color: 'grape', route: ROUTES.IA_MARKS,
       stat: stats.iaAverage !== undefined ? `${stats.iaAverage}` : '—',
       statLabel: 'avg score',
     },
@@ -342,12 +342,12 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     borderRadius: 20, padding: 20, marginBottom: 4, ...shadows.card, overflow: 'visible' as any,
   },
   headerHeading: { fontSize: 20, fontWeight: '700', color: colors.white },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 },
+  headerSub: { fontSize: 13, color: 'var(--on-accent)', marginTop: 4 },
   headerIcons: {
     flexDirection: 'row', gap: 14, alignItems: 'center',
   },
   headerIconWrap: {
-    width: 48, height: 48, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)',
+    width: 48, height: 48, borderRadius: 14, backgroundColor: 'var(--overlay-light)',
     alignItems: 'center', justifyContent: 'center',
   },
 
@@ -387,7 +387,7 @@ const calPopoverStyles = StyleSheet.create({
     top: 72,
     right: 16,
     // shadow handled by MiniCalendar's container border
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

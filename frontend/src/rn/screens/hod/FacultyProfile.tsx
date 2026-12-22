@@ -797,7 +797,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     borderColor:
       colors.white,
 
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
 
     shadowOffset: {
       width: 0,
@@ -884,7 +884,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
 
 
   infoSectionTitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.8,
@@ -908,7 +908,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
 
 
   infoLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
   },
 
@@ -954,7 +954,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
 
 
   coordSince: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
   },
 
@@ -989,7 +989,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   docMeta: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.textSecondary,
     marginTop: 1,
   },

@@ -113,7 +113,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   root: { flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' },
   center: { alignItems: 'center', justifyContent: 'center' },
   centerLabel: { fontSize: 22, fontWeight: '700', color: theme.textPrimary },
-  centerSubLabel: { fontSize: 11, color: theme.textSecondary, marginTop: 1 },
+  centerSubLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 1 },
   legend: { gap: 10, flex: 1, minWidth: 120 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },

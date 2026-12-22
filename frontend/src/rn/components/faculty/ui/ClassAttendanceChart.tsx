@@ -226,7 +226,7 @@ const getStyles = (theme: ThemeColors) =>
       overflow: 'visible' as any,
     },
     sectionLabel: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: '700',
       color: theme.textSecondary,
       letterSpacing: 0.6,
@@ -272,25 +272,25 @@ const getStyles = (theme: ThemeColors) =>
       minWidth: 14,
     },
     value: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: theme.textSecondary,
     },
     barLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '600',
       color: theme.textPrimary,
       textAlign: 'center',
       marginTop: 4,
     },
     barSubLabel: {
-      fontSize: 9,
+      fontSize: 12,
       fontWeight: '500',
       color: theme.textSecondary,
       textAlign: 'center',
     },
     chartHelp: {
-      fontSize: 11,
+      fontSize: 12,
       color: theme.textMuted,
       textAlign: 'center',
       marginTop: 12,
@@ -301,7 +301,7 @@ const getStyles = (theme: ThemeColors) =>
       zIndex: 99999,
     },
     tooltip: {
-      backgroundColor: '#1e293b',
+      backgroundColor: 'var(--accent-soft)',
       borderRadius: 6,
       paddingHorizontal: 12,
       paddingVertical: 10,
@@ -309,24 +309,24 @@ const getStyles = (theme: ThemeColors) =>
       ...shadows.card,
     },
     tooltipTitle: {
-      color: '#fff',
+      color: 'var(--on-accent)',
       fontSize: 12,
       fontWeight: '700',
       marginBottom: 2,
     },
     tooltipSubtitle: {
-      color: '#94a3b8',
-      fontSize: 10,
+      color: 'var(--muted)',
+      fontSize: 12,
       marginBottom: 6,
     },
     tooltipDivider: {
       height: 1,
-      backgroundColor: '#334155',
+      backgroundColor: 'var(--accent-soft)',
       marginVertical: 6,
     },
     tooltipValue: {
-      color: '#e2e8f0',
-      fontSize: 11,
+      color: 'var(--accent-text)',
+      fontSize: 12,
       fontWeight: '600',
     },
   });

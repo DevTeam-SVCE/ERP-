@@ -165,7 +165,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     gap: 10,
     ...shadows.card,
   },
-  title: { fontSize: 10, fontWeight: '600', color: theme.textSecondary, letterSpacing: 0.8 },
+  title: { fontSize: 12, fontWeight: '600', color: theme.textSecondary, letterSpacing: 0.8 },
   hint: { fontSize: 12, color: theme.textSecondary, lineHeight: 17, marginTop: -4 },
   dropzone: {
     borderWidth: 1,
@@ -178,7 +178,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     backgroundColor: theme.background,
   },
   dropzoneText: { fontSize: 13, fontWeight: '500', color: theme.textSecondary },
-  dropzoneHint: { fontSize: 11, color: theme.textMuted },
+  dropzoneHint: { fontSize: 12, color: theme.textMuted },
   list: { gap: 8 },
   docRow: {
     flexDirection: 'row',
@@ -191,6 +191,6 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   docInfo: { flex: 1, minWidth: 0 },
   docName: { fontSize: 12, fontWeight: '500', color: theme.textPrimary },
-  docSize: { fontSize: 10, color: theme.textSecondary, marginTop: 1 },
+  docSize: { fontSize: 12, color: theme.textSecondary, marginTop: 1 },
   error: { fontSize: 12, color: colors.danger },
 });

@@ -12,7 +12,7 @@ export interface IconProps {
 }
 
 function makeIcon(glyphName: string) {
-  const Component = ({ size = 24, color = '#000', style }: IconProps) => (
+  const Component = ({ size = 24, color = 'var(--text)', style }: IconProps) => (
     <MaterialCommunityIcons name={glyphName as any} size={size} color={color} style={style as any} />
   );
   Component.displayName = `Icon(${glyphName})`;

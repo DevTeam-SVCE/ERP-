@@ -1,48 +1,48 @@
 // @ts-nocheck
 export const lightColors = {
-  primary: '#2563EB', // main blue (buttons, links, active nav)
-  primaryDark: '#1E3A8A',
-  primaryLight: '#DBEAFE',
-  primarySoft: '#EFF6FF',
+  primary: 'var(--accent)', // main blue (buttons, links, active nav)
+  primaryDark: 'var(--accent-text)',
+  primaryLight: 'var(--accent-soft)',
+  primarySoft: 'var(--accent-soft)',
 
-  secondary: '#7C3AED', // violet accent used for gradients + highlights
-  secondaryLight: '#EDE9FE',
+  secondary: 'var(--info)', // violet accent used for gradients + highlights
+  secondaryLight: 'var(--info-bg)',
 
-  background: '#F3F5FA', // page background
-  surface: '#FFFFFF', // cards, inputs, sidebar
-  surfaceAlt: '#F8FAFC',
+  background: 'var(--bg)', // page background
+  surface: 'var(--card)', // cards, inputs, sidebar
+  surfaceAlt: 'var(--surface-2)',
 
-  border: '#E7EBF3',
-  borderFocus: '#2563EB',
+  border: 'var(--border)',
+  borderFocus: 'var(--accent)',
 
-  textPrimary: '#0F172A',
-  textSecondary: '#64748B',
-  textMuted: '#94A3B8',
-  placeholder: '#94A3B8',
+  textPrimary: 'var(--text)',
+  textSecondary: 'var(--muted)',
+  textMuted: 'var(--muted)',
+  placeholder: 'var(--placeholder)',
 
-  success: '#16A34A',
-  successBg: '#DCFCE7',
-  warning: '#D97706',
-  warningBg: '#FEF3C7',
-  danger: '#DC2626',
-  dangerBg: '#FEE2E2',
+  success: 'var(--ok)',
+  successBg: 'var(--ok-bg)',
+  warning: 'var(--warn)',
+  warningBg: 'var(--warn-bg)',
+  danger: 'var(--danger-text)',
+  dangerBg: 'var(--danger-bg)',
 
-  white: '#FFFFFF',
-  black: '#000000',
-  overlay: 'rgba(15, 23, 42, 0.5)',
+  white: 'var(--on-accent)',
+  black: 'var(--text)',
+  overlay: 'var(--backdrop)',
 
   // Gradient stops used for the sidebar header, login panel and other
   // "hero" surfaces that want a premium, catchy accent. Same in both themes.
-  gradientPrimary: ['#1D4ED8', '#7C3AED'],
+  gradientPrimary: ['var(--accent)', 'var(--accent-hover)'],
 
   // Semantic tint/icon/border triples for color-coded chips (dashboard
   // stat cards, nav icon badges, etc).
   accent: {
-    blue:   { bg: '#EFF6FF', icon: '#2563EB', border: '#DBEAFE' },
-    violet: { bg: '#F5F3FF', icon: '#7C3AED', border: '#EDE9FE' },
-    teal:   { bg: '#F0FDFA', icon: '#0D9488', border: '#CCFBF1' },
-    amber:  { bg: '#FFFBEB', icon: '#D97706', border: '#FDE9C7' },
-    rose:   { bg: '#FFF1F2', icon: '#E11D48', border: '#FFE1E4' },
+    blue:   { bg: 'var(--accent-soft)', icon: 'var(--accent-text)', border: 'var(--border)' },
+    violet: { bg: 'var(--card)', icon: 'var(--info)', border: 'var(--border)' },
+    teal:   { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
+    amber:  { bg: 'var(--warn-bg)', icon: 'var(--hot)', border: 'var(--border)' },
+    rose:   { bg: 'var(--card)', icon: 'var(--danger-text)', border: 'var(--border)' },
   },
 };
 
@@ -51,45 +51,45 @@ export const lightColors = {
 // `colors.xxx` works unchanged once it's wired to pull `colors` from
 // useTheme() instead of the static import.
 export const darkColors = {
-  primary: '#3B82F6',
-  primaryDark: '#60A5FA',
-  primaryLight: '#1E3A5F',
-  primarySoft: '#15233A',
+  primary: 'var(--accent)',
+  primaryDark: 'var(--accent-text)',
+  primaryLight: 'var(--accent-soft)',
+  primarySoft: 'var(--accent-soft)',
 
-  secondary: '#A78BFA',
-  secondaryLight: '#2E2350',
+  secondary: 'var(--info)',
+  secondaryLight: 'var(--info-bg)',
 
-  background: '#0B1220',
-  surface: '#131B2C',
-  surfaceAlt: '#1A2436',
+  background: 'var(--bg)',
+  surface: 'var(--card)',
+  surfaceAlt: 'var(--surface-2)',
 
-  border: '#26324A',
-  borderFocus: '#3B82F6',
+  border: 'var(--border)',
+  borderFocus: 'var(--accent)',
 
-  textPrimary: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  placeholder: '#64748B',
+  textPrimary: 'var(--text)',
+  textSecondary: 'var(--muted)',
+  textMuted: 'var(--muted)',
+  placeholder: 'var(--placeholder)',
 
-  success: '#4ADE80',
-  successBg: '#123321',
-  warning: '#FBBF24',
-  warningBg: '#3A2A0A',
-  danger: '#F87171',
-  dangerBg: '#3A1414',
+  success: 'var(--ok)',
+  successBg: 'var(--ok-bg)',
+  warning: 'var(--warn)',
+  warningBg: 'var(--warn-bg)',
+  danger: 'var(--danger-text)',
+  dangerBg: 'var(--danger-bg)',
 
-  white: '#FFFFFF',
-  black: '#000000',
-  overlay: 'rgba(0, 0, 0, 0.6)',
+  white: 'var(--on-accent)',
+  black: 'var(--text)',
+  overlay: 'var(--backdrop)',
 
-  gradientPrimary: ['#1D4ED8', '#7C3AED'],
+  gradientPrimary: ['var(--accent)', 'var(--accent-hover)'],
 
   accent: {
-    blue:   { bg: '#15233A', icon: '#60A5FA', border: '#1E3A5F' },
-    violet: { bg: '#241A3D', icon: '#A78BFA', border: '#372755' },
-    teal:   { bg: '#0F2C29', icon: '#2DD4BF', border: '#134E48' },
-    amber:  { bg: '#3A2A0A', icon: '#FBBF24', border: '#4D3A12' },
-    rose:   { bg: '#3A1420', icon: '#FB7185', border: '#4D1B2B' },
+    blue:   { bg: 'var(--accent-soft)', icon: 'var(--accent-text)', border: 'var(--border)' },
+    violet: { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
+    teal:   { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
+    amber:  { bg: 'var(--warn-bg)', icon: 'var(--warn)', border: 'var(--border)' },
+    rose:   { bg: 'var(--danger-bg)', icon: 'var(--danger-text)', border: 'var(--border)' },
   },
 };
 
@@ -103,40 +103,40 @@ export default colors;
 
 // Role badge colors for faculty/HOD badges
 export const roleBadgeColors = {
-  HOD:                   { bg: '#F3E8FF', text: '#6B21A8' },
-  FACULTY:               { bg: '#DBEAFE', text: '#1E3A8A' },
-  TIMETABLE_COORDINATOR: { bg: '#D1FAE5', text: '#065F46' },
-  EXAM_COORDINATOR:      { bg: '#FFEDD5', text: '#9A3412' },
-  CULTURAL_COORDINATOR:  { bg: '#FCE7F3', text: '#9F1239' },
-  PLACEMENT_COORDINATOR: { bg: '#CFFAFE', text: '#164E63' },
-  DEFAULT:               { bg: '#F5F5F5', text: '#404040' },
+  HOD:                   { bg: 'var(--info-bg)', text: 'var(--info)' },
+  FACULTY:               { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  TIMETABLE_COORDINATOR: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  EXAM_COORDINATOR:      { bg: 'var(--hot-bg)', text: 'var(--hot)' },
+  CULTURAL_COORDINATOR:  { bg: 'var(--hot-bg)', text: 'var(--danger-text)' },
+  PLACEMENT_COORDINATOR: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  DEFAULT:               { bg: 'var(--card)', text: 'var(--text)' },
 } as const;
 
 // Status colors for faculty/staff status
 export const statusColors = {
-  ACTIVE:   { bg: '#D1FAE5', text: '#059669', dot: '#059669' },
-  INACTIVE: { bg: '#FEE2E2', text: '#DC2626', dot: '#DC2626' },
-  ON_LEAVE: { bg: '#FEF3C7', text: '#D97706', dot: '#D97706' },
+  ACTIVE:   { bg: 'var(--ok-bg)', text: 'var(--ok)', dot: 'var(--ok)' },
+  INACTIVE: { bg: 'var(--danger-bg)', text: 'var(--danger-text)', dot: 'var(--danger)' },
+  ON_LEAVE: { bg: 'var(--warn-bg)', text: 'var(--hot)', dot: 'var(--hot)' },
 } as const;
 
 // Avatar colors array
 export const avatarColors: string[] = [
-  '#8B5CF6', '#3B82F6', '#10B981', '#F59E0B',
-  '#EC4899', '#06B6D4', '#F43F5E', '#14B8A6',
+  'var(--info)', 'var(--accent)', 'var(--ok)', 'var(--hot)',
+  'var(--danger)', 'var(--info)', 'var(--danger)', 'var(--info)',
 ];
 
 // Primary blue scale (used by faculty/HOD portals)
 export const primaryScale = {
-  50: '#EFF6FF', 100: '#DBEAFE', 200: '#BFDBFE', 300: '#93C5FD',
-  400: '#60A5FA', 500: '#3B82F6', 600: '#2563EB', 700: '#1D4ED8',
-  800: '#1E40AF', 900: '#1E3A8A', 950: '#172554',
+  50: 'var(--accent-soft)', 100: 'var(--accent-soft)', 200: 'var(--accent-soft)', 300: 'var(--accent)',
+  400: 'var(--accent)', 500: 'var(--accent)', 600: 'var(--accent-text)', 700: 'var(--accent-text)',
+  800: 'var(--accent-text)', 900: 'var(--accent-text)', 950: 'var(--accent-text)',
 } as const;
 
 // Neutral gray scale
 export const neutral = {
-  50: '#FAFAFA', 100: '#F5F5F5', 200: '#E5E5E5', 300: '#D4D4D4',
-  400: '#A3A3A3', 500: '#737373', 600: '#525252', 700: '#404040',
-  800: '#262626', 900: '#171717', 950: '#0A0A0A',
+  50: 'var(--surface)', 100: 'var(--surface)', 200: 'var(--border)', 300: 'var(--border)',
+  400: 'var(--muted)', 500: 'var(--muted)', 600: 'var(--muted)', 700: 'var(--text)',
+  800: 'var(--text)', 900: 'var(--text)', 950: 'var(--text)',
 } as const;
 
 // ThemeColors type for dark theme support

@@ -100,7 +100,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     paddingBottom: 24,
   },
   axisLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -133,12 +133,12 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     elevation: 2,
   },
   valueLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: theme.textPrimary,
   },
   barLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.textSecondary,
     textAlign: 'center',
     fontWeight: '500',

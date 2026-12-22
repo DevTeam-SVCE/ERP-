@@ -35,13 +35,13 @@ import { shadows, spacing, radius } from '../../../theme';
 import { formatDateShort, formatDateLong, format12Hour } from '../../../utils/dateHelpers';
 
 const STATUS_COLORS = {
-  pending_availability: { bg: '#FEF3C7', text: '#F59E0B' },
-  pending_approval: { bg: '#FEF9C3', text: '#CA8A04' },
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  in_progress: { bg: '#DBEAFE', text: '#2563EB' },
-  completed: { bg: '#F3E8FF', text: '#9333EA' },
-  cancelled: { bg: '#F1F5F9', text: '#64748B' },
+  pending_availability: { bg: 'var(--warn-bg)', text: 'var(--hot)' },
+  pending_approval: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  confirmed: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  rejected: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  in_progress: { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  completed: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  cancelled: { bg: 'var(--accent-soft)', text: 'var(--muted)' },
 };
 
 export default function MeetingDetailsScreen({ route, navigation }: { route: any; navigation: any }) {
@@ -193,7 +193,7 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
   const getCreatorDisplay = () => meeting?.created_by_name || 'Creator unavailable';
 
   const getStatusBadge = (status: string) => {
-    const statusColors = STATUS_COLORS[status] || { bg: '#F1F5F9', text: '#64748B' };
+    const statusColors = STATUS_COLORS[status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
     return (
       <View style={[s.statusBadge, { backgroundColor: statusColors.bg }]}>
         <Text style={[s.statusText, { color: statusColors.text }]}>
@@ -368,8 +368,8 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
                   }
                   size={20}
                   color={
-                    approval.approval_status === 'approved' ? '#16A34A' :
-                    approval.approval_status === 'rejected' ? '#DC2626' : colors.textMuted
+                    approval.approval_status === 'approved' ? 'var(--ok)' :
+                    approval.approval_status === 'rejected' ? 'var(--danger)' : colors.textMuted
                   }
                 />
                 <View style={s.approvalInfo}>
@@ -397,18 +397,18 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
           {canApprove && (
             <View style={s.actionButtons}>
               <TouchableOpacity
-                style={[s.approveButton, { backgroundColor: '#DCFCE7' }]}
+                style={[s.approveButton, { backgroundColor: 'var(--ok-bg)' }]}
                 onPress={() => handleApprove('approve')}
               >
-                <Icon source="check" size={20} color="#16A34A" />
-                <Text style={[s.actionButtonText, { color: '#16A34A' }]}>Approve Meeting</Text>
+                <Icon source="check" size={20} color="var(--ok)" />
+                <Text style={[s.actionButtonText, { color: 'var(--ok)' }]}>Approve Meeting</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.rejectButton, { backgroundColor: '#FEE2E2' }]}
+                style={[s.rejectButton, { backgroundColor: 'var(--danger-bg)' }]}
                 onPress={() => handleApprove('reject')}
               >
-                <Icon source="close" size={20} color="#DC2626" />
-                <Text style={[s.actionButtonText, { color: '#DC2626' }]}>Reject Meeting</Text>
+                <Icon source="close" size={20} color="var(--danger-text)" />
+                <Text style={[s.actionButtonText, { color: 'var(--danger-text)' }]}>Reject Meeting</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -418,18 +418,18 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
               style={[s.startButton, { backgroundColor: colors.primary }]}
               onPress={handleStartMeeting}
             >
-              <Icon source="play" size={20} color="#FFFFFF" />
-              <Text style={[s.actionButtonText, { color: '#FFFFFF' }]}>Start Meeting</Text>
+              <Icon source="play" size={20} color="var(--on-accent)" />
+              <Text style={[s.actionButtonText, { color: 'var(--on-accent)' }]}>Start Meeting</Text>
             </TouchableOpacity>
           )}
 
           {canComplete && (
             <TouchableOpacity
-              style={[s.completeButton, { backgroundColor: '#9333EA' }]}
+              style={[s.completeButton, { backgroundColor: 'var(--info-bg)' }]}
               onPress={handleCompleteMeeting}
             >
-              <Icon source="check-all" size={20} color="#FFFFFF" />
-              <Text style={[s.actionButtonText, { color: '#FFFFFF' }]}>Mark as Completed</Text>
+              <Icon source="check-all" size={20} color="var(--info)" />
+              <Text style={[s.actionButtonText, { color: 'var(--info)' }]}>Mark as Completed</Text>
             </TouchableOpacity>
           )}
 
@@ -487,7 +487,7 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
           {/* Action Buttons */}
           <View style={s.summaryActions}>
             <TouchableOpacity
-              style={[s.summaryButton, { backgroundColor: colors.primary + '15', borderColor: colors.primary }]}
+              style={[s.summaryButton, { backgroundColor: 'var(--accent-soft)', borderColor: colors.primary }]}
               onPress={() => setShowSummaryModal(true)}
             >
               <Icon source="pencil" size={18} color={colors.primary} />
@@ -586,9 +586,9 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
                 disabled={isSavingSummary}
               >
                 {isSavingSummary ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color="var(--on-accent)" />
                 ) : (
-                  <Icon source="content-save" size={18} color="#FFFFFF" />
+                  <Icon source="content-save" size={18} color="var(--on-accent)" />
                 )}
                 <Text style={s.modalPrimaryButtonText}>
                   {isSavingSummary ? 'Saving...' : 'Save Summary'}
@@ -666,7 +666,7 @@ const s = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'var(--border)',
   },
   participantInfo: { flex: 1 },
   participantName: { fontSize: 15, fontWeight: '600' },
@@ -678,7 +678,7 @@ const s = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: 'var(--border)',
   },
   approvalInfo: { flex: 1 },
   approverName: { fontSize: 15, fontWeight: '600' },
@@ -781,7 +781,7 @@ const s = StyleSheet.create({
   // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'var(--backdrop)',
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -796,7 +796,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     padding: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: 'var(--border)',
   },
   modalTitle: { fontSize: 18, fontWeight: '700' },
   modalBody: {
@@ -832,7 +832,7 @@ const s = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: 'var(--border)',
   },
   modalSecondaryButton: {
     flex: 1,
@@ -852,5 +852,5 @@ const s = StyleSheet.create({
     borderRadius: radius.md,
     justifyContent: 'center',
   },
-  modalPrimaryButtonText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  modalPrimaryButtonText: { fontSize: 16, fontWeight: '600', color: 'var(--on-accent)' },
 });

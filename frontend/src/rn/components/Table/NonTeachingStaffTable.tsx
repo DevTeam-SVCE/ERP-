@@ -48,7 +48,7 @@ const NonTeachingStaffTable = ({ staff, onRowPress }) => {
             <View style={{ flex: COLUMNS[4].flex, justifyContent: 'center' }}>
               <Chip
                 style={{ backgroundColor: s.bg, alignSelf: 'flex-start' }}
-                textStyle={{ color: s.text, fontSize: 11 }}
+                textStyle={{ color: s.text, fontSize: 12 }}
                 compact
               >
                 {item.status || '—'}

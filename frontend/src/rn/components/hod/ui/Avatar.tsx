@@ -60,7 +60,7 @@ export default function Avatar({ src, name = '', size = 'md', style }: AvatarPro
         height: dim,
         borderRadius: dim / 2,
         borderWidth: 2,
-        borderColor: '#ffffff'
+        borderColor: 'var(--border)'
       },
       styles.image
     ];
@@ -86,14 +86,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // subtle ring effect using border
     borderWidth: 2,
-    borderColor: '#ffffff',
+    borderColor: 'var(--border)',
     overflow: 'hidden',
   } as ViewStyle,
   image: {
     resizeMode: 'cover',
   } as ImageStyle,
   initials: {
-    color: '#ffffff',
+    color: 'var(--on-accent)',
     fontWeight: '600',
   },
 });

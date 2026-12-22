@@ -161,7 +161,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     justifyContent: 'center',
   },
   pageBtnActive: {
-    backgroundColor: primaryScale[600],
+    backgroundColor: primaryScale[500],
   },
   pageBtnDisabled: {
     opacity: 0.4,

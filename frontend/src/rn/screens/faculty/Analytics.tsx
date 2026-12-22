@@ -41,12 +41,12 @@ import { Check, ChevronDown } from '../../components/faculty/icons';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PALETTE = {
-  blue:   '#3B82F6',
-  teal:   '#14B8A6',
-  violet: '#A78BFA',
-  amber:  '#F59E0B',
-  rose:   '#FB7185',
-  slate:  '#94A3B8',
+  blue:   'var(--accent)',
+  teal:   'var(--info)',
+  violet: 'var(--info)',
+  amber:  'var(--hot)',
+  rose:   'var(--danger)',
+  slate:  'var(--muted)',
 };
 
 const DONUT_COLORS = [PALETTE.blue, PALETTE.teal, PALETTE.violet, PALETTE.amber, PALETTE.rose, PALETTE.slate];
@@ -55,7 +55,7 @@ const RISK_PALETTE: Record<RiskBand, { bg: string; text: string; dot: string }> 
   critical:          { bg: colors.dangerBg,  text: colors.danger,  dot: colors.danger  },
   at_risk:           { bg: colors.warningBg, text: colors.warning, dot: colors.warning },
   on_track:          { bg: colors.successBg, text: colors.success, dot: colors.success },
-  insufficient_data: { bg: '#F1F5F9',        text: '#64748B',      dot: '#94A3B8'      },
+  insufficient_data: { bg: 'var(--accent-soft)',        text: 'var(--muted)',      dot: 'var(--muted)'      },
 };
 
 const RISK_LABELS: Record<RiskBand, string> = {
@@ -382,7 +382,7 @@ function RecoverySimulator({ classId, students, from, to, styles: s }: {
           <Text style={[s.pickerBtnText, !studentId && s.pickerBtnPlaceholder]} numberOfLines={1}>
             {studentId || 'Select student…'}
           </Text>
-          <ChevronDown size={14} color="#64748B" />
+          <ChevronDown size={14} color="var(--muted)" />
         </TouchableOpacity>
         <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
           <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setPickerOpen(false)}>
@@ -416,7 +416,7 @@ function RecoverySimulator({ classId, students, from, to, styles: s }: {
             value={future}
             onChangeText={setFuture}
             placeholder="e.g. 10"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="var(--muted)"
           />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
@@ -427,7 +427,7 @@ function RecoverySimulator({ classId, students, from, to, styles: s }: {
             value={target}
             onChangeText={setTarget}
             placeholder="e.g. 75"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="var(--muted)"
           />
         </View>
       </View>
@@ -600,7 +600,7 @@ export default function FacultyAnalytics() {
           <Text style={[s.pickerBtnText, !selectedClass && s.pickerBtnPlaceholder]} numberOfLines={1}>
             {selectedClass ? selectedClass.label : 'Choose a class…'}
           </Text>
-          <ChevronDown size={14} color="#64748B" />
+          <ChevronDown size={14} color="var(--muted)" />
         </TouchableOpacity>
 
         <Modal visible={classPickerOpen} transparent animationType="fade"
@@ -630,12 +630,12 @@ export default function FacultyAnalytics() {
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.inputLabel}>From</Text>
           <TextInput style={s.dateInput} value={from} onChangeText={setFrom}
-            placeholder="YYYY-MM-DD" placeholderTextColor="#94A3B8" />
+            placeholder="YYYY-MM-DD" placeholderTextColor="var(--muted)" />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.inputLabel}>To</Text>
           <TextInput style={s.dateInput} value={to} onChangeText={setTo}
-            placeholder="YYYY-MM-DD" placeholderTextColor="#94A3B8" />
+            placeholder="YYYY-MM-DD" placeholderTextColor="var(--muted)" />
         </View>
       </View>
 
@@ -717,7 +717,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   statTileValue: { fontSize: 22, fontWeight: '700', color: theme.textPrimary },
   statTileLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 4 },
-  statTileHint:  { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  statTileHint:  { fontSize: 12, color: theme.textMuted, marginTop: 2 },
 
   sectionCard: {
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
@@ -731,7 +731,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   roleBadgeText: { fontSize: 12, fontWeight: '600', color: theme.primary },
 
   groupLabel: {
-    fontSize: 11, fontWeight: '700', color: theme.textSecondary, marginBottom: 8, marginTop: 4,
+    fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginBottom: 8, marginTop: 4,
     letterSpacing: 0.6, textTransform: 'uppercase',
   },
   chartGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 },
@@ -741,7 +741,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     marginBottom: 12,
   },
   chartTitle:    { fontSize: 14, fontWeight: '600', color: theme.textPrimary },
-  chartSubtitle: { fontSize: 11, color: theme.textSecondary, marginTop: 2, marginBottom: 8 },
+  chartSubtitle: { fontSize: 12, color: theme.textSecondary, marginTop: 2, marginBottom: 8 },
   emptyChart:    { fontSize: 13, color: theme.textMuted, textAlign: 'center', paddingVertical: 32 },
 
   barPlot: {
@@ -749,13 +749,13 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     flex: 1, minHeight: 160, marginTop: 12,
   },
   barColumn:  { flex: 1, alignItems: 'center', maxWidth: 70 },
-  barValue:   { fontSize: 11, color: theme.textSecondary, marginBottom: 4 },
+  barValue:   { fontSize: 12, color: theme.textSecondary, marginBottom: 4 },
   barTrack: {
     width: 24, height: 120, backgroundColor: theme.background, borderRadius: 8,
     justifyContent: 'flex-end', overflow: 'hidden',
   },
   bar:      { width: '100%', borderRadius: 8 },
-  barLabel: { fontSize: 11, color: theme.textSecondary, marginTop: 8, textAlign: 'center' },
+  barLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 8, textAlign: 'center' },
 
   pieWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 16,
@@ -770,7 +770,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   pieCenterValue: { fontSize: 16, fontWeight: '700', color: theme.textPrimary },
-  pieCenterLabel: { fontSize: 10, color: theme.textSecondary, marginTop: 2 },
+  pieCenterLabel: { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
   legend:         { gap: 8, flexShrink: 1 },
   legendItem:     { flexDirection: 'row', alignItems: 'center', gap: 8 },
   legendDot:      { width: 9, height: 9, borderRadius: 5 },
@@ -800,7 +800,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   freshnessBadgeFresh: { backgroundColor: colors.successBg, borderColor: colors.success },
   freshnessBadgeStale: { backgroundColor: colors.warningBg, borderColor: colors.warning },
   freshnessDot:  { width: 7, height: 7, borderRadius: 4 },
-  freshnessText: { fontSize: 11, fontWeight: '600' },
+  freshnessText: { fontSize: 12, fontWeight: '600' },
 
   // Controls
   inputLabel: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
@@ -814,7 +814,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   pickerBtnPlaceholder: { color: theme.textMuted },
 
   modalOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.4)',
+    flex: 1, backgroundColor: 'var(--backdrop)',
     justifyContent: 'center', alignItems: 'center', padding: 20,
   },
   pickerDropdown: {
@@ -828,7 +828,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   pickerItemActive: { backgroundColor: primaryScale[50] },
   pickerItemText:   { flex: 1, fontSize: 13, color: theme.textSecondary, marginRight: 8 },
-  pickerItemSub:    { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  pickerItemSub:    { fontSize: 12, color: theme.textMuted, marginTop: 2 },
 
   dateRow:  { flexDirection: 'row', gap: 12, marginBottom: 4 },
   dateInput: {
@@ -852,29 +852,29 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   unavailableBody:  { fontSize: 12, color: colors.warning, lineHeight: 18 },
 
   // Threshold note
-  thresholdNote: { fontSize: 11, color: theme.textMuted, marginBottom: 8, fontStyle: 'italic' },
+  thresholdNote: { fontSize: 12, color: theme.textMuted, marginBottom: 8, fontStyle: 'italic' },
 
   // Risk list
   chip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
     borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface,
   },
-  chipActive:     { backgroundColor: primaryScale[600], borderColor: primaryScale[600] },
+  chipActive:     { backgroundColor: primaryScale[500], borderColor: primaryScale[600] },
   chipText:       { fontSize: 12, fontWeight: '500', color: theme.textSecondary },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  chipTextActive: { color: 'var(--on-accent)', fontWeight: '600' },
 
   riskRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: theme.border, gap: 12,
   },
   riskStudentId: { fontSize: 13, fontWeight: '600', color: theme.textPrimary },
-  riskDetail:    { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
+  riskDetail:    { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
   riskBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999,
   },
   riskDot:       { width: 6, height: 6, borderRadius: 3 },
-  riskBadgeText: { fontSize: 11, fontWeight: '700' },
+  riskBadgeText: { fontSize: 12, fontWeight: '700' },
 
   paginationRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -899,10 +899,10 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     fontSize: 13, color: theme.textPrimary, minHeight: 42,
   },
   simBtn: {
-    backgroundColor: primaryScale[600], borderRadius: 12,
+    backgroundColor: primaryScale[500], borderRadius: 12,
     paddingVertical: 12, alignItems: 'center',
   },
-  simBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  simBtnText: { fontSize: 14, fontWeight: '700', color: 'var(--on-accent)' },
   simResult: {
     borderWidth: 1, borderRadius: 12, padding: 12, gap: 8, marginTop: 4,
   },
@@ -910,5 +910,5 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   simOutcome: { borderRadius: 8, padding: 10 },
   simOutcomeValue: { fontSize: 14, fontWeight: '700', marginBottom: 4 },
   simOutcomeExpl:  { fontSize: 12, lineHeight: 17 },
-  simDisclaimer:   { fontSize: 11, color: theme.textMuted, fontStyle: 'italic', lineHeight: 16 },
+  simDisclaimer:   { fontSize: 12, color: theme.textMuted, fontStyle: 'italic', lineHeight: 16 },
 });

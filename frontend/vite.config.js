@@ -34,6 +34,8 @@ const RN_ALIASES = [
   // react-native-paper's colour maths, made to understand theme tokens (var(--x))
   { find: /^color$/, replacement: shim("color.js") },
   { find: /^color-original$/, replacement: here("./node_modules/color/index.js") },
+  { find: /^@react-native\/normalize-colors$/, replacement: shim("normalize-colors.js") },
+  { find: /^normalize-colors-original$/, replacement: here("./node_modules/@react-native/normalize-colors/index.js") },
 ];
 
 // The moved screens load images with require("../assets/x.png"); Vite needs imports.

@@ -61,20 +61,20 @@ export default class ErrorBoundary extends Component<Props, State> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: 'var(--card)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'var(--card)',
     borderRadius: 16,
     padding: 32,
     maxWidth: 400,
     width: '100%',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: 'var(--border)',
   },
   icon: {
     fontSize: 48,
@@ -83,19 +83,19 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1F2937',
+    color: 'var(--accent-text)',
     marginBottom: 8,
     textAlign: 'center',
   },
   message: {
     fontSize: 14,
-    color: '#6B7280',
+    color: 'var(--muted)',
     marginBottom: 24,
     textAlign: 'center',
     lineHeight: 20,
   },
   button: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: 'var(--accent)',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
     textAlign: 'center',
   },
 });

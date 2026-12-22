@@ -37,7 +37,7 @@ export default function Avatar({ src, name = '', size = 'md', style }: AvatarPro
         height: dim,
         borderRadius: dim / 2,
         borderWidth: 2,
-        borderColor: '#ffffff'
+        borderColor: 'var(--border)'
       },
       styles.image
     ];
@@ -51,7 +51,7 @@ export default function Avatar({ src, name = '', size = 'md', style }: AvatarPro
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#ffffff', overflow: 'hidden' } as ViewStyle,
+  base: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'var(--border)', overflow: 'hidden' } as ViewStyle,
   image: { resizeMode: 'cover' } as ImageStyle,
-  initials: { color: '#ffffff', fontWeight: '600' },
+  initials: { color: 'var(--on-accent)', fontWeight: '600' },
 });

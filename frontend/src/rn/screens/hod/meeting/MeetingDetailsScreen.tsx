@@ -17,13 +17,13 @@ import { spacing, radius, shadows } from '../../../theme';
 import { formatDateShort, formatDateLong, format12Hour } from '../../../utils/dateHelpers';
 
 const STATUS_COLORS = {
-  pending_availability: { bg: '#FEF3C7', text: '#F59E0B' },
-  pending_approval: { bg: '#FEF9C3', text: '#CA8A04' },
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  in_progress: { bg: '#DBEAFE', text: '#2563EB' },
-  completed: { bg: '#F3E8FF', text: '#9333EA' },
-  cancelled: { bg: '#F1F5F9', text: '#64748B' },
+  pending_availability: { bg: 'var(--warn-bg)', text: 'var(--hot)' },
+  pending_approval: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  confirmed: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  rejected: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  in_progress: { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  completed: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  cancelled: { bg: 'var(--accent-soft)', text: 'var(--muted)' },
 };
 
 const STATUS_LABELS = {
@@ -83,7 +83,7 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
     );
   }
 
-  const statusColors = STATUS_COLORS[meeting.status] || { bg: '#F1F5F9', text: '#64748B' };
+  const statusColors = STATUS_COLORS[meeting.status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
   const canApprove = meeting.status === 'pending_approval' && meeting.approvals?.some(
     (approval: any) => String(approval.approver_employee_id ?? '') === String(user?.id ?? '')
   );
@@ -188,13 +188,13 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
             <View style={styles.approvalSection}>
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Approval</Text>
               <View style={styles.approvalButtons}>
-                <TouchableOpacity style={[styles.approveButton, { backgroundColor: '#DCFCE7' }]} onPress={() => handleApprove('approve')}>
-                  <Icon source="check" size={16} color="#16A34A" />
-                  <Text style={[styles.buttonText, { color: '#16A34A' }]}>Approve</Text>
+                <TouchableOpacity style={[styles.approveButton, { backgroundColor: 'var(--ok-bg)' }]} onPress={() => handleApprove('approve')}>
+                  <Icon source="check" size={16} color="var(--ok)" />
+                  <Text style={[styles.buttonText, { color: 'var(--ok)' }]}>Approve</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.rejectButton, { backgroundColor: '#FEE2E2' }]} onPress={() => handleApprove('reject')}>
-                  <Icon source="close" size={16} color="#DC2626" />
-                  <Text style={[styles.buttonText, { color: '#DC2626' }]}>Reject</Text>
+                <TouchableOpacity style={[styles.rejectButton, { backgroundColor: 'var(--danger-bg)' }]} onPress={() => handleApprove('reject')}>
+                  <Icon source="close" size={16} color="var(--danger-text)" />
+                  <Text style={[styles.buttonText, { color: 'var(--danger-text)' }]}>Reject</Text>
                 </TouchableOpacity>
               </View>
             </View>

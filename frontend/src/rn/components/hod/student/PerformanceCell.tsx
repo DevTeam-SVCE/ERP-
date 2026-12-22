@@ -119,5 +119,5 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hint: { fontSize: 11, color: theme.textMuted, marginTop: 16, lineHeight: 16 },
+  hint: { fontSize: 12, color: theme.textMuted, marginTop: 16, lineHeight: 16 },
 });

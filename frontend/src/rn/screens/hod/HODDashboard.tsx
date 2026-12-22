@@ -45,12 +45,12 @@ const getGreeting = () => {
 
 // ── Management card ───────────────────────────────────────────────────────────
 
-type MgmtColor = 'indigo' | 'blue' | 'purple' | 'emerald';
+type MgmtColor = 'brand' | 'sky' | 'grape' | 'emerald';
 
 const COLOR_MAP: Record<MgmtColor, { light: string; icon: string; border: string }> = {
-  indigo: { light: primaryScale[50], icon: primaryScale[600], border: primaryScale[100] },
-  blue: { light: colors.blue[50], icon: colors.blue[600], border: colors.blue[100] },
-  purple: { light: colors.purple[50], icon: colors.purple[600], border: colors.purple[100] },
+  brand: { light: primaryScale[50], icon: primaryScale[600], border: primaryScale[100] },
+  sky: { light: colors.blue[50], icon: colors.blue[600], border: colors.blue[100] },
+  grape: { light: colors.purple[50], icon: colors.purple[600], border: colors.purple[100] },
   emerald: { light: colors.emerald[500], icon: colors.emerald[600], border: colors.emerald[600] },
 };
 
@@ -70,7 +70,7 @@ interface ManagementCardProps {
 
 function ManagementCard({ title, description, icon: Icon, color, route, stat, statLabel, theme, styles, cardWidth, cardHeight }: ManagementCardProps) {
   const navigation = useNavigation<any>();
-  const c = COLOR_MAP[color] ?? COLOR_MAP.indigo;
+  const c = COLOR_MAP[color] ?? COLOR_MAP.brand;
 
   return (
     <TouchableOpacity
@@ -458,7 +458,7 @@ export default function HODDashboard() {
               title: 'Faculty List',
               desc: 'View and browse all faculty members in your department',
               icon: Users,
-              color: 'indigo' as const,
+              color: 'brand' as const,
               route: ROUTES.HOD_FACULTY,
               stat: facultyCount,
               statLabel: 'faculty members',
@@ -467,7 +467,7 @@ export default function HODDashboard() {
               title: 'Student List',
               desc: 'View and manage all students enrolled in your department',
               icon: BookOpen,
-              color: 'blue' as const,
+              color: 'sky' as const,
               route: ROUTES.HOD_STUDENTS,
               stat: studentCount,
               statLabel: 'students',
@@ -476,7 +476,7 @@ export default function HODDashboard() {
               title: 'Coordinator Management',
               desc: 'Assign and manage coordinator roles for faculty members',
               icon: Award,
-              color: 'purple' as const,
+              color: 'grape' as const,
               route: ROUTES.HOD_COORDINATORS,
               stat: coordinatorCount,
               statLabel: coordinatorCount === 1 ? 'faculty with coordinator roles' : 'faculty with coordinator roles',
@@ -588,7 +588,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   headerSub: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
+    color: 'var(--on-accent)',
     marginTop: 4,
   },
   headerIcons: {
@@ -600,7 +600,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'var(--overlay-light)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -670,7 +670,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
     letterSpacing: 0.6,
@@ -690,7 +690,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     overflow: 'visible' as any,
   },
   chartHelp: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
     textAlign: 'center',
     marginTop: 12,
@@ -706,7 +706,7 @@ const hodCalPopoverStyles = StyleSheet.create({
     position: 'absolute',
     top: 72,
     right: 16,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

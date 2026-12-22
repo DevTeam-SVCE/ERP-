@@ -189,7 +189,7 @@ export default function MeetingDatePicker({
                         !day.isCurrentMonth && { color: theme.textMuted },
                         day.isDisabled && { color: theme.textMuted, opacity: 0.5 },
                         isToday && { color: theme.primary, fontWeight: '700' },
-                        isSelected && { color: '#FFFFFF', fontWeight: '700' },
+                        isSelected && { color: 'var(--on-accent)', fontWeight: '700' },
                       ]}
                     >
                       {day.date}
@@ -218,7 +218,7 @@ export default function MeetingDatePicker({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'var(--backdrop)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     padding: 20,
     width: 320,
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

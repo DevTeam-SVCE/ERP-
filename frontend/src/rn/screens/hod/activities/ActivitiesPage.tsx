@@ -295,7 +295,7 @@ const s = StyleSheet.create({
     paddingVertical: 2,
   },
   selectBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: primaryScale[600],
   },

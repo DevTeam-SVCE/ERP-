@@ -437,7 +437,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   inputMulti: { height: 80, textAlignVertical: 'top' },
   inputError: { borderColor: colors.red[400] },
   inputDisabled: { backgroundColor: theme.background, opacity: 0.7 },
-  errorText: { fontSize: 11, color: colors.red[500] },
+  errorText: { fontSize: 12, color: colors.red[500] },
   studentSearchInput: {
     borderWidth: 1,
     borderColor: theme.border,
@@ -449,7 +449,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     marginBottom: 10,
   },
   studentSearchHint: { fontSize: 12, color: theme.textMuted, textAlign: 'center', paddingVertical: 14 },
-  studentSearchSub: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  studentSearchSub: { fontSize: 12, color: theme.textMuted, marginTop: 2 },
   selectTrigger: {
     flexDirection: 'row',
     alignItems: 'center',

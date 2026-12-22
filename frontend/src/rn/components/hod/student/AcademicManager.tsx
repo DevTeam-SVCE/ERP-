@@ -109,12 +109,12 @@ export default function AcademicManager({ semester, sectionId, sectionName, mode
               <Plus size={15} color={theme.textSecondary} /><ButtonText variant="outline" size="sm">Add Subject</ButtonText>
             </Button>
             <Button size="sm" onPress={() => openModal('assignment')}>
-              <Plus size={15} color="#FFFFFF" /><ButtonText size="sm">Assign Faculty</ButtonText>
+              <Plus size={15} color="var(--on-accent)" /><ButtonText size="sm">Assign Faculty</ButtonText>
             </Button>
           </>
         ) : (
           <Button size="sm" onPress={() => openModal('timetable')}>
-            <Plus size={15} color="#FFFFFF" /><ButtonText size="sm">Add Timetable Slot</ButtonText>
+            <Plus size={15} color="var(--on-accent)" /><ButtonText size="sm">Add Timetable Slot</ButtonText>
           </Button>
         )}
       </View>
@@ -217,10 +217,10 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 },
   label: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 10, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: theme.textPrimary, backgroundColor: theme.surface, marginBottom: 8 },
-  error: { color: '#DC2626', fontSize: 12, marginTop: 10 },
+  error: { color: 'var(--danger-text)', fontSize: 12, marginTop: 10 },
   slotList: { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 4 },
   slotRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: theme.border, paddingVertical: 8 },
   slotInfo: { flex: 1, minWidth: 0 },
   slotTitle: { fontSize: 12, fontWeight: '600', color: theme.textPrimary },
-  slotMeta: { fontSize: 11, color: theme.textMuted, marginTop: 3 },
+  slotMeta: { fontSize: 12, color: theme.textMuted, marginTop: 3 },
 });

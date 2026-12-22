@@ -110,12 +110,12 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     minWidth: 18,
   },
   value: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
   },
   label: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.textSecondary,
     marginTop: 4,
     textAlign: 'center',

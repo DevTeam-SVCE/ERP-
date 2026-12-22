@@ -22,11 +22,11 @@ import {
 import { getTodayString } from '../../../utils/dateHelpers';
 
 const CHART_COLORS = {
-  primary: '#3B82F6',
-  secondary: '#14B8A6',
-  accent: '#A78BFA',
-  warning: '#F59E0B',
-  muted: '#CBD5E1',
+  primary: 'var(--accent)',
+  secondary: 'var(--info)',
+  accent: 'var(--info)',
+  warning: 'var(--warn)',
+  muted: 'var(--accent)',
 };
 
 const DEPT_ABBR = {
@@ -494,19 +494,19 @@ const getStyles = (colors) => StyleSheet.create({
     overflow: 'visible' as any,
   },
   title: { ...typography.h1, color: colors.white },
-  subtitle: { ...typography.body, color: 'rgba(255,255,255,0.85)', marginTop: spacing.xs },
+  subtitle: { ...typography.body, color: 'var(--on-accent)', marginTop: spacing.xs },
   headerIcons: {
     flexDirection: 'row',
     gap: 14,
     alignItems: 'center',
   },
   headerIconWrap: {
-    width: 52, height: 52, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.18)',
+    width: 52, height: 52, borderRadius: radius.md, backgroundColor: 'var(--overlay-light)',
     alignItems: 'center', justifyContent: 'center',
   },
   profileAvatar: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF',
+    width: 44, height: 44, borderRadius: 22, backgroundColor: 'var(--overlay-light)',
+    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'var(--border)',
   },
   profileAvatarText: {
     ...typography.bodyBold, color: colors.white, fontSize: 15,
@@ -575,12 +575,12 @@ const getStyles = (colors) => StyleSheet.create({
   barLabelWrap: { alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs },
   barLabel: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.sm, maxWidth: 72, textAlign: 'center' },
   tooltipTrigger: { position: 'relative', alignItems: 'center' },
-  tooltipIcon: { fontSize: 8, color: colors.textMuted, marginTop: 2 },
-  tooltip: { position: 'absolute', bottom: 18, backgroundColor: '#1e293b', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8, zIndex: 99, minWidth: 180, maxWidth: 240 },
-  tooltipDeptName: { color: '#fff', fontSize: 11, fontWeight: '700', marginBottom: 4 },
+  tooltipIcon: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  tooltip: { position: 'absolute', bottom: 18, backgroundColor: 'var(--accent-soft)', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8, zIndex: 99, minWidth: 180, maxWidth: 240 },
+  tooltipDeptName: { color: 'var(--on-accent)', fontSize: 12, fontWeight: '700', marginBottom: 4 },
   tooltipYears: { gap: 2 },
-  tooltipYearRow: { color: '#94a3b8', fontSize: 10 },
-  tooltipTotal: { color: '#e2e8f0', fontSize: 11, fontWeight: '600', marginTop: 4, borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 4 },
+  tooltipYearRow: { color: 'var(--muted)', fontSize: 12 },
+  tooltipTotal: { color: 'var(--accent-text)', fontSize: 12, fontWeight: '600', marginTop: 4, borderTopWidth: 1, borderTopColor: 'var(--accent)', paddingTop: 4 },
   pieWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md },
   pie: { width: 190, height: 190, borderRadius: 95, alignItems: 'center', justifyContent: 'center', backgroundColor: CHART_COLORS.muted },
   pieCenter: { width: 112, height: 112, borderRadius: 56, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
@@ -603,7 +603,7 @@ const adminCalPopoverStyles = StyleSheet.create({
     position: 'absolute' as any,
     top: 72,
     right: 16,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

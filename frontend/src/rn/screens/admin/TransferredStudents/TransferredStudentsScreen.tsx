@@ -176,7 +176,7 @@ const getStyles = (colors) => StyleSheet.create({
   chip: {
     flex: 1, minWidth: 160, borderRadius: radius.sm, borderWidth: 1, padding: spacing.sm,
   },
-  chipLabel: { ...typography.caption, fontWeight: '700', letterSpacing: 0.4, fontSize: 10 },
+  chipLabel: { ...typography.caption, fontWeight: '700', letterSpacing: 0.4, fontSize: 12 },
   chipDept: {
     ...typography.bodyBold, color: colors.textPrimary, fontSize: 13, marginTop: 2,
   },

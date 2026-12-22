@@ -299,20 +299,20 @@ const getStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   badgePending: {
-    backgroundColor: '#FEF9C3',
+    backgroundColor: 'var(--warn-bg)',
   },
   badgeCompleted: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: 'var(--ok-bg)',
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   badgeTextPending: {
-    color: '#CA8A04',
+    color: 'var(--warn)',
   },
   badgeTextCompleted: {
-    color: '#16A34A',
+    color: 'var(--ok)',
   },
   itemActions: {
     flexDirection: 'row',
@@ -335,12 +335,12 @@ const getStyles = (theme: any) => StyleSheet.create({
   },
   actionBtnDanger: {
     backgroundColor: 'transparent',
-    borderColor: '#DC2626',
+    borderColor: 'var(--danger)',
   },
   actionBtnTextPrimary: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
   actionBtnTextSecondary: {
     fontSize: 13,
@@ -350,7 +350,7 @@ const getStyles = (theme: any) => StyleSheet.create({
   actionBtnTextDanger: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#DC2626',
+    color: 'var(--danger-text)',
   },
   footer: {
     paddingHorizontal: 20,
@@ -367,6 +367,6 @@ const getStyles = (theme: any) => StyleSheet.create({
   addBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
 });

@@ -306,7 +306,7 @@ export default function MeetingTimePicker({
             >
               <Text style={[
                 styles.periodText,
-                { color: tempPeriod === 'AM' ? '#FFFFFF' : theme.textSecondary }
+                { color: tempPeriod === 'AM' ? 'var(--on-accent)' : theme.textSecondary }
               ]}>
                 AM
               </Text>
@@ -320,7 +320,7 @@ export default function MeetingTimePicker({
             >
               <Text style={[
                 styles.periodText,
-                { color: tempPeriod === 'PM' ? '#FFFFFF' : theme.textSecondary }
+                { color: tempPeriod === 'PM' ? 'var(--on-accent)' : theme.textSecondary }
               ]}>
                 PM
               </Text>
@@ -346,7 +346,7 @@ export default function MeetingTimePicker({
               style={[styles.button, styles.confirmButton, { backgroundColor: theme.primary }]}
               onPress={handleConfirm}
             >
-              <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Confirm</Text>
+              <Text style={[styles.buttonText, { color: 'var(--on-accent)' }]}>Confirm</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -358,7 +358,7 @@ export default function MeetingTimePicker({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'var(--backdrop)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
     padding: 24,
     width: 320,
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

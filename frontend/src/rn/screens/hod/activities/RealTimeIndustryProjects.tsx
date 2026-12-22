@@ -681,7 +681,7 @@ function ProjectCard({
             <Pencil size={14} color={theme.primary} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[s.actionBtn, { backgroundColor: ACCENT + '20' }]}
+            style={[s.actionBtn, { backgroundColor: 'var(--info-bg)' }]}
             onPress={() => onAddStudent(group)}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           >
@@ -1129,8 +1129,8 @@ const cardStyles = (theme: ThemeColors) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  chipLabel: { fontSize: 10, color: theme.textMuted, fontWeight: '500' },
-  chipValue: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
+  chipLabel: { fontSize: 12, color: theme.textMuted, fontWeight: '500' },
+  chipValue: { fontSize: 12, color: theme.textSecondary, fontWeight: '600' },
   studentToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1140,7 +1140,7 @@ const cardStyles = (theme: ThemeColors) => StyleSheet.create({
     paddingTop: 10,
   },
   studentToggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  studentCount: { fontSize: 11, fontWeight: '700', color: theme.textSecondary, letterSpacing: 0.2 },
+  studentCount: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, letterSpacing: 0.2 },
   tableWrap: { borderWidth: 1, borderColor: theme.border, borderRadius: 10, overflow: 'hidden' },
   table: { width: '100%' },
   tableHeaderRow: {
@@ -1158,8 +1158,8 @@ const cardStyles = (theme: ThemeColors) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 8,
   },
-  tableHeader: { fontSize: 9, fontWeight: '700', color: theme.textSecondary },
-  tableCell: { fontSize: 11, color: theme.textPrimary },
+  tableHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary },
+  tableCell: { fontSize: 12, color: theme.textPrimary },
   colName: { flex: 1.55 },
   colUsn: { flex: 1.05 },
   colSem: { flex: 0.55, textAlign: 'center' },
@@ -1219,7 +1219,7 @@ const formStyles = (theme: ThemeColors) => StyleSheet.create({
     backgroundColor: theme.surface,
   },
   inputError: { borderColor: colors.red[400] },
-  errText: { fontSize: 11, color: colors.red[500] },
+  errText: { fontSize: 12, color: colors.red[500] },
   selectTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1268,7 +1268,7 @@ const formStyles = (theme: ThemeColors) => StyleSheet.create({
   },
   studentResultDup: { opacity: 0.5 },
   studentResultName: { fontSize: 14, color: theme.textPrimary, fontWeight: '500' },
-  studentResultSub: { fontSize: 11, color: theme.textMuted, marginTop: 2 },
+  studentResultSub: { fontSize: 12, color: theme.textMuted, marginTop: 2 },
   // SelectSheet (rendered as separate Modal)
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.overlay },
   sheetTitle: { fontSize: 15, fontWeight: '600', color: theme.textPrimary, marginBottom: 12 },

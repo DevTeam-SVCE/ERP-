@@ -107,7 +107,7 @@ const StudentTable = ({
               <View style={{ flex: columns[5].flex }}>
                 <Chip
                   style={{ backgroundColor: statusStyle.bg, alignSelf: 'flex-start' }}
-                  textStyle={{ color: statusStyle.text, fontSize: 11 }}
+                  textStyle={{ color: statusStyle.text, fontSize: 12 }}
                   compact
                 >
                   {item.status}

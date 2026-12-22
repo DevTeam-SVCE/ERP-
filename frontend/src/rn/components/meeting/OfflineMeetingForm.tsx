@@ -134,7 +134,7 @@ export default function OfflineMeetingForm({ colors, onCancel, onCreated }: {
           <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Back to meetings</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.submitButton, { backgroundColor: colors.primary, opacity: isPending ? 0.65 : 1 }]} onPress={submit} disabled={isPending}>
-          {isPending ? <ActivityIndicator color="#FFFFFF" /> : <Icon source="bell-check-outline" size={18} color="#FFFFFF" />}
+          {isPending ? <ActivityIndicator color="var(--on-accent)" /> : <Icon source="bell-check-outline" size={18} color="var(--on-accent)" />}
           <Text style={styles.submitText}>{isPending ? 'Sending…' : 'Send Meeting Notification'}</Text>
         </TouchableOpacity>
       </View>
@@ -175,5 +175,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
   cancelButton: { minHeight: 40, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderRadius: 6 },
   submitButton: { minHeight: 40, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 6 },
-  submitText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  submitText: { color: 'var(--on-accent)', fontSize: 12, fontWeight: '700' },
 });

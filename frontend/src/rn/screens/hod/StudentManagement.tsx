@@ -142,7 +142,7 @@ function InfoCard({
         style={[
           s.infoIcon,
           {
-            backgroundColor: accentColor + '1a',
+            backgroundColor: 'var(--surface-2)',
           },
         ]}
       >
@@ -1425,7 +1425,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   infoLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textSecondary,
   },
 
@@ -1549,7 +1549,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   tableHeaderCell: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
   },
@@ -1585,7 +1585,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   ttHeaderCell: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
     backgroundColor: theme.background,
@@ -1611,24 +1611,24 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   ttSubject: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: theme.textPrimary,
   },
 
   ttCode: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.primary,
     fontWeight: '500',
   },
 
   ttFaculty: {
-    fontSize: 10,
+    fontSize: 12,
     color: theme.textMuted,
   },
 
   ttEmpty: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
     textAlign: 'center',
   },
@@ -1645,7 +1645,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   sfHeaderCell: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
   },
@@ -1671,7 +1671,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   sfCode: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: theme.primary,
     backgroundColor:

@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     color: neutral[900],
   },
   infoDesig: {
-    fontSize: 11,
+    fontSize: 12,
     color: neutral[500],
     marginTop: 1,
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   submenuEmpty: {
-    fontSize: 11,
+    fontSize: 12,
     color: neutral[400],
     padding: 8,
   },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   },
   roleText: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     color: neutral[600],
   },

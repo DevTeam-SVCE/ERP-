@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   textSm: {
-    fontSize: 11,
+    fontSize: 12,
   },
   textLg: {
     fontSize: 13,

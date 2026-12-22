@@ -573,7 +573,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     ...shadows.card,
   },
   sectionTitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textSecondary,
     letterSpacing: 0.8,
@@ -583,7 +583,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   // Field
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontWeight: '500', color: theme.textSecondary },
-  errorMsg: { fontSize: 11, color: colors.red[500] },
+  errorMsg: { fontSize: 12, color: colors.red[500] },
 
   input: {
     borderWidth: 1,

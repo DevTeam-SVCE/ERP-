@@ -21,16 +21,10 @@ const FN_RE = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
 // CSS properties whose value can carry a colour
 const COLOR_PROPS = /^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline))?(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|caret-color|accent-color|column-rule(?:-color)?|text-decoration(?:-color)?|filter|stop-color|flood-color|lighting-color|scrollbar-color)$/i;
 
-// TEMPORARY: src/rn holds the unified-frontend Admin/HOD/Faculty screens moved
-// in as they were. Their own colours and small text are not recoloured onto
-// theme.css yet; remove this skip once that is done.
-const SKIP = [join(SRC, "rn")];
-
 const files = [];
 (function walk(d) {
   for (const f of readdirSync(d)) {
     const p = join(d, f);
-    if (SKIP.includes(p)) continue;
     if (statSync(p).isDirectory()) walk(p);
     else if (/\.(css|jsx?|tsx?)$/.test(f)) files.push(p);
   }

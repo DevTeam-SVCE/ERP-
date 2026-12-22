@@ -45,7 +45,7 @@ export default function NotificationBell({
   activitiesLoading = false,
   activitiesError = false,
   iconSize = 26,
-  iconColor = '#FFFFFF',
+  iconColor = 'var(--on-accent)',
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const { data: meetings = [], isLoading: meetingsLoading, isError: meetingsError, refetch } = useTodayMeetings();
@@ -138,13 +138,13 @@ const styles = StyleSheet.create({
   bellWrap: { alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8,
-    backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
+    backgroundColor: 'var(--danger)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
   },
-  badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'flex-end', padding: 16 },
+  badgeText: { color: 'var(--on-danger)', fontSize: 12, fontWeight: '700' },
+  overlay: { flex: 1, backgroundColor: 'var(--backdrop)', alignItems: 'flex-end', padding: 16 },
   panel: {
     width: 340, maxWidth: '100%', maxHeight: '80%', borderRadius: 16, borderWidth: 1,
-    marginTop: 56, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 12,
+    marginTop: 56, shadowColor: 'var(--shadow-color)', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 12,
   },
   panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, paddingBottom: 8 },
   panelTitle: { fontSize: 16, fontWeight: '700' },

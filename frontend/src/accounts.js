@@ -51,7 +51,10 @@ export async function login({ portal, identifier, password }) {
     throw new Error(messageFor(e));
   }
   setAccessToken(data.accessToken);
-  const user = data.user;
+  // The login response leaves out the faculty / student / staff links; /auth/me
+  // has them (same user object as after a reload). Falls back if it is refused,
+  // e.g. while a password change is required.
+  const user = await api.get("/auth/me").catch(() => data.user);
   const role = roleOf(user, portal);
   if (!role) {
     await logout();

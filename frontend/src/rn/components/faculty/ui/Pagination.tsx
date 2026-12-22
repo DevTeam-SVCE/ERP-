@@ -77,7 +77,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   countBold: { fontWeight: '600', color: theme.textPrimary },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   pageBtn: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  pageBtnActive: { backgroundColor: primaryScale[600] },
+  pageBtnActive: { backgroundColor: primaryScale[500] },
   pageBtnDisabled: { opacity: 0.4 },
   pageBtnText: { fontSize: 13, fontWeight: '500', color: theme.textSecondary },
   pageBtnTextActive: { color: colors.white, fontWeight: '700' },

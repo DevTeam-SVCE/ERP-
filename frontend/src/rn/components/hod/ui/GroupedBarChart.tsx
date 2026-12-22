@@ -280,7 +280,7 @@ const getStyles = (theme: ThemeColors) =>
       borderRadius: 4,
     },
     legendText: {
-      fontSize: 10,
+      fontSize: 12,
       color: theme.textSecondary,
       fontWeight: '500',
     },
@@ -325,18 +325,18 @@ const getStyles = (theme: ThemeColors) =>
       minWidth: 14,
     },
     value: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: theme.textSecondary,
     },
     barLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '600',
       color: theme.textSecondary,
       textAlign: 'center',
     },
     groupLabel: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: '700',
       color: theme.textPrimary,
       marginTop: 8,
@@ -349,7 +349,7 @@ const getStyles = (theme: ThemeColors) =>
       zIndex: 99999,
     },
     tooltip: {
-      backgroundColor: '#1e293b',
+      backgroundColor: 'var(--accent-soft)',
       borderRadius: 6,
       paddingHorizontal: 10,
       paddingVertical: 8,
@@ -358,23 +358,23 @@ const getStyles = (theme: ThemeColors) =>
       ...shadows.card,
     },
     tooltipDeptName: {
-      color: '#fff',
-      fontSize: 11,
+      color: 'var(--on-accent)',
+      fontSize: 12,
       fontWeight: '700',
       marginBottom: 4,
     },
     tooltipYearRow: {
-      color: '#94a3b8',
-      fontSize: 10,
+      color: 'var(--muted)',
+      fontSize: 12,
     },
     tooltipDivider: {
       height: 1,
-      backgroundColor: '#334155',
+      backgroundColor: 'var(--accent-soft)',
       marginVertical: 4,
     },
     tooltipTotal: {
-      color: '#e2e8f0',
-      fontSize: 11,
+      color: 'var(--accent-text)',
+      fontSize: 12,
       fontWeight: '600',
     },
   });

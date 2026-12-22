@@ -35,14 +35,14 @@ const normalizeMeetingStatus = (status?: string) => {
 };
 
 const STATUS_COLORS = {
-  pending_approval: { bg: '#FEF9C3', text: '#CA8A04' },
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  approved: { bg: '#DCFCE7', text: '#16A34A' },
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  in_progress: { bg: '#DBEAFE', text: '#2563EB' },
-  completed: { bg: '#F3E8FF', text: '#9333EA' },
-  cancelled: { bg: '#F1F5F9', text: '#64748B' },
-  missed: { bg: '#FEE2E2', text: '#B91C1C' },
+  pending_approval: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  confirmed: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  approved: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  rejected: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  in_progress: { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  completed: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  cancelled: { bg: 'var(--accent-soft)', text: 'var(--muted)' },
+  missed: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
 };
 
 const STATUS_LABELS = {
@@ -69,10 +69,10 @@ const isMissedMeeting = (meeting: any) => {
 };
 
 const AVAILABILITY_COLORS = {
-  pending: { bg: '#FEF9C3', text: '#CA8A04' },
-  available: { bg: '#DCFCE7', text: '#16A34A' },
-  unavailable: { bg: '#FEE2E2', text: '#DC2626' },
-  tentative: { bg: '#FEF3C7', text: '#D97706' },
+  pending: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  available: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  unavailable: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  tentative: { bg: 'var(--warn-bg)', text: 'var(--hot)' },
 };
 
 // embedded: true when rendered as a tab inside the combined My Schedules /
@@ -167,7 +167,7 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
   };
 
   const getStatusBadge = (status: string) => {
-    const statusColors = STATUS_COLORS[status] || { bg: '#F1F5F9', text: '#64748B' };
+    const statusColors = STATUS_COLORS[status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
     return (
       <View style={[s.statusBadge, { backgroundColor: statusColors.bg }]}>
         <Text style={[s.statusText, { color: statusColors.text }]}>
@@ -178,7 +178,7 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
   };
 
   const getAvailabilityBadge = (status: string) => {
-    const availColors = AVAILABILITY_COLORS[status] || { bg: '#F1F5F9', text: '#64748B' };
+    const availColors = AVAILABILITY_COLORS[status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
     return (
       <View style={[s.availabilityBadge, { backgroundColor: availColors.bg }]}>
         <Text style={[s.availabilityText, { color: availColors.text }]}>
@@ -224,8 +224,8 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
         </View>
 
         <View style={s.cardContent}>
-          <View style={[s.typeBadge, { backgroundColor: meeting.meeting_type === 'offline' ? '#ECFDF5' : '#EFF6FF' }]}>
-            <Text style={[s.typeBadgeText, { color: meeting.meeting_type === 'offline' ? '#047857' : '#1D4ED8' }]}>{meeting.meeting_type === 'offline' ? 'Offline' : 'Online'}</Text>
+          <View style={[s.typeBadge, { backgroundColor: meeting.meeting_type === 'offline' ? 'var(--ok-bg)' : 'var(--accent)' }]}>
+            <Text style={[s.typeBadgeText, { color: meeting.meeting_type === 'offline' ? 'var(--ok)' : 'var(--accent)' }]}>{meeting.meeting_type === 'offline' ? 'Offline' : 'Online'}</Text>
           </View>
           <View style={s.infoRow}>
             <Calendar size={16} color={colors.textMuted} />
@@ -282,10 +282,10 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
 
             {isCreator && (
               <TouchableOpacity
-                style={[s.detailsButton, { borderColor: '#DC2626' }]}
+                style={[s.detailsButton, { borderColor: 'var(--danger)' }]}
                 onPress={() => handleDeleteMeeting(meeting)}
               >
-                <Text style={[s.detailsButtonText, { color: '#DC2626' }]}>Delete</Text>
+                <Text style={[s.detailsButtonText, { color: 'var(--danger-text)' }]}>Delete</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -301,24 +301,24 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
                   onPress={() => handleUpdateAvailability(meeting.meeting_id, 'available')}
                   disabled={isUpdatingAvailability}
                 >
-                  <CheckCircle size={16} color="#16A34A" />
-                  <Text style={[s.responseButtonText, { color: '#16A34A' }]}>Available</Text>
+                  <CheckCircle size={16} color="var(--ok)" />
+                  <Text style={[s.responseButtonText, { color: 'var(--ok)' }]}>Available</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[s.responseButton, s.tentativeButton]}
                   onPress={() => handleUpdateAvailability(meeting.meeting_id, 'tentative')}
                   disabled={isUpdatingAvailability}
                 >
-                  <AlertTriangle size={16} color="#D97706" />
-                  <Text style={[s.responseButtonText, { color: '#D97706' }]}>Tentative</Text>
+                  <AlertTriangle size={16} color="var(--hot)" />
+                  <Text style={[s.responseButtonText, { color: 'var(--hot)' }]}>Tentative</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[s.responseButton, s.unavailableButton]}
                   onPress={() => handleUpdateAvailability(meeting.meeting_id, 'unavailable')}
                   disabled={isUpdatingAvailability}
                 >
-                  <XCircle size={16} color="#DC2626" />
-                  <Text style={[s.responseButtonText, { color: '#DC2626' }]}>Unavailable</Text>
+                  <XCircle size={16} color="var(--danger-text)" />
+                  <Text style={[s.responseButtonText, { color: 'var(--danger-text)' }]}>Unavailable</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -390,7 +390,7 @@ export default function Meetings({ navigation, embedded = false }: { navigation:
                   <Text
                     style={[
                       s.filterText,
-                      { color: statusFilter === status.key ? '#FFFFFF' : colors.textSecondary }
+                      { color: statusFilter === status.key ? 'var(--on-accent)' : colors.textSecondary }
                     ]}
                   >
                     {status.label}
@@ -465,7 +465,7 @@ const s = StyleSheet.create({
   },
   title: { fontSize: 24, fontWeight: '700' },
   typeBadge: { alignSelf: 'flex-start', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, marginBottom: 7 },
-  typeBadgeText: { fontSize: 10, fontWeight: '700' },
+  typeBadgeText: { fontSize: 12, fontWeight: '700' },
 
   filterContainer: {
     flexGrow: 0,
@@ -484,7 +484,7 @@ const s = StyleSheet.create({
   },
   filterText: { fontSize: 12, fontWeight: '600' },
   createButton: { minHeight: 36, paddingHorizontal: 14, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  createButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  createButtonText: { color: 'var(--on-accent)', fontSize: 13, fontWeight: '700' },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   detailsButton: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
   detailsButtonText: { fontSize: 12, fontWeight: '600' },
@@ -529,13 +529,13 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 16,
   },
-  statusText: { fontSize: 11, fontWeight: '600' },
+  statusText: { fontSize: 12, fontWeight: '600' },
   availabilityBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 16,
   },
-  availabilityText: { fontSize: 11, fontWeight: '600' },
+  availabilityText: { fontSize: 12, fontWeight: '600' },
 
   cardContent: { gap: 6 },
   infoRow: {
@@ -549,7 +549,7 @@ const s = StyleSheet.create({
   responseSection: {
     marginTop: 8,
     padding: 10,
-    backgroundColor: '#FEF9C3',
+    backgroundColor: 'var(--warn-bg)',
     borderRadius: 10,
   },
   responseTitle: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
@@ -569,10 +569,10 @@ const s = StyleSheet.create({
     minWidth: 85,
     justifyContent: 'center',
   },
-  responseButtonText: { fontSize: 11, fontWeight: '600' },
-  availableButton: { backgroundColor: '#DCFCE7' },
-  tentativeButton: { backgroundColor: '#FEF3C7' },
-  unavailableButton: { backgroundColor: '#FEE2E2' },
+  responseButtonText: { fontSize: 12, fontWeight: '600' },
+  availableButton: { backgroundColor: 'var(--ok-bg)' },
+  tentativeButton: { backgroundColor: 'var(--warn-bg)' },
+  unavailableButton: { backgroundColor: 'var(--danger-bg)' },
 
   joinButton: {
     marginTop: 8,
@@ -580,5 +580,5 @@ const s = StyleSheet.create({
     borderRadius: 6,
     alignItems: 'center',
   },
-  joinButtonText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  joinButtonText: { fontSize: 14, fontWeight: '600', color: 'var(--on-accent)' },
 });

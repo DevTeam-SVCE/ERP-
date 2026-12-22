@@ -25,14 +25,14 @@ import MeetingTypeSelector from '../../../components/meeting/MeetingTypeSelector
 import OfflineMeetingForm from '../../../components/meeting/OfflineMeetingForm';
 
 const STATUS_COLORS = {
-  pending_availability: { bg: '#FEF3C7', text: '#F59E0B' },
-  pending_approval: { bg: '#FEF9C3', text: '#CA8A04' },
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  in_progress: { bg: '#DBEAFE', text: '#2563EB' },
-  completed: { bg: '#F3E8FF', text: '#9333EA' },
-  cancelled: { bg: '#F1F5F9', text: '#64748B' },
-  missed: { bg: '#FEE2E2', text: '#B91C1C' },
+  pending_availability: { bg: 'var(--warn-bg)', text: 'var(--hot)' },
+  pending_approval: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  confirmed: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  rejected: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  in_progress: { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  completed: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  cancelled: { bg: 'var(--accent-soft)', text: 'var(--muted)' },
+  missed: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
 };
 
 const STATUS_LABELS = {
@@ -158,7 +158,7 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
   };
 
   const getStatusBadge = (status: string) => {
-    const statusColors = STATUS_COLORS[status] || { bg: '#F1F5F9', text: '#64748B' };
+    const statusColors = STATUS_COLORS[status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
     return (
       <View style={[s.statusBadge, { backgroundColor: statusColors.bg }]}>
         <Text style={[s.statusText, { color: statusColors.text }]}>
@@ -198,8 +198,8 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
         </View>
 
         <View style={s.cardContent}>
-          <View style={[s.typeBadge, { backgroundColor: meeting.meeting_type === 'offline' ? '#ECFDF5' : '#EFF6FF' }]}>
-            <Text style={[s.typeBadgeText, { color: meeting.meeting_type === 'offline' ? '#047857' : '#1D4ED8' }]}>{meeting.meeting_type === 'offline' ? 'Offline' : 'Online'}</Text>
+          <View style={[s.typeBadge, { backgroundColor: meeting.meeting_type === 'offline' ? 'var(--ok-bg)' : 'var(--accent)' }]}>
+            <Text style={[s.typeBadgeText, { color: meeting.meeting_type === 'offline' ? 'var(--ok)' : 'var(--accent)' }]}>{meeting.meeting_type === 'offline' ? 'Offline' : 'Online'}</Text>
           </View>
           <View style={s.infoRow}>
             <Icon source="calendar" size={16} color={colors.textMuted} />
@@ -254,18 +254,18 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
               </Text>
               <View style={s.approvalButtons}>
                 <TouchableOpacity
-                  style={[s.approveButton, { backgroundColor: '#DCFCE7' }]}
+                  style={[s.approveButton, { backgroundColor: 'var(--ok-bg)' }]}
                   onPress={() => handleApproveMeeting(meeting, 'approve')}
                 >
-                  <Icon source="check" size={16} color="#16A34A" />
-                  <Text style={[s.approveButtonText, { color: '#16A34A' }]}>Approve</Text>
+                  <Icon source="check" size={16} color="var(--ok)" />
+                  <Text style={[s.approveButtonText, { color: 'var(--ok)' }]}>Approve</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[s.rejectButton, { backgroundColor: '#FEE2E2' }]}
+                  style={[s.rejectButton, { backgroundColor: 'var(--danger-bg)' }]}
                   onPress={() => handleApproveMeeting(meeting, 'reject')}
                 >
-                  <Icon source="close" size={16} color="#DC2626" />
-                  <Text style={[s.rejectButtonText, { color: '#DC2626' }]}>Reject</Text>
+                  <Icon source="close" size={16} color="var(--danger-text)" />
+                  <Text style={[s.rejectButtonText, { color: 'var(--danger-text)' }]}>Reject</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -305,8 +305,8 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
                 handleDeleteMeeting(meeting);
               }}
             >
-              <Icon source="delete" size={18} color="#DC2626" />
-              <Text style={[s.menuText, { color: '#DC2626' }]}>Delete</Text>
+              <Icon source="delete" size={18} color="var(--danger-text)" />
+              <Text style={[s.menuText, { color: 'var(--danger-text)' }]}>Delete</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -400,7 +400,7 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
                     style={[s.retryButton, { backgroundColor: colors.primary }]}
                     onPress={() => refetch()}
                   >
-                    <Icon source="refresh" size={20} color="#FFFFFF" />
+                    <Icon source="refresh" size={20} color="var(--on-accent)" />
                     <Text style={s.retryButtonText}>Retry</Text>
                   </TouchableOpacity>
                 </View>
@@ -419,8 +419,8 @@ export default function MeetingManagementScreen({ navigation, embedded = false }
                       style={[s.emptyButton, { backgroundColor: colors.primary }]}
                       onPress={() => setShowOfflineForm(true)}
                     >
-                      <Icon source="calendar-plus" size={20} color="#FFFFFF" />
-                      <Text style={[s.emptyButtonText, { color: '#FFFFFF' }]}>Arrange Offline Meeting</Text>
+                      <Icon source="calendar-plus" size={20} color="var(--on-accent)" />
+                      <Text style={[s.emptyButtonText, { color: 'var(--on-accent)' }]}>Arrange Offline Meeting</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -473,12 +473,12 @@ const s = StyleSheet.create({
   },
   title: { fontSize: 24, fontWeight: '700' },
   typeBadge: { alignSelf: 'flex-start', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, marginBottom: spacing.sm },
-  typeBadgeText: { fontSize: 10, fontWeight: '700' },
+  typeBadgeText: { fontSize: 12, fontWeight: '700' },
 
   // New Filter Tab Styles
   filterTabContainer: {
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: 'var(--border)',
     marginBottom: spacing.md,
   },
   filterTabContent: {
@@ -521,7 +521,7 @@ const s = StyleSheet.create({
   retryButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
   emptyTitle: { fontSize: 18, fontWeight: '600', marginTop: spacing.lg },
   emptySubtitle: { fontSize: 14, marginTop: spacing.sm, textAlign: 'center' },
@@ -547,7 +547,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     padding: spacing.md,
     position: 'relative',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'var(--card)',
   },
   cardHeader: {
     marginBottom: spacing.sm,
@@ -573,7 +573,7 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  statusText: { fontSize: 11, fontWeight: '600' },
+  statusText: { fontSize: 12, fontWeight: '600' },
 
   cardContent: { gap: spacing.xs },
   infoRow: {
@@ -584,19 +584,19 @@ const s = StyleSheet.create({
   infoText: {
     fontSize: 13,
     flex: 1,
-    color: '#64748B',
+    color: 'var(--muted)',
   },
   description: {
     fontSize: 13,
     marginTop: spacing.xs,
-    color: '#64748B',
+    color: 'var(--muted)',
     lineHeight: 18,
   },
 
   approvalActions: {
     marginTop: spacing.sm,
     padding: spacing.sm,
-    backgroundColor: '#FEF9C3',
+    backgroundColor: 'var(--warn-bg)',
     borderRadius: radius.sm,
   },
   approvalText: {
@@ -640,7 +640,7 @@ const s = StyleSheet.create({
     minWidth: 140,
     zIndex: 1000,
     elevation: 5,
-    shadowColor: '#000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,

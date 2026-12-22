@@ -947,7 +947,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   rowDesig: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
     marginTop: 1,
   },
@@ -962,7 +962,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   countPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: theme.primary,
   },
@@ -1045,13 +1045,13 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   },
 
   allocChipCode: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     color: theme.primary,
   },
 
   allocChipClass: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textSecondary,
     marginTop: 2,
   },

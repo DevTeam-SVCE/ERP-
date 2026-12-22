@@ -11,13 +11,13 @@ import {
 } from '../../../theme';
 
 const PALETTE = {
-  blue: '#3B82F6',
-  teal: '#14B8A6',
-  violet: '#A78BFA',
-  amber: '#F59E0B',
-  rose: '#FB7185',
-  slate: '#94A3B8',
-  green: '#22C55E',
+  blue: 'var(--accent)',
+  teal: 'var(--info)',
+  violet: 'var(--info)',
+  amber: 'var(--hot)',
+  rose: 'var(--danger)',
+  slate: 'var(--muted)',
+  green: 'var(--ok)',
 };
 
 const DONUT_COLORS = [PALETTE.blue, PALETTE.teal, PALETTE.violet, PALETTE.amber, PALETTE.rose, PALETTE.slate, PALETTE.green];
@@ -294,7 +294,7 @@ function AdminAttendanceIntelligence({ styles: s }) {
       : 'Never refreshed';
     return (
       <View style={[s.freshnessBadge, stale ? s.freshnessBadgeStale : s.freshnessBadgeFresh]}>
-        <Text style={[s.freshnessText, { color: stale ? '#CA8A04' : '#16A34A' }]}>
+        <Text style={[s.freshnessText, { color: stale ? 'var(--warn)' : 'var(--ok)' }]}>
           {f.analyticsAvailable ? label : 'Analytics offline'}
           {stale && f.analyticsAvailable ? ' · Stale' : ''}
         </Text>
@@ -349,14 +349,14 @@ function AdminAttendanceIntelligence({ styles: s }) {
         <Text style={s.intelSubLabel}>By department</Text>
         {departments.map((dept) => {
           const dpct = dept.attendancePercentage;
-          const color = dpct === null ? '#94A3B8'
-            : dpct < 60 ? '#DC2626'
-            : dpct < 75 ? '#CA8A04'
-            : '#16A34A';
-          const bg = dpct === null ? '#F1F5F9'
-            : dpct < 60 ? '#FEE2E2'
-            : dpct < 75 ? '#FEF9C3'
-            : '#DCFCE7';
+          const color = dpct === null ? 'var(--muted)'
+            : dpct < 60 ? 'var(--danger)'
+            : dpct < 75 ? 'var(--warn)'
+            : 'var(--ok)';
+          const bg = dpct === null ? 'var(--accent-soft)'
+            : dpct < 60 ? 'var(--danger)'
+            : dpct < 75 ? 'var(--warn)'
+            : 'var(--ok)';
           return (
             <View key={dept.departmentId} style={s.deptRow}>
               <View style={{ flex: 1 }}>
@@ -425,12 +425,12 @@ const getStyles = (colors) => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.sm,
   },
   coordinatorHeaderRow: { paddingBottom: spacing.xs },
-  coordinatorHeaderText: { ...typography.label, color: colors.textSecondary, textTransform: 'uppercase', fontSize: 11 },
+  coordinatorHeaderText: { ...typography.label, color: colors.textSecondary, textTransform: 'uppercase', fontSize: 12 },
   coordinatorCell: { ...typography.body, color: colors.textSecondary, fontSize: 13 },
   coordinatorName: { ...typography.bodyBold, color: colors.textPrimary, fontSize: 13 },
   coordinatorMeta: { ...typography.caption, color: colors.textMuted },
   roleBadge: { backgroundColor: colors.primarySoft, borderRadius: radius.full, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  roleBadgeText: { ...typography.caption, color: colors.primary, fontWeight: '600', fontSize: 11 },
+  roleBadgeText: { ...typography.caption, color: colors.primary, fontWeight: '600', fontSize: 12 },
 
   groupLabel: { ...typography.label, color: colors.textSecondary, marginBottom: spacing.sm, marginTop: spacing.xs, letterSpacing: 0.6 },
 
@@ -476,24 +476,24 @@ const getStyles = (colors) => StyleSheet.create({
   intelTitle:       { ...typography.h2, color: colors.textPrimary },
   intelSubtitle:    { ...typography.body, color: colors.textSecondary, marginBottom: spacing.md },
   freshnessBadge:   { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
-  freshnessBadgeFresh: { backgroundColor: '#DCFCE7', borderColor: '#16A34A' },
-  freshnessBadgeStale: { backgroundColor: '#FEF9C3', borderColor: '#CA8A04' },
-  freshnessText:    { fontSize: 11, fontWeight: '600' },
-  unavailableBox:   { backgroundColor: '#FEF9C3', borderRadius: radius.md, borderWidth: 1, borderColor: '#CA8A04', padding: spacing.md, marginVertical: spacing.sm },
-  unavailableTitle: { fontSize: 14, fontWeight: '700', color: '#CA8A04', marginBottom: 4 },
-  unavailableBody:  { fontSize: 12, color: '#CA8A04', lineHeight: 18 },
+  freshnessBadgeFresh: { backgroundColor: 'var(--ok-bg)', borderColor: 'var(--ok)' },
+  freshnessBadgeStale: { backgroundColor: 'var(--warn-bg)', borderColor: 'var(--warn)' },
+  freshnessText:    { fontSize: 12, fontWeight: '600' },
+  unavailableBox:   { backgroundColor: 'var(--warn-bg)', borderRadius: radius.md, borderWidth: 1, borderColor: 'var(--warn)', padding: spacing.md, marginVertical: spacing.sm },
+  unavailableTitle: { fontSize: 14, fontWeight: '700', color: 'var(--warn)', marginBottom: 4 },
+  unavailableBody:  { fontSize: 12, color: 'var(--warn)', lineHeight: 18 },
   intelStatsRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.md },
   intelTile:        { flex: 1, minWidth: 150, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, ...shadows.card },
   intelTileValue:   { ...typography.h2, color: colors.textPrimary },
   intelTileLabel:   { ...typography.caption, color: colors.textSecondary, marginTop: 4 },
-  intelTileHint:    { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  intelSubLabel:    { fontSize: 11, fontWeight: '700', color: colors.textSecondary, marginTop: spacing.sm, marginBottom: spacing.sm, letterSpacing: 0.5, textTransform: 'uppercase' },
+  intelTileHint:    { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  intelSubLabel:    { fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginTop: spacing.sm, marginBottom: spacing.sm, letterSpacing: 0.5, textTransform: 'uppercase' },
   deptRow:          { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.md },
   deptRowId:        { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-  deptRowDetail:    { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
+  deptRowDetail:    { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   deptBand:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.sm },
   deptBandText:     { fontSize: 13, fontWeight: '700' },
-  intelDisclaimer:  { fontSize: 11, color: colors.textMuted, fontStyle: 'italic', marginTop: spacing.md, lineHeight: 16 },
+  intelDisclaimer:  { fontSize: 12, color: colors.textMuted, fontStyle: 'italic', marginTop: spacing.md, lineHeight: 16 },
 });
 
 export default AnalyticsScreen;

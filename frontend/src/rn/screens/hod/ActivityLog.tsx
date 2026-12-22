@@ -189,12 +189,12 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     color: theme.textPrimary,
   },
   rowMeta: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
     marginTop: 2,
   },
   rowTime: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textSecondary,
     flexShrink: 0,
     marginLeft: 8,

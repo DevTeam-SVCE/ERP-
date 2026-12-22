@@ -215,9 +215,9 @@ export default function EditMeetingScreen({ route, navigation }: { route: any; n
 
             <TouchableOpacity style={[styles.submitButton, { backgroundColor: isUpdating ? colors.textMuted : colors.primary, opacity: isUpdating ? 0.7 : 1 }]} onPress={handleSubmit} disabled={isUpdating}>
               {isUpdating ? (
-                <><ActivityIndicator size="small" color="#FFFFFF" /><Text style={[styles.submitButtonText, { marginLeft: spacing.sm }]}>Updating...</Text></>
+                <><ActivityIndicator size="small" color="var(--on-accent)" /><Text style={[styles.submitButtonText, { marginLeft: spacing.sm }]}>Updating...</Text></>
               ) : (
-                <><Icon source="content-save" size={20} color="#FFFFFF" /><Text style={styles.submitButtonText}>Save Changes</Text></>
+                <><Icon source="content-save" size={20} color="var(--on-accent)" /><Text style={styles.submitButtonText}>Save Changes</Text></>
               )}
             </TouchableOpacity>
           </View>
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   dateTimeButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, minHeight: 56 },
   dateTimeText: { fontSize: 16, flex: 1 },
   submitButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
-  submitButtonText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  submitButtonText: { fontSize: 16, fontWeight: '600', color: 'var(--on-accent)' },
   centerContent: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   loadingText: { fontSize: 14, marginTop: spacing.sm },
 });

@@ -5,96 +5,96 @@
  */
 
 export const colors = {
-  primary: '#1D4ED8',
-  primaryDark: '#1E3A8A',
-  primaryLight: '#DBEAFE',
-  primarySoft: '#EFF6FF',
+  primary: 'var(--accent)',
+  primaryDark: 'var(--accent-text)',
+  primaryLight: 'var(--accent-soft)',
+  primarySoft: 'var(--accent-soft)',
 
-  secondary: '#7C3AED',
-  secondaryLight: '#EDE9FE',
+  secondary: 'var(--info)',
+  secondaryLight: 'var(--info-bg)',
 
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
+  background: 'var(--bg)',
+  surface: 'var(--card)',
 
-  border: '#E2E8F0',
-  borderFocus: '#1D4ED8',
+  border: 'var(--border)',
+  borderFocus: 'var(--accent)',
 
-  textPrimary: '#0F172A',
-  textSecondary: '#64748B',
-  textMuted: '#94A3B8',
-  placeholder: '#94A3B8',
+  textPrimary: 'var(--text)',
+  textSecondary: 'var(--muted)',
+  textMuted: 'var(--muted)',
+  placeholder: 'var(--placeholder)',
 
-  success: '#16A34A',
-  successBg: '#DCFCE7',
-  warning: '#CA8A04',
-  warningBg: '#FEF9C3',
-  danger: '#DC2626',
-  dangerBg: '#FEE2E2',
+  success: 'var(--ok)',
+  successBg: 'var(--ok-bg)',
+  warning: 'var(--warn)',
+  warningBg: 'var(--warn-bg)',
+  danger: 'var(--danger-text)',
+  dangerBg: 'var(--danger-bg)',
 
-  white: '#FFFFFF',
-  black: '#000000',
+  white: 'var(--on-accent)',
+  black: 'var(--text)',
   transparent: 'transparent',
-  overlay: 'rgba(15, 23, 42, 0.5)',
+  overlay: 'var(--backdrop)',
 
   // Blue → violet gradient used for the drawer brand panel, login screen and
   // dashboard greeting header — the same identity admin-frontend uses.
-  gradientPrimary: ['#1D4ED8', '#7C3AED'] as [string, string],
+  gradientPrimary: ['var(--accent)', 'var(--accent-hover)'] as [string, string],
 
   green: {
-    50: '#f0fdf4', 100: '#dcfce7', 300: '#86efac', 400: '#4ade80',
-    500: '#22c55e', 600: '#16a34a', 800: '#166534', 900: '#14532d',
+    50: 'var(--ok-bg)', 100: 'var(--ok-bg)', 300: 'var(--ok)', 400: 'var(--ok)',
+    500: 'var(--ok)', 600: 'var(--ok)', 800: 'var(--ok)', 900: 'var(--ok)',
   },
   red: {
-    50: '#fef2f2', 100: '#fee2e2', 400: '#f87171', 500: '#ef4444',
-    600: '#dc2626', 700: '#b91c1c', 900: '#7f1d1d',
+    50: 'var(--danger-bg)', 100: 'var(--danger-bg)', 400: 'var(--danger)', 500: 'var(--danger)',
+    600: 'var(--danger-text)', 700: 'var(--danger-text)', 900: 'var(--danger-text)',
   },
-  yellow: { 50: '#fefce8', 100: '#fef9c3', 500: '#eab308', 600: '#ca8a04', 800: '#854d0e' },
+  yellow: { 50: 'var(--warn-bg)', 100: 'var(--warn-bg)', 500: 'var(--warn)', 600: 'var(--warn)', 800: 'var(--hot)' },
   amber: {
-    50: '#fffbeb', 100: '#fef3c7', 300: '#fcd34d', 500: '#f59e0b',
-    600: '#d97706', 700: '#b45309', 900: '#78350f',
+    50: 'var(--warn-bg)', 100: 'var(--warn-bg)', 300: 'var(--warn)', 500: 'var(--hot)',
+    600: 'var(--hot)', 700: 'var(--hot)', 900: 'var(--hot)',
   },
-  orange: { 50: '#fff7ed', 100: '#ffedd5', 500: '#f97316', 600: '#ea580c', 800: '#9a3412' },
+  orange: { 50: 'var(--hot-bg)', 100: 'var(--hot-bg)', 500: 'var(--hot)', 600: 'var(--hot)', 800: 'var(--hot)' },
   blue: {
-    50: '#eff6ff', 100: '#dbeafe', 300: '#93c5fd', 500: '#3b82f6',
-    600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a',
+    50: 'var(--accent-soft)', 100: 'var(--accent-soft)', 300: 'var(--accent)', 500: 'var(--accent)',
+    600: 'var(--accent-text)', 700: 'var(--accent-text)', 800: 'var(--accent-text)', 900: 'var(--accent-text)',
   },
   purple: {
-    50: '#faf5ff', 100: '#f3e8ff', 300: '#d8b4fe', 400: '#c084fc',
-    500: '#a855f7', 600: '#9333ea', 800: '#6b21a8', 900: '#581c87',
+    50: 'var(--info-bg)', 100: 'var(--info-bg)', 300: 'var(--info)', 400: 'var(--info)',
+    500: 'var(--info)', 600: 'var(--info)', 800: 'var(--info)', 900: 'var(--info)',
   },
-  violet: { 500: '#8b5cf6', 600: '#7c3aed' },
+  violet: { 500: 'var(--info)', 600: 'var(--info)' },
   pink: {
-    50: '#fdf2f8', 100: '#fce7f3', 300: '#f9a8d4', 500: '#ec4899',
-    600: '#db2777', 800: '#9d174d', 900: '#831843',
+    50: 'var(--hot-bg)', 100: 'var(--hot-bg)', 300: 'var(--hot)', 500: 'var(--danger)',
+    600: 'var(--danger-text)', 800: 'var(--danger-text)', 900: 'var(--danger-text)',
   },
-  cyan: { 50: '#ecfeff', 100: '#cffafe', 500: '#06b6d4', 600: '#0891b2', 800: '#155e75' },
-  teal: { 500: '#14b8a6', 600: '#0d9488' },
-  emerald: { 500: '#10b981', 600: '#059669' },
-  rose: { 500: '#f43f5e', 600: '#e11d48' },
+  cyan: { 50: 'var(--info-bg)', 100: 'var(--info-bg)', 500: 'var(--info)', 600: 'var(--info)', 800: 'var(--info)' },
+  teal: { 500: 'var(--info)', 600: 'var(--info)' },
+  emerald: { 500: 'var(--ok)', 600: 'var(--ok)' },
+  rose: { 500: 'var(--danger)', 600: 'var(--danger-text)' },
 } as const;
 
 export const neutral = {
-  25: '#FAFBFC', 50: '#F8FAFC', 100: '#F1F5F9', 200: '#E2E8F0', 300: '#CBD5E1',
-  400: '#94A3B8', 500: '#64748B', 600: '#475569', 700: '#334155',
-  800: '#1E293B', 900: '#0F172A', 950: '#020617',
+  25: 'var(--accent-soft)', 50: 'var(--accent-soft)', 100: 'var(--accent-soft)', 200: 'var(--accent-soft)', 300: 'var(--accent)',
+  400: 'var(--muted)', 500: 'var(--muted)', 600: 'var(--muted)', 700: 'var(--accent-text)',
+  800: 'var(--accent-text)', 900: 'var(--accent-text)', 950: 'var(--text)',
 } as const;
 
 export const primaryScale = {
-  50: '#EFF6FF', 100: '#DBEAFE', 200: '#BFDBFE', 300: '#93C5FD',
-  400: '#60A5FA', 500: '#3B82F6', 600: '#2563EB', 700: '#1D4ED8',
-  800: '#1E40AF', 900: '#1E3A8A',
+  50: 'var(--accent-soft)', 100: 'var(--accent-soft)', 200: 'var(--accent-soft)', 300: 'var(--accent)',
+  400: 'var(--accent)', 500: 'var(--accent)', 600: 'var(--accent-text)', 700: 'var(--accent-text)',
+  800: 'var(--accent-text)', 900: 'var(--accent-text)',
 } as const;
 
 export const shadows = {
   card: {
-    shadowColor: '#000000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 3,
   },
   soft: {
-    shadowColor: '#000000',
+    shadowColor: 'var(--shadow-color)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -138,30 +138,30 @@ export type ThemeColors = {
 
 export const darkColors: ThemeColors = {
   ...colors,
-  primary: '#3B82F6',
-  primaryDark: '#60A5FA',
-  primaryLight: '#1E3A5F',
-  primarySoft: '#15233A',
+  primary: 'var(--accent)',
+  primaryDark: 'var(--accent-text)',
+  primaryLight: 'var(--accent-soft)',
+  primarySoft: 'var(--accent-soft)',
 
-  secondary: '#A78BFA',
-  secondaryLight: '#2E2350',
+  secondary: 'var(--info)',
+  secondaryLight: 'var(--info-bg)',
 
-  background: '#0B1220',
-  surface: '#131B2C',
+  background: 'var(--bg)',
+  surface: 'var(--card)',
 
-  border: '#26324A',
-  borderFocus: '#3B82F6',
+  border: 'var(--border)',
+  borderFocus: 'var(--accent)',
 
-  textPrimary: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  placeholder: '#64748B',
+  textPrimary: 'var(--text)',
+  textSecondary: 'var(--muted)',
+  textMuted: 'var(--muted)',
+  placeholder: 'var(--placeholder)',
 
-  successBg: '#123321',
-  warningBg: '#3A2A0A',
-  dangerBg: '#3A1414',
+  successBg: 'var(--ok-bg)',
+  warningBg: 'var(--warn-bg)',
+  dangerBg: 'var(--danger-bg)',
 
-  overlay: 'rgba(0, 0, 0, 0.6)',
+  overlay: 'var(--backdrop)',
 };
 
 export const lightColors: ThemeColors = colors;

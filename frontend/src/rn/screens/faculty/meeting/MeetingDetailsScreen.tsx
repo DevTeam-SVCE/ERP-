@@ -11,13 +11,13 @@ import { formatDateLong, format12Hour } from '../../../utils/dateHelpers';
 import { ROUTES } from '../../../navigation/faculty/routes';
 
 const STATUS_COLORS = {
-  pending_availability: { bg: '#FEF3C7', text: '#F59E0B' },
-  pending_approval: { bg: '#FEF9C3', text: '#CA8A04' },
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  in_progress: { bg: '#DBEAFE', text: '#2563EB' },
-  completed: { bg: '#F3E8FF', text: '#9333EA' },
-  cancelled: { bg: '#F1F5F9', text: '#64748B' },
+  pending_availability: { bg: 'var(--warn-bg)', text: 'var(--hot)' },
+  pending_approval: { bg: 'var(--warn-bg)', text: 'var(--warn)' },
+  confirmed: { bg: 'var(--ok-bg)', text: 'var(--ok)' },
+  rejected: { bg: 'var(--danger-bg)', text: 'var(--danger-text)' },
+  in_progress: { bg: 'var(--accent-soft)', text: 'var(--accent-text)' },
+  completed: { bg: 'var(--info-bg)', text: 'var(--info)' },
+  cancelled: { bg: 'var(--accent-soft)', text: 'var(--muted)' },
 };
 
 const STATUS_LABELS = {
@@ -66,7 +66,7 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
     );
   }
 
-  const statusColors = STATUS_COLORS[meeting.status] || { bg: '#F1F5F9', text: '#64748B' };
+  const statusColors = STATUS_COLORS[meeting.status] || { bg: 'var(--accent-soft)', text: 'var(--muted)' };
   const effectiveUrl = meeting.effective_meeting_url || meeting.meeting_url;
   const isCreator = String(meeting.created_by_employee_id ?? meeting.created_by ?? '') === String(user?.id ?? '');
   const canEdit = isCreator && !['completed', 'cancelled'].includes(meeting.status);
@@ -158,7 +158,7 @@ export default function MeetingDetailsScreen({ route, navigation }: { route: any
 
           {meeting.meeting_type !== 'offline' && effectiveUrl ? (
             <TouchableOpacity style={[styles.joinButton, { backgroundColor: colors.primary }]} onPress={handleOpenMeetingLink}>
-              <Icon source="video" size={20} color="#FFFFFF" /><Text style={styles.joinText}>Open meeting link</Text>
+              <Icon source="video" size={20} color="var(--on-accent)" /><Text style={styles.joinText}>Open meeting link</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   participantMeta: { fontSize: 12, marginTop: 2 },
   emptyText: { fontSize: 14 },
   joinButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.md },
-  joinText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  joinText: { color: 'var(--on-accent)', fontSize: 15, fontWeight: '700' },
   editButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1 },
   buttonText: { fontSize: 14, fontWeight: '600' },
   centerContent: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },

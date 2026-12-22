@@ -131,7 +131,7 @@ function DatePickerModal({ visible, current, onSelect, onClose, theme }: DatePic
               <Text style={[dpS.cancelBtnText, { color: theme.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[dpS.selectBtn, { backgroundColor: primaryScale[600] }]}
+              style={[dpS.selectBtn, { backgroundColor: primaryScale[500] }]}
               onPress={() => { onSelect(picked); onClose(); }}
             >
               <Text style={dpS.selectBtnText}>Select</Text>
@@ -146,7 +146,7 @@ function DatePickerModal({ visible, current, onSelect, onClose, theme }: DatePic
 const dpS = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.55)',
+    backgroundColor: 'var(--accent-soft)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
@@ -196,7 +196,7 @@ const dpS = StyleSheet.create({
   selectBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'var(--on-accent)',
   },
 });
 
@@ -489,7 +489,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   pageHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 16, paddingTop: 12 },
   pageTitle: { fontSize: 20, fontWeight: '700', color: theme.textPrimary },
   pageSubtitle: { fontSize: 12, color: theme.textSecondary, marginTop: 2 },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: primaryScale[600], paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, ...shadows.card },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: primaryScale[500], paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, ...shadows.card },
   addBtnText: { fontSize: 13, fontWeight: '600', color: colors.white },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
   searchBar: { flex: 1 },
@@ -507,7 +507,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   cardDesc: { fontSize: 12, color: theme.textSecondary, lineHeight: 17 },
   metaRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   metaChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: theme.border },
-  metaText: { fontSize: 11, color: theme.textSecondary, fontWeight: '500' },
+  metaText: { fontSize: 12, color: theme.textSecondary, fontWeight: '500' },
   metaChipDue: { backgroundColor: colors.warningBg },
   metaTextDue: { color: colors.warning },
   empty: { padding: 48, alignItems: 'center', gap: 8 },
@@ -530,7 +530,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1 },
   sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.overlay },
-  sheetContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 36, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 5 },
+  sheetContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 36, shadowColor: 'var(--shadow-color)', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 5 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sheetTitle: { fontSize: 15, fontWeight: '700', color: theme.textPrimary },
   sheetOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: theme.border },

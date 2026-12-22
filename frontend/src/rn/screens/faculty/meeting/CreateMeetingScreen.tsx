@@ -129,7 +129,7 @@ export default function CreateMeetingScreen({ navigation }: { navigation: any })
         />
         {externalUrlError ? <Text style={[styles.errorText, { color: colors.error }]}>{externalUrlError}</Text> : null}
         <TouchableOpacity style={[styles.submitButton, { backgroundColor: colors.primary, opacity: isPending ? 0.65 : 1 }]} onPress={submit} disabled={isPending}>
-          {isPending ? <ActivityIndicator color="#FFFFFF" /> : <Icon source="calendar-plus" size={20} color="#FFFFFF" />}
+          {isPending ? <ActivityIndicator color="var(--on-accent)" /> : <Icon source="calendar-plus" size={20} color="var(--on-accent)" />}
           <Text style={styles.submitText}>{isPending ? 'Creating…' : 'Create meeting'}</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -161,10 +161,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, minWidth: 0 },
   fieldLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  helperText: { fontSize: 11, marginBottom: 4 },
+  helperText: { fontSize: 12, marginBottom: 4 },
   errorText: { fontSize: 12, fontWeight: '600' },
   pickerButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderRadius: 4 },
   pickerText: { fontSize: 14 },
   submitButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 6, marginTop: 8 },
-  submitText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  submitText: { color: 'var(--on-accent)', fontSize: 15, fontWeight: '700' },
 });

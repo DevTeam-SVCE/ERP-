@@ -126,7 +126,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   optionText: { flex: 1, minWidth: 0 },
   optionLabel: { fontSize: 13, fontWeight: '500', color: theme.textPrimary },
   optionLabelActive: { color: theme.primary, fontWeight: '700' },
-  optionMeta: { fontSize: 11, color: theme.textMuted, marginTop: 1 },
+  optionMeta: { fontSize: 12, color: theme.textMuted, marginTop: 1 },
   sep: { height: 1, backgroundColor: theme.border },
 
   empty: { paddingVertical: 24, alignItems: 'center' },

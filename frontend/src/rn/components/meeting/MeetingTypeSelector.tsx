@@ -24,7 +24,7 @@ export default function MeetingTypeSelector({
             onPress={() => onChange(type)}
             style={[styles.tab, selected && { backgroundColor: colors.primary }]}
           >
-            <Text style={[styles.label, { color: selected ? '#FFFFFF' : colors.textSecondary }]}>
+            <Text style={[styles.label, { color: selected ? 'var(--on-accent)' : colors.textSecondary }]}>
               {type === 'online' ? 'Online Meetings' : 'Offline Meetings'}
             </Text>
           </TouchableOpacity>

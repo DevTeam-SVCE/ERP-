@@ -893,7 +893,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
 
 
   attrLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: theme.textMuted,
     textTransform: 'uppercase',

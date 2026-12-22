@@ -91,7 +91,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   listText: { flex: 1, fontSize: 13, color: theme.textSecondary, lineHeight: 18 },
   button: {
     marginTop: 10,
-    backgroundColor: primaryScale[600],
+    backgroundColor: primaryScale[500],
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',

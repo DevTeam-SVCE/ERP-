@@ -194,7 +194,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
     color: theme.textPrimary,
   },
   rowDesig: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.textMuted,
     marginTop: 1,
   },

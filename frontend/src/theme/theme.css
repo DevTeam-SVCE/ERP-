@@ -74,6 +74,10 @@
   --shadow: 0 2px 10px rgba(80, 60, 30, 0.1);
   --shadow-lg: 0 18px 50px rgba(40, 30, 20, 0.22);
   --logo-filter: none;
+  /* used by the moved unified-frontend screens (src/rn) */
+  --shadow-color: rgba(80, 60, 30, 0.14);
+  --overlay-light: rgba(255, 255, 255, 0.24);
+  --hover: rgba(42, 38, 35, 0.05);
 }
 
 :root[data-theme="dark"] {
@@ -125,4 +129,7 @@
   --shadow: none;
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.45);
   --logo-filter: invert(1) sepia(0.15);
+  --shadow-color: rgba(0, 0, 0, 0.5);
+  --overlay-light: rgba(255, 255, 255, 0.24);
+  --hover: rgba(255, 255, 255, 0.06);
 }

@@ -133,7 +133,7 @@ export default function MySchedulesScreen({ navigation, embedded = false }: { na
                 style={[s.addBtn, { backgroundColor: colors.primary }]}
                 onPress={handleAddNew}
               >
-                <Icon source="plus" size={18} color="#FFFFFF" />
+                <Icon source="plus" size={18} color="var(--on-accent)" />
                 <Text style={s.addBtnText}>Add New</Text>
               </TouchableOpacity>
             </View>
@@ -263,7 +263,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.md,
   },
-  addBtnText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  addBtnText: { fontSize: 14, fontWeight: '600', color: 'var(--on-accent)' },
 
   empty: { alignItems: 'center', paddingVertical: 60 },
   emptyTitle: { fontSize: 16, fontWeight: '600', marginTop: 12 },
@@ -288,11 +288,11 @@ const s = StyleSheet.create({
   strikethrough: { textDecorationLine: 'line-through', opacity: 0.5 },
 
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, flexShrink: 0 },
-  badgePending: { backgroundColor: '#FEF9C3' },
-  badgeDone: { backgroundColor: '#DCFCE7' },
-  badgeText: { fontSize: 11, fontWeight: '600' },
-  badgeTextPending: { color: '#CA8A04' },
-  badgeTextDone: { color: '#16A34A' },
+  badgePending: { backgroundColor: 'var(--warn-bg)' },
+  badgeDone: { backgroundColor: 'var(--ok-bg)' },
+  badgeText: { fontSize: 12, fontWeight: '600' },
+  badgeTextPending: { color: 'var(--warn)' },
+  badgeTextDone: { color: 'var(--ok)' },
 
   scheduleTime: { fontSize: 13, marginBottom: 4 },
   scheduleDesc: { fontSize: 13 },
@@ -301,5 +301,5 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
   actionEdit: { fontSize: 13, fontWeight: '600' },
   actionToggle: { fontSize: 13, fontWeight: '600' },
-  actionDelete: { fontSize: 13, fontWeight: '600', color: '#DC2626' },
+  actionDelete: { fontSize: 13, fontWeight: '600', color: 'var(--danger-text)' },
 });

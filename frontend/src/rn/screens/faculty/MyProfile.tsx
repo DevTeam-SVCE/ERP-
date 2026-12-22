@@ -250,7 +250,7 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   coverGradient: { height: 100 },
   profileBody: { padding: 20 },
   profileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: -52, marginBottom: 12 },
-  profileAvatar: { borderWidth: 4, borderColor: colors.white, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 },
+  profileAvatar: { borderWidth: 4, borderColor: colors.white, shadowColor: 'var(--shadow-color)', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 },
   profileActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   editBtnInner: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   editBtnText: { fontSize: 12, color: theme.textSecondary },
@@ -260,16 +260,16 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
 
   infoGrid: { gap: 12, marginTop: 12 },
   infoCard: { backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border, padding: 20, gap: 12, ...shadows.card },
-  infoSectionTitle: { fontSize: 10, fontWeight: '600', color: theme.textSecondary, letterSpacing: 0.8, marginBottom: 4 },
+  infoSectionTitle: { fontSize: 12, fontWeight: '600', color: theme.textSecondary, letterSpacing: 0.8, marginBottom: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   infoIcon: { marginTop: 2 },
   infoContent: {},
-  infoLabel: { fontSize: 11, color: theme.textMuted },
+  infoLabel: { fontSize: 12, color: theme.textMuted },
   infoValue: { fontSize: 13, fontWeight: '500', color: theme.textPrimary, marginTop: 1 },
 
   coordCard: { marginTop: 0 },
   coordBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.primarySoft, borderRadius: 14, alignSelf: 'flex-start' },
-  coordSince: { fontSize: 11, color: theme.textMuted },
+  coordSince: { fontSize: 12, color: theme.textMuted },
 
   roleRespList: { gap: 16 },
   roleRespItem: { gap: 8 },

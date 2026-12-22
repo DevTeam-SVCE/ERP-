@@ -4,9 +4,9 @@ import { Text } from 'react-native';
 import { _registerToastListener, ToastOptions } from '../../../services/faculty/toast';
 
 const COLORS: Record<string, string> = {
-  success: '#16a34a',
-  error:   '#dc2626',
-  info:    '#2563eb',
+  success: 'var(--ok)',
+  error:   'var(--danger-text)',
+  info:    'var(--info)',
 };
 
 export default function SnackbarHost() {
@@ -31,11 +31,11 @@ export default function SnackbarHost() {
       onDismiss={onDismiss}
       duration={opts.visibilityTime ?? 4000}
       style={{ backgroundColor: COLORS[opts.type ?? 'info'] }}
-      action={{ label: 'Dismiss', onPress: onDismiss, textColor: '#ffffff' }}
+      action={{ label: 'Dismiss', onPress: onDismiss, textColor: 'var(--on-accent)' }}
     >
-      <Text style={{ color: '#ffffff', fontWeight: '600' }}>{opts.text1}</Text>
+      <Text style={{ color: 'var(--on-accent)', fontWeight: '600' }}>{opts.text1}</Text>
       {opts.text2 ? (
-        <Text style={{ color: '#ffffff', fontSize: 12, marginTop: 2 }}>{opts.text2}</Text>
+        <Text style={{ color: 'var(--on-accent)', fontSize: 12, marginTop: 2 }}>{opts.text2}</Text>
       ) : null}
     </Snackbar>
   );
