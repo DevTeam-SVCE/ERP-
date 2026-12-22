@@ -567,6 +567,18 @@ rules, Enrolled-only demands) — each caught.
   `dataQuality.test.js` drops the CHECK inside its rolled-back test to
   create legacy rows. Mutation checks caught.
 
+### Step 12 — MD portal
+
+- `/api/md` (`docs/api/md.md`): dashboard (headline intake / fees / results /
+  placements, five-year trend, per department), admissions, fees, results,
+  placements. MD-portal sessions only; read-only; **totals only**.
+- Results on a students basis (passed every subject, published, latest
+  attempt); placements with the principal portal's rules.
+- No migration. Tests: `tests/db/mdPortal.test.js` (5 cases; every response
+  scanned for personal keys and for the seeded students' / applicants'
+  names, USNs, library ids, phones, emails). 10 mutation checks caught
+  (incl. leaking a value, leaking a key).
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -1,6 +1,6 @@
 # SVCE ERP — Backend Plan (Phase 2)
 
-Status: **approved** (Phase 2). Phase 3 progress: A1 hotfix done; step 1 (auth and guards), step 2 (requests engine), A10, step 3 (student portal), A11, step 4 (CR), step 5 (parent), step 6 (faculty), step 7 (HOD), step 8 (lab), step 9 (fees, Razorpay test mode), step 10 (dean) and step 11 (principal) done — see `CHANGELOG_BACKEND.md`.
+Status: **approved** (Phase 2). Phase 3 progress: A1 hotfix done; step 1 (auth and guards), step 2 (requests engine), A10, step 3 (student portal), A11, step 4 (CR), step 5 (parent), step 6 (faculty), step 7 (HOD), step 8 (lab), step 9 (fees, Razorpay test mode), step 10 (dean), step 11 (principal) and step 12 (MD) done — see `CHANGELOG_BACKEND.md`.
 API reference per portal: [`docs/api/`](api/README.md).
 Database it builds on: Phase 1B (`database/README.md` §L, `CHANGELOG_BACKEND.md`).
 

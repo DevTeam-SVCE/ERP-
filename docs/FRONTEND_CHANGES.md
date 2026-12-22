@@ -123,6 +123,14 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear`. The backend now stores `YYYY-YY` whatever readable form is sent ("2024-2025", "2024/25", "26-27" → "2024-25" / "2026-27"; z_038) — nothing breaks, but better one field / picker showing `2026-27`. Values with no single reading ("26", "555", "2026-28") → **400 `ACADEMIC_YEAR_INVALID`**: show the message. Editing a student whose stored year is still non-standard also answers 400 `ACADEMIC_YEAR_INVALID` until `academicYear` is sent with the change. | `POST/PUT /students` | 9, 11+ |
 
+## MD portal (new — no screens exist yet)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | MD login (`portal: "md"`) and an MD portal shell with a year picker (`YYYY-YY`). | `POST /auth/login` | 1, 12 |
+| ☐ | Dashboard: headline tiles (intake, fees, results, placements), five-year trend chart, department table. Show `null` percentages as "—". Totals only: no drill-down to students exists. | `GET /md/dashboard` | 12 |
+| ☐ | Admissions (by program / branch / quota), fees (by department / head), results (by department; label "students passing every subject"), placements (by department). | `GET /md/admissions`, `/md/fees`, `/md/results`, `/md/placements` | 12 |
+
 ## Principal portal (new — no screens exist yet)
 
 | ✓ | What | API | Step |
