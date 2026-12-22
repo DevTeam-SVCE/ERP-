@@ -87,7 +87,48 @@ Screens with no backend endpoint, found so far (to be confirmed while connecting
   `/requests` for approvals).
 - **Faculty:** activity log and profile editing.
 
-### HOD, Admin, Parent — no screens in the new frontend
+### HOD and Admin: home page only
 
-The backend has these portals (`docs/api/hod.md`, `admin.md`, `parent.md`);
-the new frontend has no screens for them, so they are not offered under **Log in as**.
+**Log in as** offers HOD and Admin. After login the server's session portal
+(`user.portal` from `GET /auth/me`) must be `hod` / `admin`, or the route sends
+you back to your own portal. Each opens a home page in the shared sidebar layout
+that shows the session (login, portal and roles, all from the server) and lists
+the screens to move over in phase 3, disabled. The plan is in
+`docs/FRONTEND_INVENTORY.md`.
+
+### Parent: no screens
+
+The backend has the parent portal (`docs/api/parent.md`); the new frontend has
+no screens for it, so it is not offered under **Log in as**.
+
+## One design for every portal
+
+| What | Where |
+|---|---|
+| Colours (light and dark) | `src/theme/theme.css`: the **only** place a colour is written. Mode = `data-theme` on `<html>`, saved in `localStorage` (`erp-theme`), shared by every portal (`src/theme/index.js`). |
+| Check | `npm run check:theme` (runs before every `npm run build`): fails on a hex / rgb / hsl / named colour outside `theme.css`, and on text under 12px. |
+| Font | Inter, bundled (`@fontsource-variable/inter`, OFL licence); no Google Fonts request. Minimum text size 12px. |
+| Layout | `src/ui/AppLayout.jsx`: header (logo, portal name, search with Ctrl K, theme switch, notifications, profile) + bottom tabs with More, or a sidebar (Admin, HOD) that becomes a drawer under 1024px. Each portal passes only its menu, search, notifications and profile. |
+| Components | `src/ui/components.jsx`: Button, Field / Input / Select / Textarea, Card, StatCard, Badge, Tabs, Table, Pagination, Modal, Toast, Loading / Empty / Error states, Sample data banner and tag. |
+| Portal styles | each portal keeps only page styles, scoped by `scope-css.js` (`.erp` CR / Faculty / Lab / Login, `.sp` Student, `.pp` Principal, `.dp` Dean, `.mp` MD), and uses theme tokens. |
+
+### Colours changed for text contrast (WCAG AA, 4.5:1)
+
+| Token | Given | Used | Why |
+|---|---|---|---|
+| light `--muted` | #7a726a | #6b635b | 4.0:1 on the background |
+| light `--accent-text` (new) | – | #a64831 | accent #e8836b is 2.3:1 as text; the accent stays for fills and buttons |
+| light `--ok` | #3a7a58 | #2f6b4b | 4.4:1 |
+| light `--warn` | #b9823a | #85561a | 2.9:1 |
+| light `--hot` | #d8654c | #a3452f | 2.9:1 |
+| dark `--danger-text` (new) | – | #f09a85 | danger #b04a36 is 2.5:1 as text on dark |
+| `--placeholder` | old 2.3:1 / 3.2:1 | = `--muted` | placeholders were unreadable |
+
+All the other given colours pass as given.
+
+### Dropped while moving portals onto the layout
+
+- Principal: the decorative Laptop / Phone toggle in the header (Phone only showed a toast).
+- MD: Phone preview, Reminders and Explore modules moved from the header to a row on the Dashboard page.
+- Dean: the separate header theme button; the Settings appearance button now sets the shared theme.
+
