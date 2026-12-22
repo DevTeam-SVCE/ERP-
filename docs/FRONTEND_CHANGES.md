@@ -1,0 +1,85 @@
+# Frontend changes needed — running checklist
+
+The backend changes in Phase 3 that `unified-frontend/` (and the mobile app)
+must follow. The backend does not touch the frontend; this list is updated
+after every step. Tick an item when the frontend ships it.
+
+Columns: **what** to change, the **API** it uses, and the **step** that
+introduced it. API details are in `docs/api/*.md`.
+
+---
+
+## All portals
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | **Log in with the portal login** and keep the session alive with refresh: 15-minute access token, 7-day refresh token (web: httpOnly cookie on `/api/auth`; app: in the body, keep it in secure storage). Refresh on `401 TOKEN_EXPIRED`, then retry once. On `401 SESSION_INVALID` (session ended, role removed, or a reused refresh token), go to the login screen. | `POST /auth/login {portal, identifier, password, client}`, `POST /auth/refresh`, `POST /auth/logout` | 1 |
+| ☐ | **Move off the 8-hour legacy logins** (`/auth/admin/login`, `/auth/faculty/login`, `/hod/auth/login`, `/auth/login` without `portal`). They will be removed once every screen uses the item above. | as above | 1 (TODO in CHANGELOG) |
+| ☐ | **Forced password change:** on `403 PASSWORD_CHANGE_REQUIRED`, show the change-password screen. Only `/auth/me`, `/auth/change-password` and `/auth/logout` work until then. Policy: 8–100 characters, a letter and a digit, not the username, not the current password. | `POST /auth/change-password` | 1 |
+| ☐ | **Portal switcher** for people with several roles (e.g. faculty + HOD, student + CR). | `GET /auth/me` (`portals`), `POST /auth/switch-portal {portal}` | 1 |
+| ☐ | **Lockout message:** show "try again in 15 minutes" on `429 ACCOUNT_LOCKED`. | `POST /auth/login` | 1 |
+| ☐ | **Errors:** read `error.code` (not only `message`). On any 5xx, show the generic message and the **request id** (`error.requestId`, also in the `X-Request-Id` response header), so users can quote it. Raw database errors are no longer sent. | every route | A11 |
+| ☐ | **403 vs 404:** a 403 means "your role can't do this"; a 404 means "not found or not yours". Don't retry either, and don't show the 404 as an error page inside lists. | every route | 1 |
+| ☐ | **Notifications** bell and list (each portal has its own path, below). | `GET …/notifications`, `POST …/notifications/read {ids} / {all:true}` | 3, 5 |
+
+## Files (any portal showing documents)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Faculty documents (`components/faculty/ui/DocumentUpload.tsx:96`, `screens/hod/FacultyProfile.tsx:648`): open `doc.downloadUrl` instead of `resolveFileUrl(doc.filePath)`. | `GET /files/faculty-documents/:id` | A10 |
+| ☐ | Meeting documents (`services/meeting.service.ts`): open `doc.download_url` instead of `file_path`. | `GET /files/meeting-documents/:id` | A10 |
+| ☐ | Transfer screens: open `documentDownloadUrl` instead of `documentUrl`. | `GET /files/transfers/:id` | A10 |
+| ☐ | These links need the login: fetch with the `Authorization` header and show the result from a blob (web: `URL.createObjectURL`; app: `expo-file-system` `downloadAsync(url, path, { headers })`). The iframe document viewer should load the blob URL. A plain `<a href>` only works on web while a legacy `token` cookie exists. Photos need no change. | as above | A10 |
+
+## Requests (every portal that raises or decides requests)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Request form: types come from the server, with `requiresDates` (show the date fields and require them) and `decisionRules` (show "decided by …"). Old "Transfer" is gone; offer **Section Change** and **Branch Change** instead. | `GET /requests/types`, `POST /requests` | 2, z_034 |
+| ☐ | Request detail: show the chain, the current approver, `decidesAt` (lower levels "recommend"), the history and the due time (`dueAt`, `overdue`). | `GET /requests/:id` | 2 |
+| ☐ | Approver inbox: pending / decided tabs; approve / reject / forward with remarks (required to reject). | `GET /requests/inbox`, `POST /requests/:id/decision` | 2 |
+
+## Student portal
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | One-call dashboard (profile, today, attendance, CIE, assignments, fees, eligibility, announcements). | `GET /student/dashboard` | 3 |
+| ☐ | Marks: show **"Pending"** when `status` is Pending — IA, CIE and eligibility values are `null` until HOD approval. Don't compute CIE on the client. | `GET /student/marks`, `/student/eligibility` | 3 |
+| ☐ | Assignments: show the new **"Graded"** status, with marks and remarks, as soon as a teacher grades an assignment (the scaled assignment component stays "Pending"). | `GET /student/assignments` (`marksStatus`) | z_034 |
+| ☐ | Attendance bands: OK / Warning / Condonation / Shortage / No classes yet, from the server. | `GET /student/attendance` | 3 |
+| ☐ | Results: only published results are returned; no "draft" handling needed. | `GET /student/results` | 3 |
+
+## CR (inside the student portal)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Show the CR menu only when `/auth/me` lists the `cr` role; hide it again on a 403 from `/cr/*` (CR removed or moved). | `GET /auth/me` | 4 |
+| ☐ | CR dashboard: `section.coCRs` is a **list** of names (was a single `coCR` in the draft). | `GET /cr/dashboard` | 4 |
+| ☐ | Class request form: offer only types allowed for the section (Class Request). Don't send a section id — the server uses the CR's own. | `POST /cr/requests` | 4 |
+| ☐ | Section requests list with `currentApprover`. | `GET /cr/requests` | 4 |
+
+## Parent portal
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Dashboard with every linked child. The parent's phone number comes back masked (`98xxxxxx21`). | `GET /parent/dashboard` | 5 |
+| ☐ | Child pages reuse the student screens (same shapes, same "Pending" rule). | `GET /parent/children/:studentId/{summary,attendance,marks,results,eligibility}` | 5 |
+| ☐ | A 404 on a child means the child was unlinked or left: refresh the dashboard. A 401 with no children left means the parent portal is closed. | — | 5 |
+| ☐ | Parent concern / leave for a child: the generic request form with `aboutStudentId`. | `POST /requests` | 2, 5 |
+| ☐ | Fees and online payment. | `/parent/children/:studentId/fees`, `/fees/orders` | 9 (not built yet) |
+
+## Faculty portal
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Move faculty screens from the legacy `/attendance`, `/ia-marks`, `/assignments` routes to the faculty portal. The legacy routes use the employee id from the session; the new ones scope everything to the logged-in faculty member. | `/faculty-portal/*` | 6 |
+| ☐ | Dashboard: sections that don't apply to the user (`classTeacher`, `mentees`, `labs`) are `null` — hide them. | `GET /faculty-portal/dashboard` | 6 |
+| ☐ | Attendance: send **one record per enrolled student** and every period at once (`periods: [3,4]`). A 400 lists the `missing` students. Future dates are refused. | `GET/PUT /faculty-portal/classes/:classId/attendance` | 6 |
+| ☐ | IA marks: whole numbers 0..`settings.iaTestMaxMarks`; send only the tests you change (`null` clears one). Enter 0 for an absent student — submission is refused (409) while any mark is missing. | `GET/PUT /faculty-portal/classes/:classId/marks` | 6 |
+| ☐ | **Locked (423)** after submission: show the class as read-only (`locked: true`). If returned, show the class teacher's `returnedRemarks`. | marks / attendance / assignments | 6 |
+| ☐ | Assignments: create, edit, grade (`markGraded: true` makes it count in CIE). | `/faculty-portal/classes/:classId/assignments[/:id[/grades]]` | 6 |
+| ☐ | Submit a class to the class teacher (IA or attendance). | `POST /faculty-portal/classes/:classId/submit` | 6 |
+| ☐ | Class teacher screens: section overview (`workflows.IA.canForward`), return a subject (remarks required), forward to the HOD, section students. If someone is class teacher of several sections, pass `sectionId`. | `/faculty-portal/class-teacher/*` | 6 |
+| ☐ | CR appointment: send the **full list** of CRs (0–2); 409 `LIMIT_EXCEEDED` above the limit. | `PUT /faculty-portal/class-teacher/crs {studentIds}` | 6 |
+| ☐ | Mentor screens: mentees, mentee detail (meetings and risks), add meeting, add / update risk (notes required to resolve). The CIE in mentor lists counts HOD-approved subjects only. | `/faculty-portal/mentees[/:studentId[/meetings|/risks[/:riskId]]]` | 6 |
+| ☐ | Lab in-charge screens: labs with open issues and pending consumables; issue status, escalate to HOD (reason ≥ 5 characters), approve / reject consumables (remarks required to reject). | `/faculty-portal/labs/*` | 6 |

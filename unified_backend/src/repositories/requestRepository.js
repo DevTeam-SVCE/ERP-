@@ -509,6 +509,12 @@ async function sectionRequestCounts(db, sectionId) {
   return rows[0];
 }
 
+/** Requests waiting for this user's decision (same rule as the inbox). */
+async function inboxCount(db, userId) {
+  const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM requests r WHERE ${currentApproverSql('$1')}`, [userId]);
+  return rows[0].n;
+}
+
 async function listInbox(db, { userId }, { page, pageSize, view, category }) {
   const where = view === 'decided'
     ? `EXISTS (SELECT 1 FROM request_approvals ra
@@ -574,6 +580,7 @@ module.exports = {
   names,
   listMine,
   listForSection,
+  inboxCount,
   sectionRequestCounts,
   listInbox,
   notify,

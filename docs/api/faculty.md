@@ -1,47 +1,59 @@
 # Faculty portal — `/api/faculty-portal`
 
-Base access: role `faculty`. Each group below adds a role and scope. The
-faculty member is taken from the session.
+Base access: role `faculty` on a faculty-linked session (faculty or HOD
+portal; a dean / principal / student session of the same person → 403). Each
+group below adds a role and scope. The faculty member is taken from the
+session; any class, section, student, lab, issue or request outside the scope
+is **404**. Built in Phase 3 step 6. Every change is audited (`audit_logs`).
+Frontend follow-ups: [FRONTEND_CHANGES.md](../FRONTEND_CHANGES.md).
 
 ## Own classes (scope: `classes.faculty_id` = me)
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/faculty-portal/dashboard` | one call |
-| GET | `/faculty-portal/classes` | my classes this year |
-| GET | `/faculty-portal/classes/:classId/roster` | enrolled students |
-| GET | `/faculty-portal/classes/:classId/attendance?date=` | per period for the day |
-| PUT | `/faculty-portal/classes/:classId/attendance` | ✎ `{ date, periods: [3,4], records: [{ studentId, status }] }` — one record per student per period; **423** after submission |
-| GET | `/faculty-portal/classes/:classId/marks` | IA1, IA2, assignments, live CIE (from `v_cie_marks`) |
-| PUT | `/faculty-portal/classes/:classId/marks` | ✎ `{ records: [{ studentId, ia1, ia2 }] }` — whole numbers 0..`ia_test_max_marks`; **423** after submission |
-| POST | `/faculty-portal/classes/:classId/assignments` · PUT `…/assignments/:id` · PUT `…/assignments/:id/grades` | ✎ |
-| POST | `/faculty-portal/classes/:classId/submit` | ✎ `{ kind: "IA" | "ATTENDANCE", remarks }` → class teacher. 409 when a student's marks are missing |
+| GET | `/faculty-portal/classes?year=` | my classes (default: my latest year) with periods conducted, attendance %, `belowMinCount`, workflow status and `returnedRemarks` |
+| GET | `/faculty-portal/classes/:classId/roster` | students (Enrolled / On Leave): id, USN, name, status — no contact details |
+| GET | `/faculty-portal/classes/:classId/attendance?date=` | the day's timetable periods, the roster, records per period, `locked` (default date: today, college time zone) |
+| PUT | `/faculty-portal/classes/:classId/attendance` | ✎ `{ date, periods: [3,4], records: [{ studentId, status: Present|Absent }] }` — the same records saved for each period; every **Enrolled** student exactly once (400 lists `missing`); no future dates; re-saving changes, never duplicates; **423** after submission |
+| GET | `/faculty-portal/classes/:classId/marks` | IA1–3, scaled IA / assignment, live CIE (from `v_cie_marks`), `belowMinimum`, `settings`, `locked` |
+| PUT | `/faculty-portal/classes/:classId/marks` | ✎ `{ records: [{ studentId, ia1?, ia2?, ia3? }] }` — whole numbers 0..`ia_test_max_marks`; only the tests sent change (`null` clears one); **423** after submission |
+| GET · POST | `/faculty-portal/classes/:classId/assignments` | list (submissions, graded counts) · ✎ create `{ title, description?, dueDate?, marks 1..100 }` |
+| PUT | `…/assignments/:assignmentId` | ✎ `{ title?, description?, dueDate?, marks?, status? Open|Closed|Graded }` |
+| PUT | `…/assignments/:assignmentId/grades` | ✎ `{ grades: [{ studentId, marks 0..max | null, remarks? }], markGraded? }` — `markGraded: true` sets the assignment to Graded (it then counts in CIE) |
+| POST | `/faculty-portal/classes/:classId/submit` | ✎ `{ kind: "IA" | "ATTENDANCE", remarks? }` → class teacher. 409 when a student's marks are missing or there is no attendance |
 
 ## Class teacher (role `class_teacher`, scope: my section and year)
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/faculty-portal/class-teacher/section` | section overview: every subject's IA and attendance workflow status |
-| POST | `/faculty-portal/class-teacher/subjects/:classId/return` | ✎ `{ kind, remarks }` (remarks required) |
-| POST | `/faculty-portal/class-teacher/forward` | ✎ `{ kind, remarks }` — only when every subject is submitted; goes to the HOD of the **section's** department |
-| PUT | `/faculty-portal/class-teacher/crs` | ✎ appoint / revoke CRs (max 2 → 409 `LIMIT_EXCEEDED`) |
-| GET | `/faculty-portal/class-teacher/students` | section roster with attendance % and CIE status |
+| GET | `/faculty-portal/class-teacher/section?sectionId=` | section overview: every subject's IA and attendance workflow status and remarks, section workflow per kind with `canForward`, CRs, `pendingRequests`, `otherSections` |
+| POST | `/faculty-portal/class-teacher/subjects/:classId/return` | ✎ `{ kind, remarks }` (remarks ≥ 3 chars) → back to the subject teacher, who is notified |
+| POST | `/faculty-portal/class-teacher/forward` | ✎ `{ kind, remarks?, sectionId? }` — only when every subject is submitted (409 otherwise); goes to the HOD of the **section's** department, who is notified |
+| PUT | `/faculty-portal/class-teacher/crs` | ✎ `{ studentIds: [..], sectionId? }` — the full list of CRs; others are revoked, new ones appointed (both notified). Enrolled students of the section only (400); more than `max_crs_per_section` → 409 `LIMIT_EXCEEDED` |
+| GET | `/faculty-portal/class-teacher/students?sectionId=` | section roster with live attendance % and band, CIE subjects entered / below minimum, CR flag, mentor |
+
+`sectionId` is needed only by someone who is class teacher of several
+sections; the default is their latest. A section that is not theirs → 404.
 
 ## Mentor (role `mentor`, scope: my active mentees)
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/faculty-portal/mentees` | with attendance, CIE status, open risk records |
-| POST | `/faculty-portal/mentees/:studentId/meetings` · `/risks` | ✎ |
+| GET | `/faculty-portal/mentees` | with attendance %, CIE (HOD-approved subjects only: `subjectsFinal`, `subjectsTotal`, `belowMinimum`), open risk records, last meeting |
+| GET | `/faculty-portal/mentees/:studentId` | the same plus meetings and risk records |
+| POST | `/faculty-portal/mentees/:studentId/meetings` | ✎ `{ meetingDate, mode In-Person|Online|Phone, meetingTime?, durationMinutes?, status? (default completed), discussionSummary?, actionPoints?, nextMeetingDate? }` |
+| POST | `/faculty-portal/mentees/:studentId/risks` | ✎ `{ riskCategory, riskLevel, reason ≥ 5 }` |
+| PATCH | `/faculty-portal/mentees/:studentId/risks/:riskId` | ✎ `{ reviewStatus, resolutionNotes? }` — notes required to resolve or close |
 
 ## Lab in-charge (scope: labs where `faculty_incharge_id` = me)
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/faculty-portal/labs` | my labs with open issues and pending consumable requests |
-| POST | `/faculty-portal/labs/issues/:issueId/status` | ✎ acknowledge / in_progress / resolved |
-| POST | `/faculty-portal/labs/issues/:issueId/escalate` | ✎ `{ reason }` (≥ 5 chars) → HOD of the lab's department |
-| POST | `/faculty-portal/labs/consumable-requests/:id/decision` | ✎ approve / reject |
+| GET | `/faculty-portal/labs` | my labs with open issues and pending consumable requests (empty list when none) |
+| POST | `/faculty-portal/labs/issues/:issueId/status` | ✎ `{ status: acknowledged|in_progress|resolved, notes? }` — notes required to resolve; only open / acknowledged / in-progress issues (escalated ones are with the HOD → 409); the reporter is notified |
+| POST | `/faculty-portal/labs/issues/:issueId/escalate` | ✎ `{ reason }` (≥ 5 chars) → HOD of the lab's department (409 when there is none); HOD and reporter notified |
+| POST | `/faculty-portal/labs/consumable-requests/:requestId/decision` | ✎ `{ decision: approve|reject, remarks? }` — remarks required to reject; pending only (409 otherwise); requester notified |
 
 ## GET /faculty-portal/dashboard
 

@@ -55,6 +55,7 @@ const fileRoutes = require('./file.routes');
 const studentPortalRoutes = require('./studentPortal.routes');
 const crPortalRoutes = require('./crPortal.routes');
 const parentPortalRoutes = require('./parentPortal.routes');
+const facultyPortalRoutes = require('./facultyPortal.routes');
 
 // ── Mount Routes ─────────────────────────────────────────────────────────────
 // Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
@@ -134,6 +135,8 @@ router.use('/student', access({ roles: ['student'] }), studentPortalRoutes);
 router.use('/cr', access({ roles: ['cr'] }), crPortalRoutes);
 // Parent portal: linked children only
 router.use('/parent', access({ roles: ['parent'] }), parentPortalRoutes);
+// Faculty portal: own classes, class teacher, mentor, lab in-charge
+router.use('/faculty-portal', access({ roles: ['faculty'] }), facultyPortalRoutes);
 // Protected downloads (A10): per-file access checks inside
 router.use('/files', access({ roles: fileRoutes.FILE_ROLES }), fileRoutes);
 

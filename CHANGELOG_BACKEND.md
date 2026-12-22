@@ -298,6 +298,47 @@ Q4 gate, requests about the child, child who left, unlinking, inactive
 parent). Mutation checks: any parent's child, left children visible, missing
 portal check, CR flag in the summary — each caught.
 
+### Step 6 — faculty portal (own classes, class teacher, mentor, lab in-charge)
+
+- `/api/faculty-portal` (`docs/api/faculty.md`): dashboard; own classes
+  (roster, attendance per day and period, IA marks, assignments and grading,
+  submit to the class teacher); class teacher (section overview, return a
+  subject with remarks, forward to the HOD, set CRs, section students);
+  mentor (mentees, detail, meetings, risk records); lab in-charge (labs with
+  open issues and pending consumables, issue status, escalate to HOD,
+  consumable decisions).
+- Access: role `faculty` on a faculty or HOD session; `class_teacher` /
+  `mentor` for those groups. Objects are scoped to the logged-in faculty
+  member (own class, own active class-teacher section, own active mentee,
+  lab in-charge) — anything else 404. The workflow steps call the database
+  functions (`fn_wf_submit_class`, `fn_wf_return_class`,
+  `fn_wf_forward_section`), so locks (423), state checks (409) and mark
+  ranges stay enforced in the database too.
+- Attendance: every enrolled student exactly once, same records for each
+  period sent, no future dates, upsert per (student, class, date, period).
+  IA: only the tests sent change. CRs: the class teacher sends the full list;
+  revoked and appointed students are notified.
+- Notifications to the subject teacher, HOD, lab technician and students as
+  each action happens; every change audited.
+- `requestRepository.inboxCount` (pending approvals on dashboards).
+- New `docs/FRONTEND_CHANGES.md`: one checklist of every frontend change so
+  far, grouped by portal with the API used; updated after each step.
+- No migration.
+
+Tests: `tests/db/facultyPortal.test.js` (13 cases: session matrix incl. HOD
+and dean sessions, own-class 404s for the class teacher and another
+department's teacher, attendance completeness / foreign student / future
+date / upsert, IA range and partial update, 409 on missing marks,
+assignments, 423 after submission, return with remarks then resubmit,
+forward and HOD notification, CR limit / foreign student / revoke, section
+students, mentor scope with a mentee of another mentor, risk resolution
+notes, lab scope / status / escalation to the HOD / consumables / 409 on
+re-decision, class-teacher dashboard and removal). Mutation checks — any
+class, section parameter ignored, return without section check, any mentee,
+any lab issue, any consumable request, partial attendance, future date,
+missing portal check, re-deciding a consumable, CR list truncated — each
+caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
