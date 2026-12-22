@@ -11,6 +11,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { SKIP, withApp, closePool } = require('./_db');
 const { makeAccounts } = require('./authFixtures');
+const { makeSection } = require('./fixtures');
 
 test.after(closePool);
 
@@ -266,11 +267,36 @@ test('faculty portal', { skip: SKIP }, async (t) => {
       assert.ok(await audits('CONSUMABLE_APPROVED') >= 1);
     });
 
+    await t.test('class teacher of two sections must name the section (400 lists them)', async () => {
+      const jv = await makeSection(sql, { tag: 'JV' });
+      await sql('UPDATE class_teacher_assignments SET is_active = FALSE WHERE section_id = $1', [jv.sectionId]);
+      await sql('INSERT INTO class_teacher_assignments (faculty_id, section_id, academic_year) VALUES ($1, $2, $3)',
+        [a.classTeacher.facultyId, jv.sectionId, jv.year]);
+      for (const [method, path, body] of [
+        ['GET', '/class-teacher/section'], ['GET', '/class-teacher/students'],
+        ['POST', '/class-teacher/forward', { kind: 'ATTENDANCE' }], ['PUT', '/class-teacher/crs', { studentIds: [] }],
+      ]) {
+        const r = await as('ct', method, path, body);
+        assert.equal(r.status, 400, `${method} ${path}`);
+        assert.equal(r.body.error.code, 'SECTION_REQUIRED');
+        assert.deepEqual(r.body.error.details.sections.map((x) => x.sectionId).sort(),
+          [Number(a.section.sectionId), Number(jv.sectionId)].sort());
+      }
+      const r = await as('ct', 'GET', `/class-teacher/section?sectionId=${jv.sectionId}`);
+      assert.equal(r.status, 200);
+      assert.equal(r.body.data.section.sectionId, Number(jv.sectionId));
+      assert.equal((await as('ct', 'GET', `/class-teacher/section?sectionId=${a.otherSection.sectionId}`)).status, 404);
+      const d = (await as('ct', 'GET', '/dashboard')).body.data;
+      assert.equal(d.classTeacher.length, 2, 'one summary per section');
+      await sql('UPDATE class_teacher_assignments SET is_active = FALSE WHERE section_id = $1', [jv.sectionId]);
+    });
+
     await t.test('class-teacher dashboard; removed class teacher loses access at once', async () => {
       const d = (await as('ct', 'GET', '/dashboard')).body.data;
-      assert.equal(d.classTeacher.section, 'TJT 3JTA');
-      assert.equal(d.classTeacher.iaSectionStatus, 'submitted_to_hod');
-      assert.equal(d.classTeacher.crs.length, 2);
+      assert.equal(d.classTeacher.length, 1);
+      assert.equal(d.classTeacher[0].section, 'TJT 3JTA');
+      assert.equal(d.classTeacher[0].iaSectionStatus, 'submitted_to_hod');
+      assert.equal(d.classTeacher[0].crs.length, 2);
       assert.equal(d.classes.length, 0);
       await sql('UPDATE class_teacher_assignments SET is_active = FALSE, end_date = CURRENT_DATE WHERE faculty_id = $1', [a.classTeacher.facultyId]);
       const r = await as('ct', 'GET', '/class-teacher/section');

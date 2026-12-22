@@ -27,14 +27,25 @@ Frontend follow-ups: [FRONTEND_CHANGES.md](../FRONTEND_CHANGES.md).
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/faculty-portal/class-teacher/section?sectionId=` | section overview: every subject's IA and attendance workflow status and remarks, section workflow per kind with `canForward`, CRs, `pendingRequests`, `otherSections` |
+| GET | `/faculty-portal/class-teacher/section?sectionId=` | section overview: every subject's IA and attendance workflow status and remarks, section workflow per kind with `canForward`, CRs, `pendingRequests` |
 | POST | `/faculty-portal/class-teacher/subjects/:classId/return` | ✎ `{ kind, remarks }` (remarks ≥ 3 chars) → back to the subject teacher, who is notified |
 | POST | `/faculty-portal/class-teacher/forward` | ✎ `{ kind, remarks?, sectionId? }` — only when every subject is submitted (409 otherwise); goes to the HOD of the **section's** department, who is notified |
 | PUT | `/faculty-portal/class-teacher/crs` | ✎ `{ studentIds: [..], sectionId? }` — the full list of CRs; others are revoked, new ones appointed (both notified). Enrolled students of the section only (400); more than `max_crs_per_section` → 409 `LIMIT_EXCEEDED` |
 | GET | `/faculty-portal/class-teacher/students?sectionId=` | section roster with live attendance % and band, CIE subjects entered / below minimum, CR flag, mentor |
 
-`sectionId` is needed only by someone who is class teacher of several
-sections; the default is their latest. A section that is not theirs → 404.
+`sectionId` (query for GET, body otherwise) is optional for a class teacher
+of one section. For a class teacher of **several** sections it is required:
+without it every class-teacher endpoint returns
+
+```json
+{ "success": false, "message": "You are class teacher of more than one section: choose one with sectionId.",
+  "error": { "code": "SECTION_REQUIRED",
+             "details": { "field": "sectionId",
+                          "sections": [ { "sectionId": 12, "section": "CSE 5A", "academicYear": "2026-27" },
+                                        { "sectionId": 15, "section": "CSE 3B", "academicYear": "2026-27" } ] } } }
+```
+
+with status 400. A section that is not theirs → 404.
 
 ## Mentor (role `mentor`, scope: my active mentees)
 
@@ -69,8 +80,9 @@ sections; the default is their latest. A section that is not theirs → 404.
         "periodsConducted": 42, "attendancePercent": 84.1, "belowMinCount": 9,
         "iaStatus": "draft", "attendanceStatus": "draft", "returnedRemarks": null }
     ],
-    "classTeacher": { "section": "CSE 5A", "subjectsSubmitted": 4, "subjectsTotal": 6,
-                      "iaSectionStatus": "open", "pendingRequests": 2, "crs": ["Ananya R", "Rahul K"] },
+    "classTeacher": [ { "sectionId": 12, "section": "CSE 5A", "academicYear": "2026-27",
+                        "subjectsSubmitted": 4, "subjectsTotal": 6, "iaSectionStatus": "open",
+                        "attendanceSectionStatus": "open", "crs": ["Ananya R", "Rahul K"] } ],
     "mentees": { "count": 18, "atRisk": 2 },
     "labs": [ { "labCode": "CSL2", "openIssues": 1, "pendingConsumables": 0 } ],
     "pendingApprovals": 2,
@@ -80,3 +92,4 @@ sections; the default is their latest. A section that is not theirs → 404.
 ```
 
 Sections that do not apply to the user (no class-teacher role, no labs …) are `null`.
+`classTeacher` is a list — one summary per section the user is class teacher of.

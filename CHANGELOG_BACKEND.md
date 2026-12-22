@@ -320,6 +320,10 @@ portal check, CR flag in the summary — each caught.
   revoked and appointed students are notified.
 - Notifications to the subject teacher, HOD, lab technician and students as
   each action happens; every change audited.
+- A class teacher of several sections must send `sectionId` on every
+  class-teacher endpoint: otherwise `400 SECTION_REQUIRED` with the list of
+  their sections in `error.details.sections`. Dashboard `classTeacher` is a
+  list of per-section summaries.
 - `requestRepository.inboxCount` (pending approvals on dashboards).
 - New `docs/FRONTEND_CHANGES.md`: one checklist of every frontend change so
   far, grouped by portal with the API used; updated after each step.

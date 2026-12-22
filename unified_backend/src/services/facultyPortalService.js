@@ -232,10 +232,23 @@ async function submit(principal, classId, { kind, remarks }) {
 
 // ── class teacher ───────────────────────────────────────────────────────────
 
-/** The class teacher's section: the requested one if it is theirs, else their latest. */
+const ctSectionItem = (x) => ({ sectionId: Number(x.section_id), section: sectionLabel(x), academicYear: x.academic_year });
+
+/**
+ * The class teacher's section. With one section, sectionId is optional; with
+ * several it is required (400 lists them). A section that is not theirs → 404.
+ */
 async function ctSection(principal, sectionId) {
   const sections = await repo.ctSections(me(principal).facultyId);
-  const s = sectionId == null ? sections[0] : sections.find((x) => Number(x.section_id) === Number(sectionId));
+  if (sectionId == null) {
+    if (new Set(sections.map((x) => String(x.section_id))).size > 1) {
+      throw new ApiError(400, 'You are class teacher of more than one section: choose one with sectionId.',
+        { field: 'sectionId', sections: sections.map(ctSectionItem) }, 'SECTION_REQUIRED');
+    }
+    if (!sections[0]) throw notFound('Section not found.');
+    return sections[0];
+  }
+  const s = sections.find((x) => Number(x.section_id) === Number(sectionId));
   if (!s) throw notFound('Section not found.');
   return s;
 }
@@ -248,11 +261,10 @@ const wfStatus = (wfs, kind) => {
 
 async function ctOverview(principal, q = {}) {
   const s = await ctSection(principal, q.sectionId);
-  const [classes, wfs, crs, all] = await Promise.all([
+  const [classes, wfs, crs] = await Promise.all([
     repo.sectionClasses(s.section_id, s.academic_year),
     repo.sectionWorkflows(s.section_id, s.academic_year),
     repo.activeCrs(s.section_id, s.academic_year),
-    repo.ctSections(me(principal).facultyId),
   ]);
   const ready = (kind) => classes.length > 0 && classes.every((c) => {
     const st = kind === 'IA' ? c.ia_status : c.attendance_status;
@@ -262,8 +274,6 @@ async function ctOverview(principal, q = {}) {
     section: {
       sectionId: Number(s.section_id), label: sectionLabel(s), academicYear: s.academic_year,
     },
-    otherSections: all.filter((x) => x !== s && Number(x.section_id) !== Number(s.section_id))
-      .map((x) => ({ sectionId: Number(x.section_id), label: sectionLabel(x), academicYear: x.academic_year })),
     workflows: { IA: { ...wfStatus(wfs, 'IA'), canForward: ready('IA') }, ATTENDANCE: { ...wfStatus(wfs, 'ATTENDANCE'), canForward: ready('ATTENDANCE') } },
     subjects: classes.map((c) => ({
       classId: Number(c.class_id), subjectCode: c.subject_code, subject: c.subject_name, teacher: c.teacher,
@@ -508,25 +518,24 @@ async function dashboard(principal) {
     notificationRepo.unreadCount(userId),
   ]);
 
+  // One summary per section this person is class teacher of (null when none).
   let classTeacher = null;
-  if (ctList.length) {
-    const s = ctList[0];
+  if (ctList.length) classTeacher = [];
+  for (const s of ctList) {
     const [subj, wfs, crs] = await Promise.all([
       repo.sectionClasses(s.section_id, s.academic_year),
       repo.sectionWorkflows(s.section_id, s.academic_year),
       repo.activeCrs(s.section_id, s.academic_year),
     ]);
-    classTeacher = {
-      sectionId: Number(s.section_id),
-      section: sectionLabel(s),
-      academicYear: s.academic_year,
+    classTeacher.push({
+      ...ctSectionItem(s),
       subjectsSubmitted: subj.filter((c) => ['submitted_to_class_teacher', 'returned_to_class_teacher', 'submitted_to_hod', 'approved']
         .includes(c.ia_status)).length,
       subjectsTotal: subj.length,
       iaSectionStatus: wfStatus(wfs, 'IA').status,
       attendanceSectionStatus: wfStatus(wfs, 'ATTENDANCE').status,
       crs: crs.map((r) => r.name),
-    };
+    });
   }
 
   return {
