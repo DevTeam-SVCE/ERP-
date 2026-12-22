@@ -131,6 +131,14 @@ const config = {
   // other mode, or a key that is not rzp_test_…, turns online payment off.
   payments: {
     mode: (process.env.PAYMENTS_MODE || 'test').toLowerCase(),
+    // Unpaid online orders expire after this many hours.
+    orderTtlHours: Number(process.env.PAYMENTS_ORDER_TTL_HOURS) > 0 ? Number(process.env.PAYMENTS_ORDER_TTL_HOURS) : 24,
+    // Reconciliation with Razorpay for orders stuck in pending (0 = off).
+    reconcileIntervalMinutes: process.env.PAYMENTS_RECONCILE_INTERVAL_MINUTES !== undefined
+      ? parseInt(process.env.PAYMENTS_RECONCILE_INTERVAL_MINUTES, 10) || 0
+      : 10,
+    // Orders younger than this are left alone (the payer may still be in Checkout).
+    reconcileMinAgeMinutes: 15,
     razorpay: {
       keyId:         process.env.RAZORPAY_KEY_ID || '',
       keySecret:     process.env.RAZORPAY_KEY_SECRET || '',

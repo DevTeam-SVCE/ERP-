@@ -457,6 +457,29 @@ for whom, signatures, sanitising, amount match, idempotency, outstanding cap,
 replay, receipt access, offline rules, refund demand, test-mode checks, route
 rules, Enrolled-only demands) — each caught.
 
+### Step 9 follow-up — order expiry, reconciliation, academic-year check
+
+- **Order expiry** (`PAYMENTS_ORDER_TTL_HOURS`, default 24): orders return
+  `expiresAt`; an expired order cannot be paid (409 `ORDER_EXPIRED`; a new
+  order is priced at what is owed then). Razorpay is asked before an order
+  is expired: captured → completed, authorised → left pending (409
+  `PAYMENT_PROCESSING` at checkout). Money reaching an already-expired order
+  is not applied: audit `FEE_LATE_PAYMENT` once, admins and payer notified.
+- **Reconciliation job** (`PAYMENTS_RECONCILE_INTERVAL_MINUTES`, default
+  10, 0 = off; started / stopped in `server.js`): orders pending 15+
+  minutes are completed or expired after asking Razorpay
+  (`GET /orders/:id/payments`); advisory lock (one runner) + `FOR UPDATE
+  SKIP LOCKED` per order; idle while online payment is off. Signature
+  verification unchanged.
+- **Data-quality check** `npm run check:academic-year` (read-only,
+  `repositories/dataQualityRepository.js`): students whose `academic_year`
+  is not `YYYY-YY`, with the proposed value. Proposal (NOT applied):
+  `database/proposals/normalise_student_academic_year.sql`.
+- Tests: fees.test.js now 14 cases (expiry, late payment, captured-in-time,
+  reconciliation: completes / expires / leaves in-flight, too-young and
+  failing orders; second runner refused; idle when off),
+  dataQuality.test.js; 11 more mutation checks, each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

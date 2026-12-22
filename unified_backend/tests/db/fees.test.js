@@ -13,7 +13,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { SKIP, withApp, closePool, srcRequire } = require('./_db');
+const { Client } = require('pg');
+const { SKIP, DB, withApp, closePool, srcRequire } = require('./_db');
 const { makeAccounts } = require('./authFixtures');
 
 test.after(closePool);
@@ -37,9 +38,16 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
   Object.assign(config.payments.razorpay, KEY);
   config.payments.mode = 'test';
   const calls = [];
+  const orderPays = {};  // orderId → what Razorpay reports as paid on it
   let seq = 0;
   gateway.setTransport(async (method, path, body) => {
     calls.push({ method, path, body });
+    const list = /^\/orders\/([^/]+)\/payments$/.exec(path);
+    if (method === 'GET' && list) {
+      const items = orderPays[decodeURIComponent(list[1])] || [];
+      if (items === 'THROW') throw Object.assign(new Error('gateway down'), { statusCode: 502 });
+      return { items };
+    }
     if (path === '/orders') return { id: `order_TEST${String(++seq).padStart(8, '0')}`, amount: body.amount, currency: 'INR', status: 'created' };
     if (path.endsWith('/refund')) return { id: `rfnd_TEST${String(++seq).padStart(8, '0')}`, status: 'processed', amount: body.amount };
     throw new Error(`unexpected ${method} ${path}`);
@@ -365,8 +373,122 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
         assert.equal((await A('GET', '/receipts/SVCE-31-999999')).status, 404);
       });
 
+      const age = (orderId, interval) => sql(
+        `UPDATE fee_payments SET created_at = NOW() - $2::interval WHERE gateway_order_id = $1`, [orderId, interval]);
+
+      await t.test('expiry: an expired order cannot be paid; late money is flagged; new order at the current amount', async () => {
+        const s2Acad = await demandOf(S2, 'Academic');
+        const o = (await as(s2)('POST', '/orders', { demandIds: [s2Acad] })).body.data;
+        assert.equal(o.amount, '45000.00');
+        const created = new Date((await payment(o.orderId)).created_at).getTime();
+        assert.equal(new Date(o.expiresAt).getTime() - created, 24 * 3600 * 1000, 'expires 24 h after creation');
+
+        await age(o.orderId, '25 hours');
+        const payId = 'pay_TESTPAY0005';
+        const v = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
+        assert.equal(v.status, 409, v.text);
+        assert.equal(v.body.error.code, 'ORDER_EXPIRED');
+        const p = await payment(o.orderId);
+        assert.deepEqual([p.status, p.remarks], ['failed', 'Expired: not paid in time']);
+        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_ORDER_EXPIRED' AND record_id = $1`, [String(p.payment_id)]));
+
+        // Razorpay captures it anyway (late): flagged once, never applied.
+        orderPays[o.orderId] = [{ id: payId, status: 'captured', amount: 4500000, currency: 'INR' }];
+        const late = await hook(captured(o.orderId, payId, 4500000), { id: 'evt_TEST_late' });
+        assert.equal(late.status, 200);
+        assert.equal(late.body.data.applied, false);
+        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1 AND new_value->>'via' = 'webhook'`,
+          [String(p.payment_id)]), 'flagged by the webhook itself');
+        const again = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
+        assert.equal(again.status, 409);
+        assert.match(again.body.error.message, /refunded/);
+        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1`, [String(p.payment_id)])).n, 1);
+        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM notifications WHERE user_id = $1 AND title = 'Fee paid on an expired order'`, [a.admin.userId])).n, 1);
+        assert.ok(await one(`SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'Payment after the order expired'`, [a.studentNoUsn.userId]));
+        assert.equal((await one('SELECT paid_amount FROM student_fee_demands WHERE demand_id = $1', [s2Acad])).paid_amount, '0.00');
+
+        // A new order is priced at what is owed now (a late fee was added meanwhile).
+        assert.equal((await A('POST', '/adjustments', { demandId: s2Acad, kind: 'late_fee', amount: 500, reason: 'Paid after due date' })).status, 201);
+        const o2 = await as(s2)('POST', '/orders', { demandIds: [s2Acad] });
+        assert.equal(o2.status, 201);
+        assert.equal(o2.body.data.amount, '45500.00');
+      });
+
+      await t.test('expired but captured in time: completed, not dropped', async () => {
+        const s2Acad = await demandOf(S2, 'Academic');
+        const o = (await as(s2)('POST', '/orders', { demandIds: [s2Acad] })).body.data;
+        await age(o.orderId, '25 hours');
+        const payId = 'pay_TESTPAY0006';
+        orderPays[o.orderId] = [{ id: payId, status: 'captured', amount: 4550000, currency: 'INR' }];
+        const v = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
+        assert.equal(v.status, 200, v.text);
+        assert.equal(v.body.data.status, 'completed');
+        assert.equal((await one('SELECT status FROM student_fee_demands WHERE demand_id = $1', [s2Acad])).status, 'paid');
+      });
+
+      await t.test('reconciliation job: completes, expires, leaves in-flight orders; one runner', async () => {
+        const fees = srcRequire('services/feeService');
+        const s3Exam = await demandOf(S3, 'Examination');  // 2500 owed again after the refund
+        const pend = async (orderId, interval, amount = '2500.00') => {
+          const p = await one(`INSERT INTO fee_payments (student_id, amount_paid, payment_mode, status, gateway, gateway_order_id, currency, academic_year, created_at)
+                               VALUES ($1, $2, 'Online', 'pending', 'razorpay', $3, 'INR', $4, NOW() - $5::interval) RETURNING payment_id`,
+            [S3, amount, orderId, YEAR, interval]);
+          await sql('INSERT INTO fee_order_lines (payment_id, demand_id, amount) VALUES ($1, $2, $3)', [p.payment_id, s3Exam, amount]);
+          return orderId;
+        };
+        const status = async (orderId) => (await payment(orderId)).status;
+        const paidNow = await pend('order_TESTRCN0001', '20 minutes');      // captured at Razorpay
+        const stale = await pend('order_TESTRCN0002', '25 hours');          // nothing paid, past its time
+        const young = await pend('order_TESTRCN0003', '20 minutes');        // nothing paid yet, still valid
+        const inFlight = await pend('order_TESTRCN0004', '25 hours');       // authorised, not captured
+        const fresh = await pend('order_TESTRCN0005', '5 minutes');         // payer may still be in Checkout
+        const broken = await pend('order_TESTRCN0006', '25 hours');         // Razorpay call fails
+        orderPays[paidNow] = [{ id: 'pay_TESTRCN0001', status: 'failed', amount: 250000 }, { id: 'pay_TESTRCN0002', status: 'captured', amount: 250000, currency: 'INR' }];
+        orderPays[inFlight] = [{ id: 'pay_TESTRCN0004', status: 'authorized', amount: 250000 }];
+        orderPays[broken] = 'THROW';
+        orderPays[fresh] = [{ id: 'pay_TESTRCN0005', status: 'captured', amount: 250000, currency: 'INR' }];  // left to checkout / webhook
+
+        const other = new Client({ database: DB, host: process.env.PG_HOST, user: process.env.PG_USER, password: process.env.PG_PASSWORD });
+        await other.connect();
+        try {
+          await other.query("SELECT pg_advisory_lock(hashtext('svce_erp_fee_reconcile'))");
+          const blocked = await fees.runReconciliation();
+          assert.equal(blocked.locked, true);
+          assert.equal(blocked.checked, 0);
+        } finally {
+          await other.query("SELECT pg_advisory_unlock(hashtext('svce_erp_fee_reconcile'))");
+          await other.end();
+        }
+
+        const r1 = await fees.runReconciliation();
+        // Older orders from earlier tests are pending too (S2's 45000 / 45500 ones, 25 h / fresh): count only ours.
+        assert.equal(await status(paidNow), 'completed');
+        assert.equal(await status(stale), 'failed');
+        assert.equal(await status(young), 'pending');
+        assert.equal(await status(inFlight), 'pending');
+        assert.equal(await status(fresh), 'pending');
+        assert.equal(await status(broken), 'pending');
+        assert.ok(r1.failed >= 1 && r1.completed >= 1 && r1.expired >= 1, JSON.stringify(r1));
+        const done = await payment(paidNow);
+        assert.equal(done.gateway_payment_id, 'pay_TESTRCN0002');
+        assert.ok(done.receipt_number);
+        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_PAYMENT_COMPLETED' AND record_id = $1 AND new_value->>'via' = 'reconcile'`, [String(done.payment_id)]));
+
+        const r2 = await fees.runReconciliation();
+        assert.equal(r2.completed, 0, 'nothing completed twice');
+        assert.equal(r2.expired, 0);
+        assert.equal((await one('SELECT COUNT(*)::int AS n FROM fee_receipts WHERE payment_id = $1', [done.payment_id])).n, 1);
+
+        config.payments.razorpay.keyId = 'rzp_live_REALKEY123';
+        const off = await fees.runReconciliation();
+        assert.ok(off.skipped, 'never expires orders without asking Razorpay');
+        config.payments.razorpay.keyId = KEY.keyId;
+      });
+
       await t.test('test mode only', async () => {
         const s2Acad = await demandOf(S2, 'Academic');
+        // Something owed again (the demand was paid above).
+        assert.equal((await A('POST', '/adjustments', { demandId: s2Acad, kind: 'late_fee', amount: 100, reason: 'Late fee, second notice' })).status, 201);
         config.payments.razorpay.keyId = 'rzp_live_REALKEY123';
         let r = await as(s2)('POST', '/orders', { demandIds: [s2Acad] });
         assert.equal(r.status, 503);

@@ -32,7 +32,9 @@ Errors: another student's demand or `studentId` → 404; a parent without
 `studentId` → **400 `STUDENT_REQUIRED`**; a demand with nothing due → **409
 `NOTHING_DUE`**; a bad signature → **400 `INVALID_SIGNATURE`** (audited,
 nothing changes); a second, different payment for a paid order → **409
-`ORDER_ALREADY_PAID`**; gateway down → **502 `PAYMENT_GATEWAY_ERROR`**.
+`ORDER_ALREADY_PAID`**; an expired order → **409 `ORDER_EXPIRED`**; an
+expired order whose payment Razorpay has authorised but not yet captured →
+**409 `PAYMENT_PROCESSING`**; gateway down → **502 `PAYMENT_GATEWAY_ERROR`**.
 
 ### Statement — GET /fees/me
 
@@ -68,7 +70,8 @@ orders are not listed.
 
    ```json
    { "orderId": "order_Nx…", "paymentId": 41, "amount": "2500.00", "amountPaise": 250000, "currency": "INR",
-     "keyId": "rzp_test_…", "mode": "test", "demands": [{ "demandId": 812, "head": "Examination", "amount": "2500.00" }] }
+     "keyId": "rzp_test_…", "mode": "test", "expiresAt": "2026-12-23T04:41:00.000Z",
+     "demands": [{ "demandId": 812, "head": "Examination", "amount": "2500.00" }] }
    ```
 
 2. Open Razorpay Checkout with `keyId`, `orderId`, `amountPaise`.
@@ -87,6 +90,28 @@ orders are not listed.
 Calling verify again (or the webhook arriving first) returns the same receipt
 with `alreadyRecorded: true`. A failed attempt does not fail the order: the
 payer can retry Checkout on the same order.
+
+**Expiry.** An unpaid order expires `PAYMENTS_ORDER_TTL_HOURS` (default 24)
+after it was created (`expiresAt`) and can no longer be paid: verify answers
+409 `ORDER_EXPIRED` and the payer creates a new order, priced at what is
+owed then. Before expiring an order the server asks Razorpay about it: a
+payment already **captured** for the order's amount is completed (money
+taken is never dropped); one only **authorised** keeps the order pending
+until it settles. Money that still reaches an expired order (webhook or
+checkout) is not applied: it is recorded once (audit `FEE_LATE_PAYMENT`),
+admins are notified to refund it in Razorpay, and the student / parents are
+told to pay on a new order.
+
+**Reconciliation job.** Every `PAYMENTS_RECONCILE_INTERVAL_MINUTES` (default
+10, 0 = off) orders pending for 15+ minutes are checked with Razorpay
+(`GET /orders/:id/payments`): captured → completed (receipt, notifications,
+audit `via: reconcile`); past `expiresAt` with nothing captured or
+authorised → expired (`fee_payments.status = failed`, remark "Expired: not
+paid in time", audit `FEE_ORDER_EXPIRED`); otherwise left pending. One
+runner at a time (database advisory lock), each order locked with `FOR
+UPDATE SKIP LOCKED`, completion idempotent; a Razorpay error on one order
+leaves it pending for the next run. While online payment is off the job does
+nothing (orders are never expired without asking Razorpay).
 
 **Stale orders.** If a demand is paid some other way while an order is open,
 completing the order allocates only what is still outstanding; the rest is

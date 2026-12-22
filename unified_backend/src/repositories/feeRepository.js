@@ -88,12 +88,64 @@ async function addOrderLine(db, paymentId, demandId, amount, userId) {
   );
 }
 
-async function paymentByOrder(db, orderId, { lock = false } = {}) {
+/** `expired`: still pending and older than ttlMinutes (database clock). */
+async function paymentByOrder(db, orderId, { lock = false, ttlMinutes = 1440 } = {}) {
   const { rows } = await db.query(
-    `SELECT * FROM fee_payments WHERE gateway = $1 AND gateway_order_id = $2 ${lock ? 'FOR UPDATE' : ''}`,
-    [ONLINE_GATEWAY, orderId],
+    `SELECT p.*, (p.status = 'pending' AND p.created_at < NOW() - make_interval(mins => $3::int)) AS expired
+       FROM fee_payments p WHERE p.gateway = $1 AND p.gateway_order_id = $2 ${lock ? 'FOR UPDATE' : ''}`,
+    [ONLINE_GATEWAY, orderId, ttlMinutes],
   );
   return rows[0] || null;
+}
+
+/** Online orders pending for at least minAgeMinutes, oldest first. */
+async function stalePendingOrders(db, minAgeMinutes, limit) {
+  const { rows } = await db.query(
+    `SELECT payment_id FROM fee_payments
+      WHERE gateway = $1 AND status = 'pending' AND gateway_order_id IS NOT NULL
+        AND created_at < NOW() - make_interval(mins => $2::int)
+      ORDER BY created_at LIMIT $3`,
+    [ONLINE_GATEWAY, minAgeMinutes, limit],
+  );
+  return rows.map((r) => r.payment_id);
+}
+
+/** A pending order, locked; null when another runner holds it or it is no longer pending. */
+async function lockPendingOrder(db, paymentId, ttlMinutes) {
+  const { rows } = await db.query(
+    `SELECT p.*, (p.created_at < NOW() - make_interval(mins => $2::int)) AS expired
+       FROM fee_payments p WHERE p.payment_id = $1 AND p.status = 'pending'
+        FOR UPDATE SKIP LOCKED`,
+    [paymentId, ttlMinutes],
+  );
+  return rows[0] || null;
+}
+
+const EXPIRED_REMARK = 'Expired: not paid in time';
+
+async function expireOrder(db, paymentId) {
+  await db.query(
+    `UPDATE fee_payments SET status = 'failed', remarks = $2 WHERE payment_id = $1 AND status = 'pending'`,
+    [paymentId, EXPIRED_REMARK],
+  );
+}
+
+async function lateFlagged(db, paymentId, reference) {
+  const { rows } = await db.query(
+    `SELECT 1 FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1 AND new_value->>'reference' = $2`,
+    [String(paymentId), reference],
+  );
+  return rows.length > 0;
+}
+
+/** Active admin / super_admin accounts (accounts follow-ups). */
+async function adminUsers() {
+  const { rows } = await query(
+    `SELECT DISTINCT ur.user_id FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id
+       JOIN users u ON u.user_id = ur.user_id
+      WHERE ur.is_active AND r.role_name IN ('admin', 'super_admin') AND u.status = 'active'`,
+  );
+  return rows.map((r) => r.user_id);
 }
 
 async function paymentForUpdate(db, paymentId) {
@@ -425,7 +477,7 @@ async function parentUsers(libraryId) {
 }
 
 module.exports = {
-  ONLINE_GATEWAY,
+  ONLINE_GATEWAY, EXPIRED_REMARK, stalePendingOrders, lateFlagged, lockPendingOrder, expireOrder, adminUsers,
   studentHead, dues, payments,
   demandsOf, createPendingOnline, addOrderLine, paymentByOrder, paymentForUpdate, orderLines, completePayment,
   demandForUpdate, allocate, allocations,

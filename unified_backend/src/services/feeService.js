@@ -15,12 +15,23 @@
  * is still outstanding — any excess stays unallocated and is reported), a
  * frozen receipt, notifications, audit.
  *
+ * Expiry and reconciliation: an unpaid order expires after
+ * PAYMENTS_ORDER_TTL_HOURS (default 24) and can no longer be paid — the payer
+ * creates a new order with the amount owed then. Before an order is expired,
+ * Razorpay is asked about it: a captured payment is completed (money taken is
+ * never dropped), an authorised one is left to settle. The reconciliation job
+ * (runReconciliation, every PAYMENTS_RECONCILE_INTERVAL_MINUTES) does this for
+ * every order pending longer than 15 minutes; one runner at a time (advisory
+ * lock), each order under FOR UPDATE SKIP LOCKED. A payment that still
+ * reaches an expired order is flagged (audit FEE_LATE_PAYMENT, admins and
+ * payer notified) for a refund.
+ *
  * Never stored or returned: card / UPI / bank details, keys, signatures. The
  * gateway payment id is returned shortened.
  */
 
 const crypto = require('crypto');
-const { withTransaction, query } = require('../config/db');
+const { withTransaction, query, pool } = require('../config/db');
 const config = require('../config');
 const { ApiError } = require('../utils/response');
 const { logger } = require('../utils/logger');
@@ -38,6 +49,9 @@ const plain = { query };  // reads outside a transaction
 const tx = (userId, fn) => withTransaction(fn, { actorUserId: userId });
 const audit = (db, userId, action, id, details) => facultyRepo.audit(db, userId, action, 'fees', id, details);
 const num = (v) => (v == null ? null : Number(v));
+const ttlMinutes = () => Math.max(1, Math.round(config.payments.orderTtlHours * 60));
+const expiresAt = (createdAt) => new Date(new Date(createdAt).getTime() + ttlMinutes() * 60000).toISOString();
+const RECONCILE_LOCK_SQL = "hashtext('svce_erp_fee_reconcile')";
 
 // ── Money: integer paise, never floats ────────────────────────────────────────
 
@@ -160,7 +174,7 @@ async function createOrder(principal, { studentId, demandIds }) {
 
   return {
     orderId: order.id, paymentId: Number(payment.payment_id), amount: rupees(total), amountPaise: total,
-    currency: 'INR', keyId: gateway.publicKeyId(), mode: 'test',
+    currency: 'INR', keyId: gateway.publicKeyId(), mode: 'test', expiresAt: expiresAt(payment.created_at),
     demands: demands.map((d) => ({ demandId: Number(d.demand_id), head: d.fee_category, amount: d.balance })),
   };
 }
@@ -169,13 +183,14 @@ async function createOrder(principal, { studentId, demandIds }) {
  * Complete a pending online payment (verify endpoint or webhook). Idempotent:
  * already completed with the same gateway payment id → the existing receipt.
  */
-async function completeOnline(db, payment, gatewayPaymentId, actorUserId) {
+async function completeOnline(db, payment, gatewayPaymentId, actorUserId, via) {
   if (payment.status === 'completed' || payment.status === 'refunded') {
     if (payment.gateway_payment_id === gatewayPaymentId) {
       return { payment, receipt: await repo.receiptOfPayment(db, payment.payment_id), alreadyDone: true };
     }
     throw conflict('This order has already been paid with another payment.', 'ORDER_ALREADY_PAID');
   }
+  if (payment.status === 'failed') throw conflict('This order has expired.', 'ORDER_EXPIRED');
   if (payment.status !== 'pending') throw conflict(`This order is ${payment.status}.`, 'ORDER_NOT_PENDING');
 
   const done = await repo.completePayment(db, payment.payment_id, { gatewayPaymentId, paymentDate: todayIso() });
@@ -183,9 +198,51 @@ async function completeOnline(db, payment, gatewayPaymentId, actorUserId) {
   await audit(db, actorUserId, 'FEE_PAYMENT_COMPLETED', done.payment_id, {
     studentId: done.student_id, amount: done.amount_paid, mode: 'Online', reference: shortRef(gatewayPaymentId),
     receiptNumber: result.receipt.receipt_number, unallocated: result.unallocated,
-    via: actorUserId == null ? 'webhook' : 'checkout',
+    via: via || (actorUserId == null ? 'webhook' : 'checkout'),
   });
   return { payment: done, receipt: result.receipt, alreadyDone: false };
+}
+
+/**
+ * Ask Razorpay about a locked, pending order: a captured payment of the
+ * order's amount completes it; past its time with nothing captured or still
+ * authorised, it expires. Otherwise it stays pending.
+ */
+async function settleWithGateway(db, payment, actorUserId, via) {
+  const items = await gateway.orderPayments(payment.gateway_order_id);
+  const due = paise(payment.amount_paid);
+  const captured = items.find((p) => p.status === 'captured' && p.amount === due && (p.currency || 'INR') === 'INR');
+  if (captured) {
+    return { outcome: 'completed', ...(await completeOnline(db, payment, captured.id, actorUserId, via)) };
+  }
+  if (payment.expired && !items.some((p) => p.status === 'authorized' || p.status === 'captured')) {
+    await repo.expireOrder(db, payment.payment_id);
+    await audit(db, actorUserId, 'FEE_ORDER_EXPIRED', payment.payment_id, {
+      orderId: payment.gateway_order_id, studentId: payment.student_id, amount: payment.amount_paid, via,
+    });
+    return { outcome: 'expired' };
+  }
+  return { outcome: 'pending' };
+}
+
+/** Money reached an expired order: record it once and tell accounts and the payer. */
+async function flagLatePayment(db, payment, gatewayPaymentId, via) {
+  const reference = shortRef(gatewayPaymentId);
+  if (await repo.lateFlagged(db, payment.payment_id, reference)) return;
+  await audit(db, null, 'FEE_LATE_PAYMENT', payment.payment_id, {
+    orderId: payment.gateway_order_id, studentId: payment.student_id, amount: payment.amount_paid, reference, via,
+  });
+  const head = await repo.studentHead(payment.student_id);
+  for (const u of await repo.adminUsers()) {
+    await facultyRepo.notify(db, u, 'Fee paid on an expired order',
+      `₹${payment.amount_paid} for ${head.name} (${payment.student_id}) reached expired order ${payment.gateway_order_id} `
+      + `(payment ${reference}). Refund it in Razorpay; the student pays again on a new order.`);
+  }
+  const payers = [await repo.studentUser(payment.student_id), ...(await repo.parentUsers(payment.student_id))];
+  for (const u of new Set(payers.filter((x) => x != null).map(String))) {
+    await facultyRepo.notify(db, u, 'Payment after the order expired',
+      `₹${payment.amount_paid} arrived after the payment order expired. It will be refunded; please pay on a new order.`);
+  }
 }
 
 /** Allocate a completed payment to demand lines (capped at what is outstanding) and issue the receipt. */
@@ -241,9 +298,29 @@ async function verifyOrder(principal, orderId, { razorpayPaymentId, razorpaySign
   }
 
   const r = await tx(principal.userId, async (db) => {
-    const locked = await repo.paymentByOrder(db, orderId, { lock: true });
-    return completeOnline(db, locked, razorpayPaymentId, principal.userId);
+    const locked = await repo.paymentByOrder(db, orderId, { lock: true, ttlMinutes: ttlMinutes() });
+    if (locked.status === 'failed') {
+      // Expired earlier. If Razorpay took the money anyway, flag it for a refund.
+      const items = await gateway.orderPayments(orderId).catch(() => []);
+      const paid = items.find((p) => p.id === razorpayPaymentId && p.status === 'captured');
+      if (paid) await flagLatePayment(db, locked, paid.id, 'checkout');
+      return { expired: true, late: !!paid };
+    }
+    if (locked.status === 'pending' && locked.expired) {
+      const s = await settleWithGateway(db, locked, principal.userId, 'checkout');
+      if (s.outcome === 'completed') return s;
+      return s.outcome === 'expired' ? { expired: true } : { processing: true };
+    }
+    return completeOnline(db, locked, razorpayPaymentId, principal.userId, 'checkout');
   });
+  if (r.expired) {
+    throw conflict(r.late
+      ? 'This order had expired; the payment will be refunded. Create a new order to pay.'
+      : 'This order has expired. Create a new order (the amount owed is recalculated).', 'ORDER_EXPIRED');
+  }
+  if (r.processing) {
+    throw conflict('Razorpay is still processing this payment; the receipt appears once it is confirmed.', 'PAYMENT_PROCESSING');
+  }
   return receiptResult(r);
 }
 
@@ -295,9 +372,9 @@ async function handleWebhook({ rawBody, signature, eventId }) {
     return await tx(null, async (db) => {
       const row = await claim(db);
       if (row.processed_at) return { received: true, duplicate: true };
-      await applyEvent(db, evt.event, payEntity, refundEntity, orderId);
-      await repo.finishEvent(db, row.event_id, null);
-      return { received: true, duplicate: false, applied: true };
+      const note = await applyEvent(db, evt.event, payEntity, refundEntity, orderId);
+      await repo.finishEvent(db, row.event_id, note || null);
+      return { received: true, duplicate: false, applied: !note };
     });
   } catch (err) {
     // Anything unexpected (database down …): nothing was stored, answer 500
@@ -319,13 +396,18 @@ async function handleWebhook({ rawBody, signature, eventId }) {
 async function applyEvent(db, type, payEntity, refundEntity, orderId) {
   if (type === 'payment.captured' || type === 'order.paid') {
     if (!payEntity || !payEntity.id || !orderId) throw badRequest('The event has no payment.');
-    const payment = await repo.paymentByOrder(db, orderId, { lock: true });
+    const payment = await repo.paymentByOrder(db, orderId, { lock: true, ttlMinutes: ttlMinutes() });
     if (!payment) throw notFound(`Unknown order ${orderId}.`);
     if (payEntity.amount !== paise(payment.amount_paid) || (payEntity.currency || 'INR') !== 'INR') {
       throw conflict(`Amount ${payEntity.amount} paise does not match order ${orderId}.`, 'AMOUNT_MISMATCH');
     }
-    await completeOnline(db, payment, payEntity.id, null);
-    return;
+    if (payment.status === 'failed') {
+      await flagLatePayment(db, payment, payEntity.id, 'webhook');
+      return 'paid after the order expired: refund needed';
+    }
+    // Captured before the job expired it: the money was taken, so it counts.
+    await completeOnline(db, payment, payEntity.id, null, 'webhook');
+    return null;
   }
   if (type === 'refund.processed' || type === 'refund.failed') {
     if (!refundEntity || !refundEntity.id) throw badRequest('The event has no refund.');
@@ -341,6 +423,70 @@ async function applyEvent(db, type, payEntity, refundEntity, orderId) {
   }
   // payment.failed and other events are stored only: a failed attempt does
   // not fail the order (the payer can retry on the same order).
+  return null;
+}
+
+// ── Reconciliation job ────────────────────────────────────────────────────────
+
+/**
+ * Settle every online order pending for 15+ minutes with Razorpay. Safe to
+ * run concurrently: a session advisory lock admits one runner, and each order
+ * is re-read under FOR UPDATE SKIP LOCKED in its own transaction. Does
+ * nothing while online payment is off (an order is never expired without
+ * asking Razorpay first).
+ */
+async function runReconciliation({ limit = 200 } = {}) {
+  const result = { locked: false, skipped: null, checked: 0, completed: 0, expired: 0, pending: 0, failed: 0 };
+  const off = gateway.unavailableReason();
+  if (off) return { ...result, skipped: off };
+  const client = await pool.connect();
+  try {
+    const { rows } = await client.query(`SELECT pg_try_advisory_lock(${RECONCILE_LOCK_SQL}) AS ok`);
+    if (!rows[0].ok) return { ...result, locked: true };
+    try {
+      const ids = await repo.stalePendingOrders(client, config.payments.reconcileMinAgeMinutes, limit);
+      for (const id of ids) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await client.query('BEGIN');
+          // eslint-disable-next-line no-await-in-loop
+          const p = await repo.lockPendingOrder(client, id, ttlMinutes());
+          if (p) {
+            result.checked += 1;
+            // eslint-disable-next-line no-await-in-loop
+            const s = await settleWithGateway(client, p, null, 'reconcile');
+            result[s.outcome] += 1;
+          }
+          // eslint-disable-next-line no-await-in-loop
+          await client.query('COMMIT');
+        } catch (err) {
+          // eslint-disable-next-line no-await-in-loop
+          await client.query('ROLLBACK').catch(() => {});
+          result.failed += 1;
+          logger.error(`Fee reconciliation failed for payment ${id}: ${err.message}`);
+        }
+      }
+    } finally {
+      await client.query(`SELECT pg_advisory_unlock(${RECONCILE_LOCK_SQL})`);
+    }
+  } finally {
+    client.release();
+  }
+  if (result.completed || result.expired || result.failed) logger.info(`Fee reconciliation: ${JSON.stringify(result)}`);
+  return result;
+}
+
+let reconcileTimer = null;
+function startReconciliationJob(intervalMinutes) {
+  if (reconcileTimer || !intervalMinutes) return;
+  reconcileTimer = setInterval(() => {
+    runReconciliation().catch((err) => logger.error(`Fee reconciliation run failed: ${err.message}`));
+  }, intervalMinutes * 60 * 1000);
+  if (reconcileTimer.unref) reconcileTimer.unref();
+}
+function stopReconciliationJob() {
+  if (reconcileTimer) clearInterval(reconcileTimer);
+  reconcileTimer = null;
 }
 
 // ── Receipts ──────────────────────────────────────────────────────────────────
@@ -540,4 +686,5 @@ module.exports = {
   myStatement, childStatement, createOrder, verifyOrder, handleWebhook, receipt,
   listStructures, createStructure, updateStructure, generateDemands, adminStatement, offlinePayment,
   addAdjustment, refund, collectionReport,
+  runReconciliation, startReconciliationJob, stopReconciliationJob,
 };

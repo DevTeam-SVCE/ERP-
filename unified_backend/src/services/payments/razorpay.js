@@ -114,7 +114,18 @@ async function refund(paymentId, amountPaise, notes) {
   return { id: r.id, status: ['processed', 'failed'].includes(r.status) ? r.status : 'pending' };
 }
 
+/** Payments made on an order: [{ id, status, amount, currency }] (status created | authorized | captured | refunded | failed). */
+async function orderPayments(orderId) {
+  assertAvailable();
+  const r = await transport('GET', `/orders/${encodeURIComponent(orderId)}/payments`);
+  if (!r || !Array.isArray(r.items)) {
+    throw gatewayError(502, 'The payment gateway returned an unexpected payment list.', 'PAYMENT_GATEWAY_ERROR');
+  }
+  return r.items.map((p) => ({ id: p.id, status: p.status, amount: p.amount, currency: p.currency }));
+}
+
 module.exports = {
+  orderPayments,
   unavailableReason, assertAvailable, verifyPaymentSignature, verifyWebhookSignature, webhookConfigured,
   createOrder, refund, setTransport,
   publicKeyId: () => rz().keyId,

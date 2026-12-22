@@ -87,6 +87,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Results: only published results are returned; no "draft" handling needed. | `GET /student/results` | 3 |
 | ☐ | Fees screen: totals, clearance (`examEligible`), demands (oldest due first, overdue flag), payments with receipt numbers. Amounts are strings with 2 decimals; don't do money maths in floats. | `GET /fees/me` | 9 |
 | ☐ | Pay online (test mode): select open demands → create order → open Razorpay Checkout (`keyId`, `orderId`, `amountPaise`; needs the Razorpay Checkout SDK / `react-native-razorpay`, not in the app yet) → send `razorpay_payment_id` + `razorpay_signature` to verify → show the receipt. Hide the button when `onlinePayment.available` is false; show 503 `PAYMENTS_UNAVAILABLE` / 502 `PAYMENT_GATEWAY_ERROR` messages as given. If verify fails because the app closed, the webhook completes it: refresh the statement. | `POST /fees/orders`, `POST /fees/orders/:orderId/verify` | 9 |
+| ☐ | Order expiry: pass Checkout a `timeout` so it closes before `expiresAt`. On 409 `ORDER_EXPIRED` create a new order (the amount may have changed — show it). On 409 `PAYMENT_PROCESSING` show "being confirmed" and refresh the statement later. A "payment after the order expired" notification means the money will be refunded. | `POST /fees/orders` (`expiresAt`), `/fees/orders/:orderId/verify` | 9 |
 | ☐ | Receipt view (and later PDF). Show `unallocated` when not 0 ("accounts will refund"). | `GET /fees/receipts/:receiptNumber` | 9 |
 
 ## CR (inside the student portal)
@@ -118,6 +119,8 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Student fee lookup and counter payment (cash / DD / NEFT …) with optional per-demand split; prints the receipt. Show `AMOUNT_EXCEEDS_DUE`, `NOTHING_DUE`. | `GET /fees/students/:studentId`, `POST /fees/payments/offline` | 9 |
 | ☐ | Concession / waiver / late fee with a reason. Refunds: ask for the demand when the API answers `DEMAND_REQUIRED` (it lists them). Show 409 `FINANCIAL_RECORD_IMMUTABLE` messages as given. | `POST /fees/adjustments`, `POST /fees/refunds` | 9 |
 | ☐ | Collection report by department / program / head. | `GET /fees/reports/collection` | 9 |
+| ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
+| ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear` ("2024-2025", "26-27" …). Send `YYYY-YY` (e.g. `2026-27`) — required before the academic-year proposal's CHECK is applied. | `POST/PUT /students` | 9 |
 
 ## HOD portal
 
