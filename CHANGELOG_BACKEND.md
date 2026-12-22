@@ -527,6 +527,16 @@ rules, Enrolled-only demands) — each caught.
   idempotent verify, excess refund limits, nothing-owed refund); 7 mutation
   checks caught.
 
+### Follow-up — dean "Academic eligibility"
+
+- Dean eligibility is labelled "Academic eligibility" (`labels`, key
+  `academicEligibility`). A student whom exam_feed holds for a non-academic
+  reason (fees) shows as "Not Eligible – non-academic hold" (reason
+  "Non-academic hold"), never "Eligible"; fees are not named. New count
+  `notEligibleNonAcademicHold`; `result` filter accepts the new value.
+- Tests: dean cases updated, plus "never Eligible where exam_feed says Not
+  Eligible" over every student; 3 mutation checks caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

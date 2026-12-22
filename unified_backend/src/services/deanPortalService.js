@@ -3,9 +3,10 @@
  *
  * College-wide academics, read-only: attendance, IA / CIE, approval
  * workflows, eligibility, results. No fee data at all (decision Q3): the
- * eligibility shown is the ACADEMIC result — exam_feed's reasons without the
- * fee ones, and the result recomputed from what is left (a student blocked
- * only by fees shows as Eligible here). Per-student marks are the APPROVED
+ * eligibility shown is labelled "Academic eligibility" — exam_feed's reasons
+ * without the fee ones and the result recomputed from them; a student the
+ * official result holds for a non-academic reason shows as "Not Eligible –
+ * non-academic hold" (never "Eligible"). Per-student marks are the APPROVED
  * CIE only (exam_feed); unapproved marks stay with the HOD. Requests
  * escalated to the dean are in GET /requests/inbox.
  */
@@ -21,8 +22,12 @@ const TZ = (config.college && config.college.timezone) || 'Asia/Kolkata';
 const num = (v) => (v == null ? null : Number(v));
 const pct = (part, whole) => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : null);
 const notFound = (what) => new ApiError(404, what, null, 'NOT_FOUND');
-const RESULTS = { Eligible: 'eligible', Condonation: 'condonation', 'Not Eligible': 'notEligible', 'Marks pending': 'marksPending' };
-const emptyElig = () => ({ eligible: 0, condonation: 0, notEligible: 0, marksPending: 0 });
+const RESULTS = {
+  Eligible: 'eligible', Condonation: 'condonation', 'Not Eligible': 'notEligible',
+  [repo.NON_ACADEMIC_HOLD]: 'notEligibleNonAcademicHold', 'Marks pending': 'marksPending',
+};
+const emptyElig = () => ({ eligible: 0, condonation: 0, notEligible: 0, notEligibleNonAcademicHold: 0, marksPending: 0 });
+const LABELS = { academicEligibility: 'Academic eligibility', nonAcademicHold: repo.NON_ACADEMIC_HOLD };
 
 const page = (q) => ({ page: q.page || 1, pageSize: q.pageSize || 50 });
 const meta = (rows, p) => ({ ...p, total: rows.length ? Number(rows[0].total) : 0 });
@@ -51,7 +56,7 @@ const deptItem = (d, elig, pass) => ({
   iaApprovedSections: d.ia_approved_sections, attendanceFinalisedSections: d.attendance_finalised_sections,
   waitingOnHod: d.waiting_on_hod,
   subjects: d.subjects, ciePercentApproved: pct(d.subjects_approved, d.subjects), belowMinCie: d.below_min_cie,
-  eligibility: elig.get(String(d.department_id)) || emptyElig(),
+  academicEligibility: elig.get(String(d.department_id)) || emptyElig(),
   lastResultsPassPercent: pass.has(String(d.department_id)) ? num(pass.get(String(d.department_id))) : null,
 });
 
@@ -76,6 +81,7 @@ async function dashboard(principal, q) {
   const sum = (k) => stats.reduce((t, d) => t + Number(d[k]), 0);
   return {
     academicYear: c.year,
+    labels: LABELS,
     thresholds: { minAttendance: c.minAttendance, minCie: c.minCie },
     college: {
       attendancePercent: pct(sum('present'), sum('total')), belowMinStudents: sum('below_min_students'),
@@ -103,12 +109,13 @@ async function departmentAcademics(departmentId, q) {
   const secElig = eligibilityBy(elig, 'section_id');
   return {
     academicYear: c.year,
+    labels: LABELS,
     department: deptItem(stats[0], deptElig, new Map(pass.map((r) => [String(r.department_id), r.pass_percent]))),
     sections: sections.map((s) => ({
       sectionId: Number(s.section_id), label: s.label, semester: s.semester_number, students: s.students,
       subjects: s.subjects, classTeacher: s.class_teacher, attendancePercent: num(s.attendance_percent),
       iaStatus: s.ia_status || 'open', attendanceStatus: s.attendance_status || 'open',
-      eligibility: secElig.get(String(s.section_id)) || emptyElig(),
+      academicEligibility: secElig.get(String(s.section_id)) || emptyElig(),
     })),
   };
 }
@@ -129,6 +136,7 @@ async function sectionAcademics(sectionId, q) {
   const eligBy = new Map(elig.map((e) => [e.library_id, e]));
   return {
     academicYear: c.year,
+    labels: LABELS,
     section: { sectionId: Number(sec.section_id), label: sec.label, departmentId: Number(sec.department_id), semester: sec.semester_number },
     thresholds: { minAttendance: c.minAttendance, minCie: c.minCie },
     subjects: subjects.map((s) => ({
@@ -143,7 +151,7 @@ async function sectionAcademics(sectionId, q) {
         libraryId: st.library_id, usn: st.usn, name: st.name, attendancePercent: num(st.percent),
         belowMinAttendance: st.percent != null && Number(st.percent) < c.minAttendance,
         approvedCie: cieBy.get(st.library_id) || {},
-        eligibility: e ? { result: e.academic_result, reasons: e.academic_reasons } : null,
+        academicEligibility: e ? { result: e.academic_result, reasons: e.academic_reasons } : null,
       };
     }),
   };
@@ -167,7 +175,9 @@ async function eligibility(q) {
   for (const r of counts) { const f = RESULTS[r.academic_result]; if (f) total[f] += r.n; }
   return {
     academicYear: c.year,
-    basis: 'academic',  // fee clearance is not included (dean sees no fee data)
+    label: LABELS.academicEligibility,
+    basis: 'academic',  // no fee data for the dean (Q3); official holds shown as non-academic
+    labels: LABELS,
     counts: total,
     items: rows.map((r) => ({
       libraryId: r.library_id, usn: r.usn, name: r.name, section: r.section, result: r.academic_result, reasons: r.academic_reasons,

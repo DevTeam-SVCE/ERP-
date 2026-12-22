@@ -7,11 +7,20 @@ for this; their faculty session → 403). Scope: academics, college-wide,
 [FRONTEND_CHANGES.md](../FRONTEND_CHANGES.md).
 
 **No fee data (decision Q3).** The dean gets no fee API (`/api/fees` → 403)
-and no amounts anywhere. Eligibility is shown on an **academic basis**:
-exam_feed's reasons without the fee ones ("Fee balance …", "No fee record
-…"), and the result recomputed from what is left — a student blocked only by
-fees shows as `Eligible` here (`basis: "academic"`). The official result,
-fee clearance included, stays with exam_feed, the principal and the student.
+and no amounts anywhere. Eligibility is labelled **"Academic eligibility"**
+(`labels.academicEligibility`, key `academicEligibility`, `basis:
+"academic"`): exam_feed's reasons without the fee ones, and the result
+recomputed from them. It never contradicts the official result:
+
+| Official (exam_feed) | Academic block? | Dean sees |
+|---|---|---|
+| Not Eligible | no (held by fees only) | **`Not Eligible – non-academic hold`**, reason "Non-academic hold" |
+| Not Eligible | yes | `Not Eligible` with the academic reasons (+ "Non-academic hold" if also held) |
+| Condonation / Eligible / Marks pending | — | the same |
+
+Fees are never named: the hold is applied exactly when exam_feed blocks on
+fees (fee clearance required and a blocking balance). Counts:
+`{ eligible, condonation, notEligible, notEligibleNonAcademicHold, marksPending }`.
 
 Per-student marks are the **approved** CIE only (both workflow levels, as
 exam_feed); unapproved marks are visible only as per-subject progress
@@ -24,7 +33,7 @@ exam_feed); unapproved marks are visible only as per-subject progress
 | GET | `/dean/departments/:departmentId/academics` | department row + per section: students, subjects, class teacher, attendance %, IA / attendance workflow status, academic eligibility counts |
 | GET | `/dean/sections/:sectionId/academics` | per subject (teacher, periods, attendance %, workflow status, CIE progress) and per student (attendance %, approved CIE by subject, academic eligibility with reasons) — names included |
 | GET | `/dean/workflows?status=&kind=&departmentId=&page=&pageSize=` | every section's IA / attendance workflow; waiting ones first, with `waitingOn` (HOD or class teacher) and `waitingDays` |
-| GET | `/dean/eligibility?departmentId=&sectionId=&result=&page=&pageSize=` | academic counts + list (`result`: Eligible, Condonation, Not Eligible, Marks pending) |
+| GET | `/dean/eligibility?departmentId=&sectionId=&result=&page=&pageSize=` | `label: "Academic eligibility"`, counts + list (`result`: Eligible, Condonation, Not Eligible, Not Eligible – non-academic hold, Marks pending) |
 | GET | `/dean/results?academicYear=&departmentId=&groupBy=department|semester|subject` | published results only; latest attempt per student × subject × exam; pass % = pass / (pass + fail + absent) |
 | — | requests | `GET /requests/inbox` — academic requests escalated to the dean |
 
@@ -37,6 +46,7 @@ exam_feed); unapproved marks are visible only as per-subject progress
   "success": true,
   "data": {
     "academicYear": "2026-27",
+    "labels": { "academicEligibility": "Academic eligibility", "nonAcademicHold": "Not Eligible – non-academic hold" },
     "thresholds": { "minAttendance": 85, "minCie": 20 },
     "college": { "attendancePercent": 85.7, "belowMinStudents": 214, "ciePercentApproved": 46.0, "belowMinCie": 63,
                  "sectionsWaitingOnHod": 5 },
@@ -44,7 +54,7 @@ exam_feed); unapproved marks are visible only as per-subject progress
       { "departmentId": 1, "code": "CSE", "name": "Computer Science", "students": 412, "sections": 8,
         "attendancePercent": 86.2, "belowMinStudents": 37, "iaApprovedSections": 3, "attendanceFinalisedSections": 0,
         "waitingOnHod": 2, "subjects": 48, "ciePercentApproved": 37.5, "belowMinCie": 12,
-        "eligibility": { "eligible": 0, "condonation": 0, "notEligible": 0, "marksPending": 412 },
+        "academicEligibility": { "eligible": 0, "condonation": 0, "notEligible": 0, "notEligibleNonAcademicHold": 0, "marksPending": 412 },
         "lastResultsPassPercent": 81.4 }
     ],
     "workflowBottlenecks": [

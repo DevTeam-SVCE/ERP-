@@ -2,8 +2,8 @@
  * Phase 3 step 10 — dean portal (docs/api/dean.md).
  *
  * Dean-portal sessions only; college-wide academics, read-only; workflow
- * bottlenecks; eligibility ACADEMIC only (Q3: no fee data — a student blocked
- * only by fees shows as Eligible, no fee reason, no amounts anywhere);
+ * bottlenecks; "Academic eligibility" (Q3: no fee data — a student held
+ * only by fees shows as "Not Eligible – non-academic hold", never Eligible);
  * approved CIE only per student; results pass % from published results.
  */
 
@@ -125,7 +125,8 @@ test('dean portal', { skip: SKIP }, async (t) => {
       assert.equal(jt.attendanceFinalisedSections, 1);
       assert.equal(jt.ciePercentApproved, 100);
       assert.equal(jt.belowMinCie, 1);
-      assert.deepEqual(jt.eligibility, { eligible: 2, condonation: 0, notEligible: 1, marksPending: 0 });
+      assert.deepEqual(jt.academicEligibility, { eligible: 1, condonation: 0, notEligible: 1, notEligibleNonAcademicHold: 1, marksPending: 0 });
+      assert.deepEqual(d.labels, { academicEligibility: 'Academic eligibility', nonAcademicHold: 'Not Eligible – non-academic hold' });
       assert.equal(jt.lastResultsPassPercent, 50, 'published only: 1 of 2');
       const ju = d.departments.find((x) => x.code === 'TJU');
       assert.equal(ju.waitingOnHod, 1);
@@ -144,16 +145,20 @@ test('dean portal', { skip: SKIP }, async (t) => {
       assert.ok(!NO_FEE.test(dep.text));
       assert.deepEqual(dep.body.data.sections.map((x) => [x.sectionId, x.iaStatus, x.attendanceStatus]),
         [[Number(S.sectionId), 'approved', 'approved']]);
-      assert.deepEqual(dep.body.data.sections[0].eligibility, { eligible: 2, condonation: 0, notEligible: 1, marksPending: 0 });
+      assert.deepEqual(dep.body.data.sections[0].academicEligibility, { eligible: 1, condonation: 0, notEligible: 1, notEligibleNonAcademicHold: 1, marksPending: 0 });
+      assert.equal(dep.body.data.labels.academicEligibility, 'Academic eligibility');
       assert.equal((await get('/departments/99999999/academics')).status, 404);
 
       const sec = await get(`/sections/${S.sectionId}/academics?academicYear=${S.year}`);
       assert.equal(sec.status, 200, sec.text);
       assert.ok(!NO_FEE.test(sec.text));
       const by = Object.fromEntries(sec.body.data.students.map((x) => [x.libraryId, x]));
-      assert.equal(by[s3].eligibility.result, 'Eligible', 'blocked only by fees → Eligible here');
-      assert.equal(by[s2].eligibility.result, 'Not Eligible');
-      assert.ok(by[s2].eligibility.reasons.some((x) => x.startsWith('Attendance below')));
+      assert.equal(by[s3].academicEligibility.result, 'Not Eligible – non-academic hold', 'held only by fees: never Eligible');
+      assert.deepEqual(by[s3].academicEligibility.reasons, ['Non-academic hold']);
+      assert.equal(by[s1].academicEligibility.result, 'Eligible');
+      assert.equal(by[s2].academicEligibility.result, 'Not Eligible');
+      assert.ok(by[s2].academicEligibility.reasons.some((x) => x.startsWith('Attendance below')));
+      assert.ok(!by[s2].academicEligibility.reasons.includes('Non-academic hold'), 'no hold: S2 owes nothing (no fee record is not a block)');
       assert.equal(by[s2].belowMinAttendance, true);
       assert.ok(by[s1].approvedCie[`T${'JT'}301`] > 0);
       // JU marks are entered but not approved: not shown per student.
@@ -184,7 +189,16 @@ test('dean portal', { skip: SKIP }, async (t) => {
       assert.equal(r.status, 200);
       assert.ok(!NO_FEE.test(r.text));
       assert.equal(r.body.data.basis, 'academic');
-      assert.deepEqual(r.body.data.counts, { eligible: 2, condonation: 0, notEligible: 1, marksPending: 0 });
+      assert.equal(r.body.data.label, 'Academic eligibility');
+      assert.deepEqual(r.body.data.counts, { eligible: 1, condonation: 0, notEligible: 1, notEligibleNonAcademicHold: 1, marksPending: 0 });
+      const held = (await get(`/eligibility?academicYear=${S.year}&result=${encodeURIComponent('Not Eligible – non-academic hold')}&departmentId=${S.departmentId}`)).body.data;
+      assert.deepEqual(held.items.map((x) => [x.libraryId, x.result]), [[s3, 'Not Eligible – non-academic hold']]);
+      // Never Eligible where exam_feed says Not Eligible.
+      const all = (await get(`/eligibility?academicYear=${S.year}&pageSize=200`)).body.data.items;
+      const official = new Map((await sql('SELECT library_id, result FROM exam_feed.v_exam_eligibility WHERE academic_year = $1', [S.year])).rows.map((x) => [x.library_id, x.result]));
+      for (const x of all) {
+        if (official.get(x.libraryId) === 'Not Eligible') assert.ok(x.result.startsWith('Not Eligible'), x.libraryId);
+      }
       const ne = (await get(`/eligibility?academicYear=${S.year}&departmentId=${S.departmentId}&result=Not%20Eligible`)).body.data;
       assert.deepEqual(ne.items.map((x) => x.libraryId), [s2]);
       assert.equal(ne.meta.total, 1);

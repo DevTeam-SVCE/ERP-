@@ -12,6 +12,6 @@ module.exports = {
     query('status').optional().isIn(['open', 'submitted_to_hod', 'returned_to_class_teacher', 'approved', 'reopened']),
     query('kind').optional().isIn(['IA', 'ATTENDANCE'])],
   eligibility: [year, dept, ...paging, query('sectionId').optional().isInt({ min: 1 }).toInt(),
-    query('result').optional().isIn(['Eligible', 'Condonation', 'Not Eligible', 'Marks pending'])],
+    query('result').optional().isIn(['Eligible', 'Condonation', 'Not Eligible', 'Not Eligible – non-academic hold', 'Marks pending'])],
   results: [year, dept, query('groupBy').optional().isIn(['department', 'semester', 'subject'])],
 };

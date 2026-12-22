@@ -143,7 +143,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Dashboard: college figures, department table, workflow bottlenecks (who it waits on, days), request counts. | `GET /dean/dashboard` | 10 |
 | ☐ | Department → sections → section drill-down (subjects, students with approved CIE and academic eligibility). | `GET /dean/departments/:id/academics`, `GET /dean/sections/:id/academics` | 10 |
 | ☐ | Workflow list with status / kind / department filters. | `GET /dean/workflows` | 10 |
-| ☐ | Eligibility screen: label it **"academic eligibility (fees not included)"** — the dean never sees fee status. | `GET /dean/eligibility` | 10 |
+| ☐ | Eligibility everywhere in the dean portal: title **"Academic eligibility"** (use `labels.academicEligibility`). Show the result as given, including **"Not Eligible – non-academic hold"** (own colour, never shown as eligible); don't mention fees. Counts include `notEligibleNonAcademicHold`. Field names: `academicEligibility`. | `GET /dean/eligibility`, `/dean/dashboard`, `/dean/departments/:id/academics`, `/dean/sections/:id/academics` | 10+ |
 | ☐ | Results pass % by department / semester / subject. | `GET /dean/results` | 10 |
 | ☐ | Requests inbox (academic requests escalated to the dean). | `GET /requests/inbox` | 2, 10 |
 

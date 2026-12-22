@@ -73,13 +73,23 @@ async function departmentStats(year, minAttendance, minCie, departmentId = null)
 // ── Eligibility, academic only ───────────────────────────────────────────────
 
 /** exam_feed eligibility with fee reasons removed and the result recomputed without them. */
+/**
+ * Academic eligibility (dean): exam_feed's reasons without the fee ones. The
+ * official result is never contradicted: officially Not Eligible with no
+ * academic block → 'Not Eligible – non-academic hold' (reason "Non-academic
+ * hold", no fee wording); never 'Eligible' when the official result is not.
+ */
+const NON_ACADEMIC_HOLD = 'Not Eligible – non-academic hold';
 const ACADEMIC_ELIGIBILITY = `
   SELECT e.library_id, e.usn, e.name, e.academic_year, st.department_id, st.section_id,
-         ar.reasons AS academic_reasons,
+         -- The official non-academic block (exam_feed: fee clearance required and a blocking balance).
+         CASE WHEN e.result = 'Not Eligible' AND e.require_fee_paid AND COALESCE(e.fee_blocking_balance, 0) > 0
+              THEN ar.reasons || ARRAY['Non-academic hold'] ELSE ar.reasons END AS academic_reasons,
          CASE
            WHEN e.result = 'Marks pending' THEN 'Marks pending'
            WHEN EXISTS (SELECT 1 FROM unnest(ar.reasons) r
                          WHERE r = 'USN not assigned' OR r LIKE 'CIE below %' OR r LIKE 'Attendance below %') THEN 'Not Eligible'
+           WHEN e.result = 'Not Eligible' THEN '${NON_ACADEMIC_HOLD}'
            WHEN EXISTS (SELECT 1 FROM unnest(ar.reasons) r WHERE r LIKE '%(condonation)%') THEN 'Condonation'
            ELSE 'Eligible'
          END AS academic_result
@@ -257,6 +267,7 @@ async function lastPassPercent() {
 }
 
 module.exports = {
+  NON_ACADEMIC_HOLD,
   collegeYear, departmentExists, departmentStats,
   eligibilityCounts, eligibilityList, sectionEligibility, studentEligibility,
   section, approvedCie, workflows, results, lastPassPercent,
