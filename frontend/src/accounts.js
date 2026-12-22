@@ -1,48 +1,91 @@
-// Demo accounts. Replace with a real backend login later.
-// The role decides which portal opens after login.
-export const ACCOUNTS = [
-  { email: "cr@svcengg.edu.in", password: "Cr@12345", role: "cr" },
-  { email: "1ve24cs080@svcengg.edu.in", password: "Cr@12345", role: "cr" },
-  { email: "labtech@svcengg.edu.in", password: "Lab@12345", role: "lab" },
-  { email: "md@svcengg.edu.in", password: "Md@12345", role: "md" },
-  { email: "dean@svcengg.edu.in", password: "Dean@12345", role: "dean" },
-  { email: "faculty@svcengg.edu.in", password: "Faculty@12345", role: "faculty" },
-  { email: "ananya.rao@svce.ac.in", password: "Faculty@12345", role: "faculty" },
-  { email: "student@svcengg.edu.in", password: "Student@12345", role: "student" },
-  { email: "nisarga.l@svce.ac.in", password: "Student@12345", role: "student" },
-  { email: "principal@svcengg.edu.in", password: "Principal@12345", role: "principal" },
-  { email: "principal@svce.edu.in", password: "Principal@12345", role: "principal" },
+// Real login against unified_backend (POST /api/auth/login). The portal the
+// user opens, and the roles they hold, always come from the server: nothing
+// here decides a role.
+import { api, ApiError, refresh, setAccessToken } from "./api/client";
+
+// The portals this frontend has screens for. The backend needs the portal at
+// login and refuses it unless the user actively holds its role.
+// "cr" is not a backend portal: a class representative logs in to the
+// student portal and must hold the server role "cr".
+export const LOGIN_PORTALS = [
+  { value: "student", label: "Student", hint: "USN (or library ID while you have no USN)" },
+  { value: "cr", label: "Class Representative", hint: "USN (or library ID while you have no USN)" },
+  { value: "faculty", label: "Faculty", hint: "Username or college email" },
+  { value: "lab", label: "Lab Technician", hint: "Username or college email" },
+  { value: "principal", label: "Principal", hint: "Username or college email" },
+  { value: "dean", label: "Dean", hint: "Username or college email" },
+  { value: "md", label: "Managing Director", hint: "Username or college email" },
 ];
 
-// Where each role lands after login.
+// Where each frontend role lands after login.
 export const HOME = { cr: "/", lab: "/lab", md: "/md", dean: "/dean", faculty: "/faculty", student: "/student", principal: "/principal" };
 export const homeFor = (role) => HOME[role] || "/login";
 
-// Passwords changed from the Change Password screen are remembered in this browser (demo only).
-const KEY = "erp-pw";
-const overrides = () => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}");
-  } catch {
-    return {};
-  }
-};
-
-export function authenticate(email, password) {
-  const e = email.trim().toLowerCase();
-  const acc = ACCOUNTS.find((a) => a.email === e);
-  if (!acc) return null;
-  return (overrides()[e] ?? acc.password) === password ? acc : null;
+/** Frontend role from the server's user: the session's portal (plus "cr" when chosen and held). */
+export function roleOf(user, wanted) {
+  if (!user) return null;
+  if (wanted === "cr") return user.roles?.some((r) => r.role === "cr") ? "cr" : null;
+  return HOME[user.portal] ? user.portal : null;
 }
 
-export function updatePassword(email, newPassword) {
-  const e = email.trim().toLowerCase();
-  const role = ACCOUNTS.find((a) => a.email === e)?.role;
-  const next = overrides();
-  ACCOUNTS.filter((a) => a.role === role).forEach((a) => { next[a.email] = newPassword; });
+const MESSAGES = {
+  INVALID_CREDENTIALS: "Wrong login or password, or this account cannot open this portal.",
+  ACCOUNT_LOCKED: "Too many failed attempts. Try again in 15 minutes.",
+  RATE_LIMITED: "Too many attempts. Wait a minute and try again.",
+  NETWORK_ERROR: "Cannot reach the server. Check that the backend is running.",
+};
+export const messageFor = (e) => (e instanceof ApiError && MESSAGES[e.code]) || e?.message || "Login failed.";
+
+/**
+ * Log in. Resolves to { user, role }. Throws with a user-facing message.
+ * For "cr" the student portal is used and the server must list the cr role.
+ */
+export async function login({ portal, identifier, password }) {
+  const serverPortal = portal === "cr" ? "student" : portal;
+  let data;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* ignore */
+    data = await api.post("/auth/login", { portal: serverPortal, identifier, password, client: "web" });
+  } catch (e) {
+    throw new Error(messageFor(e));
   }
+  setAccessToken(data.accessToken);
+  const user = data.user;
+  const role = roleOf(user, portal);
+  if (!role) {
+    await logout();
+    throw new Error(portal === "cr"
+      ? "This account is not a class representative."
+      : "This portal is not available in this app yet.");
+  }
+  return { user, role };
+}
+
+/** After a reload: use the refresh cookie, then ask the server who we are. */
+export async function restoreSession(wanted) {
+  const auth = await refresh();
+  if (!auth) return null;
+  try {
+    const me = await api.get("/auth/me");
+    return { user: me, role: roleOf(me, wanted) };
+  } catch {
+    return null;
+  }
+}
+
+export async function me() {
+  return api.get("/auth/me");
+}
+
+export async function logout() {
+  try {
+    await api.post("/auth/logout");
+  } catch {
+    /* the session may already be gone */
+  }
+  setAccessToken(null);
+}
+
+/** Change the password. The server checks the current one and the policy. */
+export async function changePassword(currentPassword, newPassword) {
+  return api.post("/auth/change-password", { currentPassword, newPassword });
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, EyeOff, Paperclip, Plus, Search, ShieldAlert } from "lucide-react";
 import { useApp } from "../store";
-import { authenticate, updatePassword } from "../accounts";
+import { changePassword } from "../accounts";
 import { useFac } from "./FacContext";
 import { TODAY_ISO, fmtLong } from "./facData";
 import { FcHead, Sel } from "./FacCommon";
@@ -180,25 +180,36 @@ export function EditProfile() {
 }
 
 /* ---------------- Change password ---------------- */
-const RULES = [["At least 8 characters", (p) => p.length >= 8], ["One uppercase letter (A–Z)", (p) => /[A-Z]/.test(p)], ["One lowercase letter (a–z)", (p) => /[a-z]/.test(p)], ["At least one number (0–9)", (p) => /\d/.test(p)], ["At least one special character", (p) => /[^A-Za-z0-9]/.test(p)]];
+// The server's password policy (POST /auth/change-password checks it again).
+const RULES = [["8–100 characters", (p) => p.length >= 8 && p.length <= 100], ["At least one letter", (p) => /[A-Za-z]/.test(p)], ["At least one number (0–9)", (p) => /\d/.test(p)]];
 export function ChangePassword() {
-  const { email } = useApp();
   const { openModal, log } = useFac();
   const nav = useNavigate();
   const [cur, setCur] = useState(""); const [nw, setNw] = useState(""); const [cf, setCf] = useState("");
   const [show, setShow] = useState({}); const [err, setErr] = useState({});
   const eye = (k) => (<button type="button" className="fc-eye" aria-label={show[k] ? "Hide password" : "Show password"} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{show[k] ? <EyeOff size={13} /> : <Eye size={13} />}</button>);
   const pw = (label, k, v, set, e) => (<label className="mfield"><span className="mlabel">{label}</span><span className="fc-pw"><input className="input" type={show[k] ? "text" : "password"} value={v} autoComplete={k === "cur" ? "current-password" : "new-password"} onChange={(x) => set(x.target.value)} />{eye(k)}</span>{e && <span className="field-error">{e}</span>}</label>);
-  const submit = (e) => {
+  const [saving, setSaving] = useState(false);
+  const submit = async (e) => {
     e.preventDefault();
     const er = {};
-    if (!authenticate(email, cur)) er.cur = "Current password is incorrect.";
+    if (!cur) er.cur = "Enter your current password.";
     if (!RULES.every(([, t]) => t(nw))) er.nw = "New password does not meet all requirements.";
     else if (nw === cur) er.nw = "New password must be different from the current password.";
     if (cf !== nw) er.cf = "Passwords do not match.";
     setErr(er); if (Object.keys(er).length) return;
-    updatePassword(email, nw); log("Changed account password", "Profile & Account", "Account · Security");
-    openModal("dialog", { title: "Password Updated", text: "Your password has been updated successfully. Use the new password the next time you log in. It is remembered in this browser (demo).", actions: [{ label: "Back to dashboard", primary: true, onClick: () => nav("/faculty") }] });
+    setSaving(true);
+    try {
+      await changePassword(cur, nw);
+    } catch (x) {
+      const field = Array.isArray(x?.details) && x.details[0]?.field === "currentPassword" ? "cur" : "nw";
+      setErr({ [field]: x?.message || "Could not change the password." });
+      return;
+    } finally {
+      setSaving(false);
+    }
+    log("Changed account password", "Profile & Account", "Account · Security");
+    openModal("dialog", { title: "Password Updated", text: "Your password has been changed. Your other sessions were signed out.", actions: [{ label: "Back to dashboard", primary: true, onClick: () => nav("/faculty") }] });
   };
   return (<div className="fc-narrow">
     <button className="link" onClick={() => nav("/faculty")}><ArrowLeft size={12} /> Back to dashboard</button>
@@ -208,6 +219,6 @@ export function ChangePassword() {
         {pw("Current Password", "cur", cur, setCur, err.cur)}{pw("New Password", "nw", nw, setNw, err.nw)}
         <div className="fc-req"><b>Password requirements</b><ul>{RULES.map(([l, t]) => (<li key={l} className={t(nw) ? "ok" : ""}>{t(nw) ? "✓" : "•"} {l}</li>))}</ul></div>
         {pw("Confirm New Password", "cf", cf, setCf, err.cf)}<small className="faint">Please make sure both new password fields match.</small>
-        <div className="modal-actions"><button type="button" className="btn" onClick={() => nav("/faculty")}>Cancel</button><button className="btn btn-primary" type="submit">Update Password</button></div>
+        <div className="modal-actions"><button type="button" className="btn" onClick={() => nav("/faculty")}>Cancel</button><button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Update Password"}</button></div>
       </form></section></div>);
 }

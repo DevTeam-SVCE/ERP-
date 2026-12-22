@@ -91,7 +91,8 @@ body {
 
 .theme-toggle:focus-visible,
 .login-btn:focus-visible,
-.input-wrap input:focus-visible {
+.input-wrap input:focus-visible,
+.input-wrap select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -189,7 +190,8 @@ body {
   pointer-events: none;
 }
 
-.input-wrap input {
+.input-wrap input,
+.input-wrap select {
   width: 100%;
   height: 36px;
   padding: 0 10px 0 32px;

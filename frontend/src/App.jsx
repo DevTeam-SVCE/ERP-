@@ -1,8 +1,9 @@
 import { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppProvider, useApp } from "./store";
 import { useTheme } from "./theme";
-import { authenticate, homeFor } from "./accounts";
+import { homeFor, login as serverLogin } from "./accounts";
+import ChangePasswordPage from "./ChangePasswordPage";
 import LoginPage from "./LoginPage";
 import Shell from "./components/Shell";
 import LabShell from "./lab/LabShell";
@@ -21,19 +22,41 @@ const StudentPortal = lazy(() => import("./student/StudentApp"));
 const PrincipalPortal = lazy(() => import("./principal/PrincipalApp"));
 
 function LoginRoute() {
-  const { role, login } = useApp();
+  const { role, login, session } = useApp();
   const nav = useNavigate();
   if (role) return <Navigate to={homeFor(role)} replace />;
 
-  // TODO: replace with a real API call. The server should return the user's role.
-  const handleLogin = async ({ username, password }) => {
-    await new Promise((r) => setTimeout(r, 300));
-    const user = authenticate(username, password);
-    if (!user) throw new Error("Invalid email or password.");
-    login(user.role, user.email);
-    nav(homeFor(user.role), { replace: true });
+  // POST /api/auth/login. The portal opened and the roles come from the server.
+  const handleLogin = async ({ portal, username, password }) => {
+    const { user, role: r } = await serverLogin({ portal, identifier: username, password });
+    login(user, r, portal);
+    nav(user.mustChangePassword ? "/change-password" : homeFor(r), { replace: true });
   };
-  return <LoginPage onLogin={handleLogin} />;
+  return <LoginPage onLogin={handleLogin} notice={session.ended ? "Your session has ended. Please log in again." : ""} />;
+}
+
+// Waits for the session restore, then keeps a user whose password must be
+// changed on the change-password screen (the server refuses everything else).
+function AuthGate({ children }) {
+  const { session, user, role, logout, refreshUser } = useApp();
+  const { pathname } = useLocation();
+  const nav = useNavigate();
+  if (!session.ready) {
+    return <div style={{ display: "grid", placeItems: "center", minHeight: "100vh", fontFamily: "system-ui", color: "#666" }}>Loading…</div>;
+  }
+  if (user?.mustChangePassword) {
+    if (pathname !== "/change-password") return <Navigate to="/change-password" replace />;
+    return (
+      <Scoped>
+        <ChangePasswordPage
+          onDone={async () => { const u = await refreshUser(); nav(u.mustChangePassword ? "/change-password" : homeFor(role), { replace: true }); }}
+          onLogout={async () => { await logout(); nav("/login", { replace: true }); }}
+        />
+      </Scoped>
+    );
+  }
+  if (pathname === "/change-password") return <Navigate to={role ? homeFor(role) : "/login"} replace />;
+  return children;
 }
 
 // Wrapper that scopes the CR / Lab / Login styles (see scope-css.js).
@@ -46,7 +69,7 @@ function ExternalPortal({ need, Portal }) {
   if (role !== need) return <Navigate to={role ? homeFor(role) : "/login"} replace />;
   return (
     <Suspense fallback={null}>
-      <Portal onSignOut={() => { logout(); nav("/logged-out", { replace: true }); }} />
+      <Portal onSignOut={async () => { await logout(); nav("/logged-out", { replace: true }); }} />
     </Suspense>
   );
 }
@@ -55,6 +78,7 @@ export default function App() {
   useTheme(); // applies saved light/dark theme on every page
   return (
     <AppProvider>
+      <AuthGate>
       <Routes>
         <Route path="/login" element={<Scoped><LoginRoute /></Scoped>} />
         <Route path="/logged-out" element={<Scoped><LoggedOut /></Scoped>} />
@@ -120,8 +144,10 @@ export default function App() {
           <Route path="preferences" element={<NotificationPrefs />} />
           <Route path="help" element={<Help />} />
         </Route>
+        <Route path="/change-password" element={null} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </AuthGate>
     </AppProvider>
   );
 }

@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { useTheme } from "./theme";
-import { AtSign, Lock, LogIn, Moon, Sun, User } from "lucide-react";
+import { AtSign, Lock, LogIn, Moon, Sun, User, Users } from "lucide-react";
+import { LOGIN_PORTALS } from "./accounts";
 import "./LoginPage.css";
 
 // Put the SVCE logo (black version, transparent background) in src/assets/
 import svceLogo from "./assets/svce-logo.png";
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, notice = "" }) {
   const [theme, toggleTheme] = useTheme();
+  const [portal, setPortal] = useState(() => {
+    try { return localStorage.getItem("erp-login-as") || "student"; } catch { return "student"; }
+  });
+  const hint = LOGIN_PORTALS.find((p) => p.value === portal)?.hint || "";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,14 +21,13 @@ export default function LoginPage({ onLogin }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setError("Enter your email and password.");
+      setError("Enter your login and password.");
       return;
     }
     setError("");
     setLoading(true);
     try {
-      // Replace with your real API call, e.g. await api.post("/auth/login", {...})
-      await onLogin?.({ username: username.trim(), password });
+      await onLogin?.({ portal, username: username.trim(), password });
     } catch (err) {
       setError(err?.message || "Login failed. Check your credentials and try again.");
     } finally {
@@ -52,10 +56,24 @@ export default function LoginPage({ onLogin }) {
           <h1 className="login-title">Log in</h1>
           <p className="login-subtitle">Welcome back — please enter your credentials</p>
 
+          {notice && <p className="login-error" role="status">{notice}</p>}
+
           <div className="fields">
+            <label className="field" htmlFor="portal">
+              <span className="field-label">
+                <Users size={12} /> Log in as
+              </span>
+              <span className="input-wrap">
+                <Users size={15} className="input-icon" />
+                <select id="portal" value={portal} onChange={(e) => setPortal(e.target.value)}>
+                  {LOGIN_PORTALS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </select>
+              </span>
+            </label>
+
             <label className="field" htmlFor="username">
               <span className="field-label">
-                <User size={12} /> Email
+                <User size={12} /> Login
               </span>
               <span className="input-wrap">
                 <AtSign size={15} className="input-icon" />
@@ -63,7 +81,7 @@ export default function LoginPage({ onLogin }) {
                   id="username"
                   type="text"
                   autoComplete="username"
-                  placeholder="Enter your college email"
+                  placeholder={hint}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />

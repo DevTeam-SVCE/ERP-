@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { logout as serverLogout, me as fetchMe, restoreSession } from "./accounts";
+import { on } from "./api/client";
 import { seed } from "./data";
 
 const Ctx = createContext(null);
@@ -10,21 +12,27 @@ const shortDate = (v) =>
 const clip = (s, n = 42) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 export function AppProvider({ children }) {
-  const [role, setRole] = useState(() => {
-    try {
-      return localStorage.getItem("erp-role") || null;
-    } catch {
-      return null;
-    }
-  });
-  const [email, setEmail] = useState(() => {
-    try {
-      return localStorage.getItem("erp-email") || "";
-    } catch {
-      return "";
-    }
-  });
+  // The session comes from the server (accounts.js): user = GET /auth/me,
+  // role = the portal the server opened. Nothing about the role is read
+  // from localStorage; only the "log in as" choice (student vs CR) is kept
+  // there as a UI preference, and the server's roles are checked again.
+  const [session, setSession] = useState({ ready: false, user: null, role: null });
+  const role = session.role;
+  const user = session.user;
+  const email = user?.email || "";
   const auth = !!role;
+
+  useEffect(() => {
+    let alive = true;
+    const wanted = (() => { try { return localStorage.getItem("erp-login-as"); } catch { return null; } })();
+    restoreSession(wanted).then((r) => {
+      if (alive) setSession({ ready: true, user: r?.user || null, role: r?.role || null });
+    });
+    const offEnded = on("session-ended", () => setSession({ ready: true, user: null, role: null, ended: true }));
+    const offPw = on("password-change-required", () => setSession((s) => (s.user ? { ...s, user: { ...s.user, mustChangePassword: true } } : s)));
+    return () => { alive = false; offEnded(); offPw(); };
+  }, []);
+
   const [data, setData] = useState(seed);
   const [profile, setProfile] = useState(seed.profile);
   const [prefs, setPrefs] = useState(seed.prefs);
@@ -38,23 +46,19 @@ export function AppProvider({ children }) {
   const openModal = useCallback((type, props = {}) => setModal({ type, props }), []);
   const closeModal = useCallback(() => setModal(null), []);
 
-  const login = (r = "cr", mail = "") => {
-    setRole(r);
-    setEmail(mail);
-    try {
-      localStorage.setItem("erp-role", r);
-      localStorage.setItem("erp-email", mail);
-    } catch {
-      /* ignore */
-    }
+  // Called by the login screen with what the server returned.
+  const login = (u, r, loginAs) => {
+    try { localStorage.setItem("erp-login-as", loginAs || r); } catch { /* ignore */ }
+    setSession({ ready: true, user: u, role: r });
   };
-  const logout = () => {
-    setRole(null);
-    try {
-      localStorage.removeItem("erp-role");
-    } catch {
-      /* ignore */
-    }
+  const logout = async () => {
+    await serverLogout();
+    setSession({ ready: true, user: null, role: null });
+  };
+  const refreshUser = async () => {
+    const u = await fetchMe();
+    setSession((s) => ({ ...s, user: u }));
+    return u;
   };
 
   const add = (key, item, act) =>
@@ -179,7 +183,7 @@ export function AppProvider({ children }) {
   return (
     <Ctx.Provider
       value={{
-        auth, role, email, login, logout, data, profile, setProfile, prefs, setPrefs,
+        auth, role, email, user, session, login, logout, refreshUser, data, profile, setProfile, prefs, setPrefs,
         modal, openModal, closeModal, toast, toastMsg, patch, markAllRead, forms, unread,
       }}
     >
