@@ -82,6 +82,18 @@ introduced it. API details are in `docs/api/*.md`.
 | ☐ | Labs: escalated issues — resolve / close (notes required) or send back to the in-charge. | `GET /hod-portal/labs`, `POST /hod-portal/labs/issues/:id/status` | 7 |
 | ☐ | Department requests stay in the common inbox. | `GET /requests/inbox` | 2 |
 
+## Lab technician portal
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Lab screens need a **lab-portal** session (`portal: "lab"`). A 404 on a lab means the technician was taken off it: refresh the dashboard. A 401 with no labs left means the lab portal is closed. | `/lab/*` | 8 |
+| ☐ | Dashboard per lab: equipment counts, open issues (with who has them), low stock, maintenance due, today's bookings. | `GET /lab/dashboard` | 8 |
+| ☐ | Equipment register and edit; condemned items are read-only (409). Maintenance log form with an optional "set status" (e.g. back to working). | `/lab/labs/:labId/equipment[/:id[/maintenance]]` | 8 |
+| ☐ | Report an issue (severity; optional equipment). Show who it went to: the in-charge, or the HOD when the lab has no in-charge. | `POST /lab/labs/:labId/issues` | 8 |
+| ☐ | Stock count screen (existing items by id, new by name) and consumable requests with cancel / mark fulfilled. Show `409 NO_LAB_INCHARGE`. | `PUT /lab/labs/:labId/consumables`, `/consumable-requests[/:id/cancel|/fulfil]` | 8 |
+| ☐ | Bookings are read-only. | `GET /lab/labs/:labId/bookings?date=` | 8 |
+| ☐ | Technician requests: the generic form with `labId` (400 without it). | `POST /requests` | 2, 8 |
+
 ## Faculty portal
 
 | ✓ | What | API | Step |

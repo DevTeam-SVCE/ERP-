@@ -377,6 +377,37 @@ departmentId, missing portal check — each caught. Deciding a section that
 is not waiting is also refused by the database function (409), so removing
 the service check changes nothing.
 
+### Step 8 — lab technician portal
+
+- `/api/lab` (`docs/api/lab.md`): dashboard (per lab: equipment counts, open
+  issues, low stock, maintenance due, today's bookings); lab detail;
+  equipment register / update (condemned is final); maintenance logs (with
+  an optional equipment status change); issue reports; stock counts;
+  consumable requests with cancel and fulfil (fulfil adds to stock);
+  read-only bookings.
+- Access: role `lab_technician` on a lab-portal session; scope = labs with an
+  active, unexpired assignment, re-checked every request (404 otherwise).
+- Issues go to the in-charge, or straight to the HOD when the lab has none
+  (existing trigger); the receiver is notified. Consumable requests need an
+  in-charge (`409 NO_LAB_INCHARGE`); the in-charge decides in the faculty
+  portal and is notified. Every change audited. No migration.
+
+Tests: `tests/db/labPortal.test.js` (9 cases: session matrix incl. the
+technician's dean session, assigned labs only vs a lab with another
+technician, equipment and maintenance, condemned is final, issue routing to
+in-charge / HOD with notifications, stock and the full request cycle with the
+in-charge's approval, request of another lab, bookings, staff request in the
+in-charge's inbox, ended assignment). Mutation checks: any lab, expired
+assignment, equipment / request of another lab, reviving condemned
+equipment, fulfilling an unapproved request, request without an in-charge,
+stock not added, missing portal check, HOD not notified — each caught.
+
+**Open question:** `DATE` columns are returned as local midnight in UTC
+(e.g. `2026-12-26T18:30:00.000Z` for 27 Dec) on every route, old and new,
+because no `pg` type parser is set. Proposed: return `DATE` as `YYYY-MM-DD`
+(one global parser) — waiting for approval because it changes legacy
+responses too.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
