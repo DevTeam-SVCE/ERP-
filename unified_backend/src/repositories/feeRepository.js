@@ -441,7 +441,7 @@ const GROUPS = {
   head: { key: 'v.fee_category', join: '' },
 };
 
-async function collection({ academicYear, groupBy }) {
+async function collection({ academicYear, groupBy, departmentId = null }) {
   const g = GROUPS[groupBy];
   const { rows } = await query(
     `SELECT ${g.key} AS grp,
@@ -453,10 +453,10 @@ async function collection({ academicYear, groupBy }) {
        FROM v_student_fee_dues v
        JOIN students s ON s.library_id = v.student_id
        ${g.join}
-      WHERE v.academic_year = $1
+      WHERE v.academic_year = $1 AND ($2::bigint IS NULL OR s.department_id = $2)
       GROUP BY ${g.key}
       ORDER BY ${g.key}`,
-    [academicYear],
+    [academicYear, departmentId],
   );
   return rows;
 }

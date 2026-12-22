@@ -498,6 +498,20 @@ rules, Enrolled-only demands) — each caught.
   Mutation checks: portal check, fee reason shown, raw result, unapproved
   CIE, unpublished results, status filter, threshold — each caught.
 
+### Step 11 — principal portal
+
+- `/api/principal` (`docs/api/principal.md`): dashboard (college counts;
+  per department attendance, CIE, official eligibility, pass %, fees
+  outstanding / overdue, open requests; fees by head; requests waiting on
+  the principal; lab escalations; placements), departments list and detail,
+  fees report (group by department / program / head, department filter),
+  named defaulters college-wide (Q3), lab issues the HOD has not settled
+  (3+ days or no HOD).
+- Principal-portal sessions only; read-only.
+- `feeRepository.collection` takes an optional `departmentId`.
+- No migration. Tests: `tests/db/principalPortal.test.js` (7 cases);
+  12 mutation checks, each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -122,6 +122,18 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear` ("2024-2025", "26-27" …). Send `YYYY-YY` (e.g. `2026-27`) — required before the academic-year proposal's CHECK is applied. | `POST/PUT /students` | 9 |
 
+## Principal portal (new — no screens exist yet)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Principal login (`portal: "principal"`) and a principal portal shell. | `POST /auth/login` | 1, 11 |
+| ☐ | Dashboard: college counts, department table (attendance, CIE, official eligibility, pass %, fees outstanding / overdue, open requests), fees by head, requests waiting, lab escalations count, placements. | `GET /principal/dashboard` | 11 |
+| ☐ | Department list and drill-down (per-section rows, department fees). | `GET /principal/departments`, `GET /principal/departments/:id` | 11 |
+| ☐ | Fees report with group-by switch (department / program / head) and department filter. | `GET /principal/fees` | 11 |
+| ☐ | Named defaulters list (college-wide), filters: department, minimum overdue; paginated. | `GET /principal/fees/defaulters` | 11 |
+| ☐ | Lab issues the HOD has not settled (3+ days, or no HOD). | `GET /principal/labs/escalations` | 11 |
+| ☐ | Requests inbox with decide action (TC, Branch Change, …). | `GET /requests/inbox`, `POST /requests/:id/decision` | 2, 11 |
+
 ## Dean portal (new — no screens exist yet)
 
 | ✓ | What | API | Step |
