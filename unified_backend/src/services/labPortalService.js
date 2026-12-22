@@ -6,7 +6,8 @@
  * they are actively assigned to; anything else is 404. The technician
  * reports; the lab's faculty in-charge decides (faculty portal) and can
  * escalate to the HOD. Issues for a lab without an in-charge go straight to
- * the HOD (database trigger).
+ * the HOD, or to the principal when the department has no HOD (database
+ * trigger, z_037); with neither they stay open for the lab and admins.
  */
 
 const { withTransaction } = require('../config/db');
@@ -191,7 +192,7 @@ async function reportIssue(principal, labId, body) {
       throw notFound('Equipment not found.');
     }
     const i = await repo.createIssue(db, l.lab_id, principal.userId, body);
-    // The trigger assigned it to the in-charge, or escalated it to the HOD when there is none.
+    // The trigger assigned it to the in-charge, or escalated it (HOD, else principal) when there is none.
     const to = i.status === 'escalated' ? i.escalated_to_user_id : l.incharge_user_id;
     await facultyRepo.notify(db, to, `Lab issue (${body.severity}): ${body.title}`,
       `${l.lab_code || l.lab_name}: ${body.description}`);

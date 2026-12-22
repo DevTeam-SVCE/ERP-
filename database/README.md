@@ -385,4 +385,5 @@ Approved decisions D1–D6 (see `CHANGELOG_BACKEND.md` and `docs/DB_AUDIT.md`). 
 | `z_034_branch_change_and_assignment_marks` | `request_type_routes` (approval chain per request type × requester kind; replaces the category chain for that type; MD excluded). Types Section Change (HOD decides) and Branch Change (class teacher → HOD → dean → principal; principal decides); Transfer deactivated once. `academic_settings.show_graded_assignment_marks` (default TRUE). `request_routes` unchanged. |
 | `z_035_cr_portal` | `request_types.allows_section_requests` — types a CR may raise for the whole section (set once for Class Request; admin changes kept). |
 | `z_036_fee_orders` | `fee_order_lines` (which demands an online order is meant to pay; insert-only, allocated when the payment completes) and `fee_receipt_seq` (receipt numbers `SVCE-<yy>-<000001>`). |
+| `z_037_lab_issue_principal_fallback` | Fix for z_025: a new issue for a lab with no in-charge whose department has no HOD was refused (escalated to nobody). Now it goes to the principal (`fn_principal_user()`); with no principal account it stays open and unassigned. |
 

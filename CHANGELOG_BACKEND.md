@@ -537,6 +537,19 @@ rules, Enrolled-only demands) — each caught.
 - Tests: dean cases updated, plus "never Eligible where exam_feed says Not
   Eligible" over every student; 3 mutation checks caught.
 
+### Follow-up — z_037 lab issue routing fallback
+
+- Bug in z_025: an issue reported for a lab with no faculty in-charge, in a
+  department with no HOD, was refused (escalated to nobody, CHECK failed).
+  `z_037_lab_issue_principal_fallback.sql` replaces `fn_route_lab_issue()`:
+  no in-charge → HOD; no HOD → principal (`fn_principal_user()`, new); no
+  principal account → kept open and unassigned. The principal is notified
+  and sees it in `/principal/labs/escalations` at once.
+- The in-charge's own "escalate to HOD" still answers 409 when the
+  department has no HOD (unchanged).
+- Tests: `tests/db/labIssueRouting.test.js` (fails without z_037; 4 cases).
+  Boot matrix: z_037 applied twice on fresh and backup.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
