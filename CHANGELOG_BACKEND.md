@@ -635,6 +635,16 @@ rules, Enrolled-only demands) — each caught.
   - No other validator reuses or modifies another list's chains (checked).
   - Test: `tests/db/studentValidation.test.js` (each required field missing
     or empty → 400 naming it).
+- **library_id cannot change on update** (decision 2026-12-22):
+  - A different `libraryId` answers 400 `LIBRARY_ID_IMMUTABLE`; the same
+    value (after trimming) is accepted.
+  - Checked in `studentService.updateStudent` and again in
+    `studentRepository.update` (`assertLibraryIdUnchanged`).
+  - `library_id` is no longer an updatable column.
+  - Tests in `studentValidation.test.js`.
+- **Data:** two test students (555555555555, 56676) were deleted from the
+  `erp_p1_backup` database only, after a backup and a link re-check. Record:
+  `docs/audit/2026-12-22_erp_p1_backup_delete_test_students.md`.
 - **Results labels:** MD pass percentages are labelled "Students who passed
   all subjects"; principal and dean ones "Subject pass rate" (`labels` /
   `label` fields; no key renamed).

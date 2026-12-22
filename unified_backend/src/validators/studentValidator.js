@@ -49,8 +49,9 @@ function studentFieldRules({ create }) {
     req('sectionId', 'Section is required').bail()
       .isInt({ min: 1 }).withMessage('Section must be a valid id'),
   ];
-  // libraryId is the PK: required on create; on update optional (the repository
-  // still accepts a change of library_id, as before) but validated when sent.
+  // libraryId is the PK: required on create. On update it may be sent but must
+  // equal the current value (400 LIBRARY_ID_IMMUTABLE, checked in the service
+  // and the repository).
   rules.splice(3, 0, req('libraryId', 'Library ID is required').bail()
     .trim().notEmpty().withMessage('Library ID is required')
     .isLength({ min: 1, max: 50 }).withMessage('Library ID must be 1–50 characters'));

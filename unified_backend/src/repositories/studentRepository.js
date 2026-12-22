@@ -181,7 +181,20 @@ async function create(data) {
   return findById(data.libraryId);
 }
 
+/**
+ * library_id is the primary key and never changes on update. Sending the
+ * current value is fine; a different one → 400 LIBRARY_ID_IMMUTABLE.
+ */
+function assertLibraryIdUnchanged(currentLibraryId, sent) {
+  if (sent === undefined || sent === null) return;
+  if (String(sent).trim() !== String(currentLibraryId)) {
+    throw new ApiError(400, 'The library ID of a student cannot be changed.',
+      { field: 'libraryId', current: String(currentLibraryId) }, 'LIBRARY_ID_IMMUTABLE');
+  }
+}
+
 async function update(libraryId, data) {
+  assertLibraryIdUnchanged(libraryId, data.libraryId);
   const fields = [];
   const params = [];
   let idx = 1;
@@ -212,7 +225,6 @@ async function update(libraryId, data) {
     phone:        'phone',
     email:        'email',
     gender:       'gender',
-    libraryId:    'library_id',
     usn:          'usn',
     academicYear: 'academic_year',
     programId:    'program_id',
@@ -239,8 +251,7 @@ async function update(libraryId, data) {
     `UPDATE students SET ${fields.join(', ')} WHERE library_id = $${idx}`,
     params,
   );
-  // If library_id itself was updated, return by new value; else by original
-  return findById(data.libraryId || libraryId);
+  return findById(libraryId);
 }
 
 async function remove(libraryId) {
@@ -306,6 +317,7 @@ async function getStudentsBySectionId(sectionId) {
 }
 
 module.exports = {
+  assertLibraryIdUnchanged,
   findAll,
   findById,
   findByUsn,

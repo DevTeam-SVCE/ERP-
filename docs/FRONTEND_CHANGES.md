@@ -122,6 +122,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Collection report by department / program / head. | `GET /fees/reports/collection` | 9 |
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear`. The backend now stores `YYYY-YY` whatever readable form is sent ("2024-2025", "2024/25", "26-27" → "2024-25" / "2026-27"; z_038) — nothing breaks, but better one field / picker showing `2026-27`. Values with no single reading ("26", "555", "2026-28") → **400 `ACADEMIC_YEAR_INVALID`**: show the message. Editing a student whose stored year is still non-standard also answers 400 `ACADEMIC_YEAR_INVALID` until `academicYear` is sent with the change. | `POST/PUT /students` | 9, 11+ |
+| ☐ | Student edit form: show Library ID **read-only**. A different `libraryId` on update → **400 `LIBRARY_ID_IMMUTABLE`** (sending the current value is fine). Required fields missing on create → 400 with `details[].field` per field: show them next to the inputs. | `PUT /students/:id`, `POST /students` | 13+ |
 
 ## Admin portal — administration (step 13)
 

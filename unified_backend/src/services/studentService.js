@@ -38,6 +38,7 @@ async function createStudent(payload, performedBy) {
 async function updateStudent(id, payload, performedBy) {
   const existing = await studentRepository.findById(id);
   if (!existing) throw new ApiError(404, 'Student not found');
+  studentRepository.assertLibraryIdUnchanged(existing.libraryId ?? existing.id ?? id, payload.libraryId);
   const updated = await studentRepository.update(id, payload);
   await auditRepository.create({
     userId: performedBy,

@@ -64,5 +64,23 @@ test('student validation: create requires every field; update is partial', { ski
       delete again.name;
       assert.equal((await http('POST', '/students', { token: admin, body: again })).status, 400);
     });
+
+    await t.test('update: library_id cannot change (same value fine) — service and repository', async () => {
+      const same = await http('PUT', '/students/VAL-OK', { token: admin, body: { libraryId: 'VAL-OK', name: 'Same id' } });
+      assert.equal(same.status, 200, same.text);
+      assert.equal((await http('PUT', '/students/VAL-OK', { token: admin, body: { libraryId: '  VAL-OK ' } })).status, 200, 'trimmed: same');
+      const diff = await http('PUT', '/students/VAL-OK', { token: admin, body: { libraryId: 'VAL-NEW', name: 'Moved' } });
+      assert.equal(diff.status, 400, diff.text);
+      assert.equal(diff.body.error.code, 'LIBRARY_ID_IMMUTABLE');
+      assert.equal((await http('PUT', '/students/VAL-OK', { token: admin, body: { libraryId: 'val-ok' } })).body.error.code, 'LIBRARY_ID_IMMUTABLE', 'case matters');
+      assert.equal(await one("SELECT 1 FROM students WHERE library_id = 'VAL-NEW'"), undefined, 'no new key');
+      assert.equal((await one("SELECT name FROM students WHERE library_id = 'VAL-OK'")).name, 'Same id', 'nothing else changed either');
+      // The repository refuses it on its own (any other caller).
+      const repo = require('../../src/repositories/studentRepository');
+      await assert.rejects(repo.update('VAL-OK', { libraryId: 'VAL-NEW' }), (e) => e.statusCode === 400 && e.code === 'LIBRARY_ID_IMMUTABLE');
+      assert.equal(await one("SELECT 1 FROM students WHERE library_id = 'VAL-NEW'"), undefined);
+      const padded = await repo.update('VAL-OK', { libraryId: ' VAL-OK ', name: 'Repo same id' });
+      assert.equal(padded.libraryId, 'VAL-OK', 'repository: same id with spaces is fine');
+    });
   });
 });
