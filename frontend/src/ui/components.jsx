@@ -247,4 +247,4 @@ export function ErrorState({ error, onRetry, title = "Something went wrong." }) 
 }
 
 export const initials = (name = "") =>
-  name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, "").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+  name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, "").replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";

@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, BarChart3, CalendarDays, CheckSquare, Clock, FileText, LayoutGrid, SlidersHorizontal, User, Users } from "lucide-react";
+import "./dean.css";
+import AppLayout from "../ui/AppLayout";
+import { SampleBanner, Toast, useToast } from "../ui/components";
+import { useTheme } from "../theme";
+
+// lucide icons for the shared menu (the page bodies keep their own Icon set)
+const LUCIDE = { grid: LayoutGrid, check: CheckSquare, bars: BarChart3, alert: AlertTriangle, calendar: CalendarDays, clock: Clock, users: Users, file: FileText, user: User, sliders: SlidersHorizontal };
 
 /* =====================================================================
    DATA
@@ -144,19 +152,6 @@ function Icon({ name, size = 20 }) {
   );
 }
 
-function Crest() {
-  return (
-    <svg width="40" height="44" viewBox="0 0 40 44" aria-label="College crest" className="crest">
-      <path d="M20 2 4 8v14c0 10 7 17 16 20 9-3 16-10 16-20V8z" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M20 10v22M12 17h16M13 25h14" stroke="currentColor" strokeWidth="1.4" fill="none" />
-      <circle cx="20" cy="17" r="3" fill="currentColor" />
-    </svg>
-  );
-}
-
-/* =====================================================================
-   SMALL SHARED COMPONENTS
-   ===================================================================== */
 function Card({ children, className = "" }) {
   return <section className={`card ${className}`}>{children}</section>;
 }
@@ -578,7 +573,9 @@ function Profile({ go }) {
   );
 }
 
-function Settings({ go, dark, setDark }) {
+function Settings({ go }) {
+  const [theme, toggleTheme] = useTheme();
+  const dark = theme === "dark";
   const rows = [
     ["Language", "English"], ["Time zone", "Asia / Kolkata (IST)"],
     ["Notifications", "In-app academic updates"], ["Workspace", "Sample data · Read-only preferences"],
@@ -595,7 +592,7 @@ function Settings({ go, dark, setDark }) {
           ))}
           <div className="pref">
             <span>Appearance</span>
-            <button className="btn soft sm" onClick={() => setDark(!dark)}>{dark ? "Switch to light" : "Switch to dark"}</button>
+            <button className="btn soft sm" onClick={toggleTheme}>{dark ? "Switch to light" : "Switch to dark"}</button>
           </div>
         </div>
       </Card>
@@ -624,29 +621,12 @@ function Logout({ go, onLogout }) {
    APP
    ===================================================================== */
 export default function DeanPortal({ onSignOut }) {
-  useEffect(() => () => { document.body.style.background = ""; }, []);
   const [page, setPage] = useState("dashboard");
-  const [dark, setDark] = useState(false);
   const [requests, setRequests] = useState(INITIAL_REQUESTS);
-  const [toast, setToast] = useState("");
-  const [query, setQuery] = useState("");
-  const [showNotes, setShowNotes] = useState(false);
+  const [toast, setToast] = useToast(2600);
   const [noteDot, setNoteDot] = useState(true);
-  const notesRef = useRef(null);
 
-  const go = (p) => { setPage(p); setQuery(""); setShowNotes(false); window.scrollTo({ top: 0 }); };
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  useEffect(() => {
-    const close = (e) => { if (notesRef.current && !notesRef.current.contains(e.target)) setShowNotes(false); };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
+  const go = (p) => { setPage(p); window.scrollTo({ top: 0 }); };
 
   const isOpen = (r) => !["Approved", "Rejected", "Forwarded to Principal"].includes(r.status);
   const openReqs = requests.filter(isOpen);
@@ -659,11 +639,6 @@ export default function DeanPortal({ onSignOut }) {
     setRequests((rs) => rs.map((x) => (x.id === id ? { ...x, status } : x)));
     setToast(`${r.title} (${r.dept}): ${status}`);
   };
-
-  const results = useMemo(
-    () => (query.trim() ? SEARCH_INDEX.filter(([l]) => l.toLowerCase().includes(query.toLowerCase())) : []),
-    [query]
-  );
 
   const activeNav = NAV_GROUP[page];
 
@@ -680,296 +655,46 @@ export default function DeanPortal({ onSignOut }) {
     case "workload": body = <SimplePage title="Faculty Workload" go={go} head={["DEPARTMENT", "FACULTY", "TEACHING HOURS / WEEK", "STATUS"]} rows={WORKLOAD} />; break;
     case "ia": body = <SimplePage title="IA Marks Summary" go={go} head={["DEPARTMENT", "SEMESTER", "AVERAGE / 50", "SUBMISSION"]} rows={IA} />; break;
     case "profile": body = <Profile go={go} />; break;
-    case "settings": body = <Settings go={go} dark={dark} setDark={setDark} />; break;
+    case "settings": body = <Settings go={go} />; break;
     case "logout": body = <Logout go={go} onLogout={onSignOut} />; break;
     default: body = null;
   }
 
+  const SHORT = { requests: "Requests" };
+  const navItem = ([id, label, icon]) => ({ key: id, label, short: SHORT[id], icon: LUCIDE[icon], active: activeNav === id, onSelect: () => go(id) });
+  const find = (q) => SEARCH_INDEX
+    .filter(([l]) => l.toLowerCase().includes(q.toLowerCase()))
+    .map(([label, p]) => ({ key: p, label, hint: "Page", onSelect: () => go(p) }));
 
   return (
-    <div className="app" data-theme={dark ? "dark" : "light"}>
-      <style>{CSS}</style>
-
-      <header className="topbar">
-        <button className="brand" onClick={() => go("dashboard")} aria-label="Go to dashboard">
-          <Crest />
-          <span>
-            <strong>Sri Venkateshwara College of Engineering</strong>
-            <small>Academic Affairs • DEAN PORTAL</small>
-          </span>
-        </button>
-
-        <div className="tools">
-          <div className="search">
-            <Icon name="search" size={18} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your workspace" aria-label="Search your workspace" />
-            {results.length > 0 && (
-              <ul className="dropdown">
-                {results.map(([l, p]) => <li key={p}><button onClick={() => go(p)}>{l}</button></li>)}
-              </ul>
-            )}
-            {query.trim() && results.length === 0 && <ul className="dropdown"><li className="muted pad">No matching pages</li></ul>}
-          </div>
-
-          <button className="btn soft theme" onClick={() => setDark(!dark)}>
-            <Icon name={dark ? "sun" : "moon"} size={16} /> {dark ? "Light" : "Dark"}
-          </button>
-
-          <div className="notes" ref={notesRef}>
-            <button className="icon-btn" aria-label="Notifications" onClick={() => { setShowNotes(!showNotes); setNoteDot(false); }}>
-              <Icon name="bell" size={22} />
-              {noteDot && <i className="dot" />}
-            </button>
-            {showNotes && (
-              <ul className="dropdown right">
-                {NOTIFICATIONS.map((n) => <li key={n} className="pad">{n}</li>)}
-              </ul>
-            )}
-          </div>
-
-          <button className="avatar" onClick={() => go("profile")} aria-label="Open profile">DN</button>
-        </div>
-      </header>
-
-      <main className="main">{body}</main>
-
-      <nav className="bottom-nav" aria-label="Primary">
-        {NAV.map(([id, label, icon]) => (
-          <button key={id} className={activeNav === id ? "on" : ""} onClick={() => go(id)}>
-            <span className="nav-ico"><Icon name={icon} size={22} /></span>
-            <span className="nav-label">{label}</span>
-          </button>
-        ))}
-      </nav>
-
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </div>
+    <AppLayout
+      portal="Dean Portal"
+      onHome={() => go("dashboard")}
+      nav={NAV.filter(([id]) => id !== "more").map(navItem)}
+      more={MORE_ITEMS.filter(([id]) => id !== "logout").map(([id, label, , icon]) => navItem([id, label, icon]))}
+      moreActive={activeNav === "more"}
+      search={{ placeholder: "Search your workspace", find }}
+      notifications={{
+        sample: true,
+        unread: noteDot ? NOTIFICATIONS.length : 0,
+        onMarkAll: () => setNoteDot(false),
+        items: NOTIFICATIONS.map((n) => ({ key: n, title: n, unread: noteDot })),
+        footer: { label: "Open escalated requests", onSelect: () => go("requests") },
+      }}
+      profile={{
+        name: "Dr. [Dean Name]",
+        sub: "Dean · Academic Affairs",
+        details: [["Institution", "Sri Venkateshwara College of Engineering"], ["Campus", "Bengaluru"], ["Academic year", "AY 2026-27 · Odd Semester"]],
+        items: [
+          { key: "profile", label: "Profile", icon: User, onSelect: () => go("profile") },
+          { key: "settings", label: "Settings", icon: SlidersHorizontal, onSelect: () => go("settings") },
+        ],
+      }}
+      onLogout={() => go("logout")}
+      banner={<SampleBanner>The Dean portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+    >
+      <div className="dp">{body}</div>
+      <Toast message={toast} />
+    </AppLayout>
   );
 }
-
-/* =====================================================================
-   STYLES (kept in this file so the app is a single JSX file)
-   ===================================================================== */
-const CSS = `
-*{box-sizing:border-box;margin:0}
-html,body{background:#f4f0e9}
-.app{
-  --bg:#f4f0e9; --card:#fffdf9; --soft:#f4f0e9; --soft2:#f8f5ee; --border:#e8e0d3;
-  --ink:#232f45; --muted:#7a8091; --accent:#dc5f4e; --accent-dark:#c0493a;
-  --tint:#f6e7dd; --pill:#f1eee9; --banner:#fbebe4; --banner-border:#efc9bd;
-  --good:#5d8a74; --good-bg:#e4f0ea; --bad:#c9483a; --bad-bg:#fbe9e3;
-  --bar:#d9b8a5; --nav:#212b3d; --shadow:0 1px 2px rgba(35,47,69,.04);
-  font-family:'Inter',system-ui,sans-serif; color:var(--ink); background:var(--bg);
-  min-height:100vh; padding:16px 24px 120px; font-size:14px; line-height:1.45;
-}
-.app[data-theme=dark]{
-  --bg:#141a26; --card:#1b2332; --soft:#232c3e; --soft2:#202939; --border:#2c3649;
-  --ink:#eef0f5; --muted:#9aa3b5; --accent:#ef7a69; --accent-dark:#d9604f;
-  --tint:#3a2f33; --pill:#252e40; --banner:#33262a; --banner-border:#5a3a39;
-  --good:#7fc4a2; --good-bg:#1f3a30; --bad:#f08a7c; --bad-bg:#3d2528;
-  --bar:#6b5a56; --nav:#0d121c;
-}
-.app{max-width:1240px;margin:0 auto}
-html,body{background:#f4f0e9}
-body:has(.app[data-theme=dark]){background:#141a26}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-h1,h2,h3{font-weight:600}
-.muted{color:var(--muted);font-size:13px}
-.accent-text{color:var(--accent-dark);font-size:13px}
-.foot{margin-top:14px}
-
-/* top bar */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px 20px;box-shadow:var(--shadow)}
-.brand{display:flex;align-items:center;gap:12px;text-align:left}
-.brand strong{display:block;font-size:16px;font-weight:600}
-.brand small{color:var(--muted);font-size:12px}
-.crest{color:var(--ink)}
-.tools{display:flex;align-items:center;gap:12px}
-.search{position:relative;display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:0 14px;width:280px;height:40px;color:var(--muted)}
-.search input{flex:1;border:0;background:none;font:inherit;color:var(--ink);min-width:0}
-.search input::placeholder{color:var(--muted)}
-.theme{display:inline-flex;align-items:center;gap:8px;height:40px;border:1px solid var(--border)}
-.icon-btn{position:relative;width:40px;height:40px;display:grid;place-items:center;border-radius:12px}
-.icon-btn:hover{background:var(--soft)}
-.dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:500}
-.avatar:hover{background:var(--accent-dark)}
-.notes{position:relative}
-.dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;list-style:none;padding:6px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 30px rgba(20,26,38,.18);color:var(--ink)}
-.dropdown.right{left:auto;width:290px}
-.dropdown button{width:100%;text-align:left;padding:9px 10px;border-radius:9px}
-.dropdown button:hover{background:var(--soft)}
-.pad{padding:9px 10px;font-size:13px}
-
-/* layout */
-.main{margin-top:20px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:var(--shadow)}
-.card h2{font-size:16px;margin-bottom:6px}
-.card h2.big{font-size:22px;margin-bottom:14px}
-.card h3{font-size:15px}
-.page-head{margin-bottom:14px}
-.page-head h1{font-size:24px}
-.page-head p{color:var(--muted);font-size:13px;margin-top:4px}
-.grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
-.grid-2 .card{margin-bottom:0}
-.grid-att{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:20px;align-items:start}
-.grid-att .card{margin-bottom:0}
-
-/* hero */
-.hero-row{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:16px}
-.hero{border-left:3px solid var(--accent);padding-left:16px;max-width:760px}
-.hero h1{font-size:26px;margin-bottom:6px}
-.hero p{color:var(--muted)}
-.date-card{display:flex;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 18px;color:var(--accent-dark);flex-shrink:0}
-.date-card p{color:var(--ink);font-size:13px;margin-top:2px}
-.event-banner{position:relative;display:flex;align-items:center;gap:16px;background:var(--banner);border:1px solid var(--banner-border);border-radius:20px;padding:18px 22px;margin-bottom:20px}
-.event-icon{width:44px;height:44px;border-radius:12px;background:var(--tint);display:grid;place-items:center;color:var(--accent-dark)}
-.event-body h3{font-size:17px;margin:2px 0 4px}
-.event-body p{color:var(--muted);font-size:13px}
-.dots{margin-left:auto;display:flex;gap:10px;align-items:center}
-.dots button{width:8px;height:8px;border-radius:50%;background:var(--bar);padding:0;transition:width .2s}
-.dots button.on{width:18px;border-radius:6px;background:var(--accent)}
-
-/* schedule */
-.table-wrap{overflow-x:auto;margin-top:16px}
-.sched{min-width:640px;display:grid;gap:6px}
-.sched-head,.sched-row{display:grid;grid-template-columns:64px repeat(5,1fr);align-items:stretch}
-.sched-head{background:var(--soft);border-radius:10px;padding:8px 0;color:var(--muted);font-size:12px;letter-spacing:.02em}
-.sched-head span{padding:0 10px}
-.sched-time{display:flex;align-items:center;padding:0 10px;font-size:13px}
-.sched-cell{padding:5px 4px;display:flex;align-items:center;border-left:1px solid var(--border)}
-.sched-cell.empty{color:var(--muted);padding-left:10px}
-.pill{display:block;width:100%;background:var(--pill);border-radius:10px;padding:9px 11px;font-size:13px}
-.pill.tint{background:var(--tint)}
-.sched-row{border-top:1px solid var(--border);padding:2px 0}
-.sched.compact .pill{font-size:12px;padding:8px 9px}
-
-/* stats */
-.stats{display:grid;gap:16px;margin-top:14px}
-.stats.three{grid-template-columns:repeat(3,1fr)}
-.stats.four{grid-template-columns:repeat(4,1fr)}
-.card>.stats:first-child{margin-top:0}
-.stat{background:var(--soft);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:118px}
-.stat-label{color:var(--muted);font-size:13px}
-.stat strong{font-size:26px;font-weight:700}
-.stat-note{color:var(--muted);font-size:12.5px}
-.stat-note.good{color:var(--good)}
-.sub{font-size:16px;margin:22px 0 4px}
-
-/* bars */
-.bars{display:flex;gap:14px;align-items:flex-end;height:280px;margin:18px 0 6px;padding-top:6px;border-top:1px solid var(--border)}
-.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;gap:6px;justify-content:flex-end}
-.bar-val{font-size:12px}
-.bar-track{width:100%;flex:1;display:flex;align-items:flex-end;max-height:200px}
-.bar{width:100%;background:var(--bar);border-radius:6px 6px 3px 3px;transition:height .5s ease}
-.bar.hot{background:var(--accent)}
-.bar-label{font-size:12px;color:var(--muted)}
-.grid-2 .bars{height:230px}
-.grid-2 .bar-track{max-height:150px}
-
-.callout{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bad-bg);color:var(--bad);text-align:left}
-.callout span{color:var(--muted);font-size:12.5px}
-.callout:hover{filter:brightness(.97)}
-
-/* buttons */
-.btn{padding:11px 16px;border-radius:12px;font-size:13px;transition:filter .15s}
-.btn.sm{padding:8px 12px}
-.btn.soft{background:var(--soft)}
-.btn.soft:hover{filter:brightness(.96)}
-.btn.primary{background:var(--accent-dark);color:#fff}
-.btn.primary:hover{filter:brightness(1.08)}
-.btn.ghost{padding:10px 4px;margin-top:-4px}
-.btn.ghost:hover{color:var(--accent-dark)}
-.back{margin:0 0 14px;font-size:13px;padding:4px 6px;border-radius:8px;display:inline-block}
-.back:hover{background:var(--soft)}
-.back.accent{color:var(--accent-dark)}
-
-/* attendance */
-.hbars{display:flex;flex-direction:column;gap:22px;margin-top:22px}
-.hbar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
-.hbar-track{height:8px;background:var(--soft);border-radius:6px;overflow:hidden}
-.hbar-fill{height:100%;border-radius:6px;transition:width .5s}
-.hbar-fill.good{background:var(--good)} .hbar-fill.bad{background:var(--accent)}
-span.good,.good{color:var(--good)} span.bad,.bad{color:var(--bad)}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
-.select{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--soft);border-radius:12px;height:42px;font-size:13px}
-.select select{appearance:none;background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;padding-right:4px}
-.select select option{color:#232f45}
-.select svg{pointer-events:none}
-.table-scroll{max-height:380px;overflow:auto;border-radius:14px;background:var(--soft2)}
-.tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:400;color:var(--muted);font-size:12px;padding:14px 16px;letter-spacing:.02em;white-space:nowrap}
-.tbl td{padding:15px 16px;white-space:nowrap}
-.tbl tbody tr:nth-child(even){background:var(--soft2)}
-.tbl tbody tr:nth-child(odd){background:var(--card)}
-.table-wrap .tbl th:first-child{border-radius:12px 0 0 12px}
-.table-wrap .tbl th:last-child{border-radius:0 12px 12px 0}
-.table-wrap{margin-top:16px}
-.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:12px}
-.badge.good{background:var(--good-bg);color:var(--good)}
-.badge.bad{background:var(--bad-bg);color:var(--bad)}
-.badge.neutral{background:var(--soft);color:var(--muted)}
-
-/* requests */
-.summary{display:flex;justify-content:space-between;align-items:center;padding:34px 20px}
-.summary strong{font-size:16px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
-.tabs button{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;position:relative}
-.tabs button.on::after{content:"";position:absolute;left:50%;bottom:4px;width:24px;height:3px;border-radius:3px;background:var(--accent);transform:translateX(-50%)}
-.tabs button:hover{background:var(--soft2)}
-.req-list .card{margin-bottom:16px}
-.req-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
-.req-top .muted{margin-top:2px}
-.req-status{margin:14px 0 14px;font-size:13px}
-.req-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-
-/* more */
-.more-list{list-style:none;padding:0;margin-top:10px}
-.more-list button{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:18px 14px;border-radius:14px}
-.more-list button:hover{background:var(--soft2)}
-.more-icon{color:var(--accent)}
-.more-text{flex:1;display:flex;flex-direction:column}
-.more-text strong{font-weight:500;font-size:14px}
-.more-text small{color:var(--muted);font-size:12.5px;margin-top:2px}
-.more-chev{color:var(--muted)}
-
-.field{margin-top:16px}
-.field small{color:var(--muted);font-size:12px;letter-spacing:.02em}
-.field p{margin-top:6px}
-.pref-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
-.pref{display:grid;grid-template-columns:200px 1fr;align-items:center;background:var(--soft);border-radius:10px;padding:13px 16px;font-size:13px}
-
-/* bottom nav */
-.bottom-nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;background:var(--nav);border-radius:34px;padding:10px 22px;width:min(672px,calc(100% - 32px));justify-content:space-between;z-index:20;box-shadow:0 10px 30px rgba(20,26,38,.3)}
-.bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#c9cfdb;font-size:11.5px;padding:2px 4px}
-.bottom-nav .nav-ico{width:36px;height:32px;display:grid;place-items:center;border-radius:10px}
-.bottom-nav button.on{color:#ef7a69}
-.bottom-nav button.on .nav-ico{background:#dc5f4e;color:#fff}
-.bottom-nav button:hover:not(.on) .nav-ico{background:rgba(255,255,255,.08)}
-.nav-label{text-align:center;line-height:1.15}
-
-.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:var(--nav);color:#fff;padding:12px 20px;border-radius:12px;font-size:13px;z-index:50;box-shadow:0 10px 30px rgba(20,26,38,.3)}
-.signed-out{min-height:80vh;display:grid;place-items:center}
-.signed-out .card{max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:36px}
-
-/* responsive */
-@media (max-width:1000px){
-  .grid-2,.grid-att{grid-template-columns:1fr}
-  .grid-2 .card,.grid-att .card{margin-bottom:0}
-  .stats.four{grid-template-columns:repeat(2,1fr)}
-  .hero-row{flex-direction:column}
-}
-@media (max-width:720px){
-  .app{padding:12px 12px 120px}
-  .topbar{flex-direction:column;align-items:stretch}
-  .tools{flex-wrap:wrap}
-  .search{flex:1;width:auto;min-width:160px}
-  .stats.three,.stats.four{grid-template-columns:1fr}
-  .tabs{grid-template-columns:repeat(2,1fr)}
-  .event-banner{flex-direction:column;align-items:flex-start}
-  .dots{margin-left:0}
-  .bottom-nav{padding:8px 10px}
-  .pref{grid-template-columns:1fr;gap:4px}
-}
-`;
