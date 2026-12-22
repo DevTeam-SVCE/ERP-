@@ -1,0 +1,128 @@
+/*
+ * SVCE ERP theme: the ONLY file where colours are defined.
+ * Everything else uses these tokens (var(--…)). `npm run check:theme` fails
+ * on any hex / rgb() / hsl() / named colour found outside this file.
+ *
+ * The mode is the data-theme attribute on <html> ("light" | "dark"), set by
+ * src/theme.js. Light is the default.
+ *
+ * Base palette as given (login page and app.css). Changed for contrast
+ * (WCAG AA, 4.5:1 for text), see docs/NEW_FRONTEND_STATUS.md:
+ *   light --muted       #7a726a -> #6b635b  (was 4.0:1 on --bg)
+ *   light --accent-text  (new)  #a64831     (--accent #e8836b is 2.3:1 as text; it stays for fills)
+ *   light --ok          #3a7a58 -> #2f6b4b  (was 4.4:1 on --ok-bg)
+ *   light --warn        #b9823a -> #85561a  (was 2.9:1 on --warn-bg)
+ *   light --hot         #d8654c -> #a3452f  (was 2.9:1 on --hot-bg)
+ *   dark  --danger-text  (new)  #f09a85     (--danger #b04a36 is 2.5:1 as text; it stays for fills)
+ *   both  --placeholder = --muted           (old placeholders were 2.3:1 / 3.2:1)
+ */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg: #f4ebdf;
+  --card: #f9f1e8;
+  --surface: #fbf1e4;
+  --surface-2: #ece2d4;
+  --border: #e6dccd;
+  --nav: #202123;
+  --nav-hover: rgba(255, 255, 255, 0.1);
+
+  /* text */
+  --text: #2a2623;
+  --muted: #6b635b;
+  --placeholder: #6b635b;
+  --on-nav: #f4ede3;
+  --on-nav-muted: #b5b1ab;
+
+  /* accent */
+  --accent: #e8836b;
+  --accent-hover: #e2745a;
+  --accent-text: #a64831;
+  --accent-soft: #f7ddd3;
+  --on-accent: #1d1d1f;
+
+  /* inputs */
+  --input-bg: #f1e8dc;
+  --input-border: #d6cbba;
+
+  /* status (success / warning / danger kept from app.css) */
+  --ok: #2f6b4b;
+  --ok-bg: #dff1e6;
+  --warn: #85561a;
+  --warn-bg: #fbecd2;
+  --hot: #a3452f;
+  --hot-bg: #fbe1d9;
+  --danger: #a8402e;
+  --danger-bg: #f6d9d0;
+  --danger-text: #a8402e;
+  --on-danger: #ffffff;
+  --info: #335d85;
+  --info-bg: #dbe6f0;
+
+  /* charts */
+  --chart-1: #e8836b;
+  --chart-2: #d9b8a5;
+  --chart-3: #6b635b;
+  --chart-4: #2f6b4b;
+
+  /* effects */
+  --backdrop: rgba(40, 30, 20, 0.35);
+  --shadow-sm: 0 1px 2px rgba(80, 60, 30, 0.06);
+  --shadow: 0 2px 10px rgba(80, 60, 30, 0.1);
+  --shadow-lg: 0 18px 50px rgba(40, 30, 20, 0.22);
+  --logo-filter: none;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #202123;
+  --card: #2d2e30;
+  --surface: #2a2b2e;
+  --surface-2: #35363a;
+  --border: #3c3d40;
+  --nav: #17181a;
+  --nav-hover: rgba(255, 255, 255, 0.08);
+
+  --text: #f4ede3;
+  --muted: #b5b1ab;
+  --placeholder: #b5b1ab;
+  --on-nav: #f4ede3;
+  --on-nav-muted: #b5b1ab;
+
+  --accent: #e8836b;
+  --accent-hover: #ee9680;
+  --accent-text: #e8836b;
+  --accent-soft: #4a2f27;
+  --on-accent: #1d1d1f;
+
+  --input-bg: #2f3033;
+  --input-border: #3d3e41;
+
+  --ok: #7fcfa6;
+  --ok-bg: rgba(94, 170, 130, 0.18);
+  --warn: #e6b567;
+  --warn-bg: rgba(226, 170, 80, 0.18);
+  --hot: #f09a85;
+  --hot-bg: rgba(232, 131, 107, 0.2);
+  --danger: #b04a36;
+  --danger-bg: #4a2a22;
+  --danger-text: #f09a85;
+  --on-danger: #ffffff;
+  --info: #8db6dd;
+  --info-bg: #25384a;
+
+  --chart-1: #e8836b;
+  --chart-2: #6b5a56;
+  --chart-3: #b5b1ab;
+  --chart-4: #7fcfa6;
+
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --logo-filter: invert(1) sepia(0.15);
+}

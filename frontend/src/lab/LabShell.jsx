@@ -1,183 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowRight, Archive, Bell, BookOpen, CalendarCheck, ChevronDown, FileText, LayoutGrid, LogOut, MoreHorizontal,
-  Monitor, Search, Settings, Users, Wrench, X,
+  Archive, BookOpen, CalendarCheck, FileText, LayoutGrid, Monitor, Settings, User, UserPen, Users, Wrench,
 } from "lucide-react";
 import { useApp } from "../store";
 import { homeFor } from "../accounts";
-import { useTheme } from "../theme";
 import { LabProvider, useLab } from "./LabContext";
 import { Frame, FormModal } from "../components/modals";
-import shield from "../assets/svce-shield.png";
+import AppLayout from "../ui/AppLayout";
+import { SampleBanner, Toast } from "../ui/components";
+import { useRouteItems } from "../ui/nav";
 import "./lab.css";
 
-const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-
-function Header() {
-  const { d, markAllRead, markRead, openModal } = useLab();
-  const { logout } = useApp();
-  const nav = useNavigate();
-  const loc = useLocation();
-  const [panel, setPanel] = useState(null);
-  const [q, setQ] = useState("");
-  const ref = useRef(null);
-  const [theme, setTheme] = useTheme();
-  const unread = d.notifications.filter((n) => n.unread).length;
-
-  useEffect(() => { setPanel(null); }, [loc.pathname]);
-  useEffect(() => {
-    const h = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ref.current?.focus(); }
-      if (e.key === "Escape") setPanel(null);
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, []);
-
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    const hit = (s) => s.toLowerCase().includes(t);
-    return [
-      ...d.assets.filter((a) => hit(`${a.id} ${a.name}`)).slice(0, 3).map((a) => ({ k: a.id, t: `${a.id} · ${a.name}`, c: "Asset", p: "/lab/inventory" })),
-      ...d.tickets.filter((x) => hit(`${x.id} ${x.issue}`)).slice(0, 2).map((x) => ({ k: x.id, t: x.issue, c: "Ticket", p: "/lab/maintenance" })),
-      ...d.loans.filter((x) => hit(`${x.id} ${x.item} ${x.to}`)).slice(0, 2).map((x) => ({ k: x.id, t: `${x.item} · ${x.to}`, c: "Loan", p: "/lab/issue-return" })),
-      ...d.software.filter((x) => hit(x.name)).slice(0, 2).map((x) => ({ k: `s${x.id}`, t: x.name, c: "Software", p: "/lab/software" })),
-    ].slice(0, 7);
-  }, [q, d]);
-
-  const go = (p) => { setPanel(null); setQ(""); nav(p); };
-  const edit = () => openModal("editProfile");
-
-  return (
-    <header className="lb-header">
-      <button className="lb-brand" onClick={() => nav("/lab")} aria-label="Go to dashboard">
-        <img src={shield} alt="" />
-        <span><strong>Sri Venkateshwara College of Engineering</strong><em>LAB TECHNICIAN PORTAL</em></span>
-      </button>
-
-      <div className="lb-search">
-        <Search size={14} />
-        <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search workspace" aria-label="Search workspace" />
-        <kbd>⌘ K</kbd>
-        {q.trim() && (
-          <div className="dropdown lb-results">
-            {results.length === 0 ? <p className="muted sm pad">No matches for “{q}”.</p> : results.map((r) => (
-              <button key={r.k} onClick={() => go(r.p)}><span>{r.t}</span><small>{r.c}</small></button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <button className="lb-bell" aria-label="Notifications" onClick={() => setPanel(panel === "n" ? null : "n")}>
-        <Bell size={16} />{unread > 0 && <i className="lb-dot" />}
-      </button>
-      <button className="lb-profile" onClick={() => setPanel(panel === "p" ? null : "p")} aria-label="My account">
-        <span className="avatar lg">{initials(d.profile.name)}</span>
-        <span><strong>{d.profile.name}</strong><small>{d.profile.role}</small></span>
-        <ChevronDown size={14} />
-      </button>
-
-      {panel && <div className="away" onClick={() => setPanel(null)} />}
-
-      {panel === "n" && (
-        <div className="dropdown lb-panel" role="dialog" aria-label="Notifications">
-          <div className="lb-panel-head">
-            <div><h2>Notifications</h2><p className="muted sm">{unread} unread updates in your workspace</p></div>
-            <button className="lb-x" aria-label="Close" onClick={() => setPanel(null)}><X size={14} /></button>
-          </div>
-          <ul className="lb-notifs">
-            {d.notifications.map((n) => (
-              <li key={n.id}>
-                <button onClick={() => { markRead(n.id); go(n.to); }}>
-                  {n.unread && <i className="lb-dot inline" />}
-                  <span><strong>{n.title}</strong><small>{n.text}</small><small className="faint">{n.when}</small></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button className="btn btn-primary lb-wide" onClick={markAllRead}>Mark All as Read</button>
-        </div>
-      )}
-
-      {panel === "p" && (
-        <div className="dropdown lb-panel lb-account" role="dialog" aria-label="My account">
-          <div className="lb-panel-head">
-            <h2>My account</h2>
-            <button className="lb-x" aria-label="Close" onClick={() => setPanel(null)}><X size={14} /></button>
-          </div>
-          <div className="lb-who"><strong>{d.profile.name}</strong><small>Role: {d.profile.role}</small></div>
-          <dl className="lb-dl">
-            <dt>DEPARTMENT</dt><dd>{d.profile.dept}</dd>
-            <dt>EMPLOYEE ID</dt><dd>{d.profile.empId}</dd>
-            <dt>OFFICIAL EMAIL</dt><dd className={d.profile.email ? "" : "faint"}>{d.profile.email || "Not provided"}</dd>
-            <dt>CONTACT INFORMATION</dt><dd className={d.profile.contact ? "" : "faint"}>{d.profile.contact || "Not provided"}</dd>
-          </dl>
-          <p className="muted sm">Add your email and contact in Edit Profile.</p>
-          <button className="btn lb-wide" onClick={() => go("/lab/profile")}>My Profile <ArrowRight size={12} /></button>
-          <button className="btn btn-primary lb-wide" onClick={() => { setPanel(null); edit(); }}>Edit Profile</button>
-          <p className="lb-cap">APPEARANCE</p>
-          <div className="lb-seg">
-            <button className={theme === "light" ? "on" : ""} onClick={() => theme !== "light" && setTheme()}>Light mode</button>
-            <button className={theme === "dark" ? "on" : ""} onClick={() => theme !== "dark" && setTheme()}>Dark mode</button>
-          </div>
-          <button className="btn lb-wide" onClick={() => { setPanel(null); openModal("logout"); }}>Logout</button>
-        </div>
-      )}
-    </header>
-  );
-}
-
 const TABS = [
-  ["/lab", "Dashboard", LayoutGrid, true], ["/lab/exam", "Exam Student Allocation", Users],
-  ["/lab/software", "Software List & Updates", Monitor], ["/lab/schedule", "Lab Schedule", BookOpen],
+  { to: "/lab", label: "Dashboard", icon: LayoutGrid, end: true },
+  { to: "/lab/exam", label: "Exam Student Allocation", short: "Exam Allocation", icon: Users },
+  { to: "/lab/software", label: "Software List & Updates", short: "Software", icon: Monitor },
+  { to: "/lab/schedule", label: "Lab Schedule", short: "Schedule", icon: BookOpen },
 ];
 const MORE = [
-  ["/lab/booking", "Lab Slot Booking", CalendarCheck], ["/lab/inventory", "Equipment Inventory", Archive],
-  ["/lab/maintenance", "Maintenance", Wrench], ["/lab/issue-return", "Issue & Return", BookOpen],
-  ["/lab/reports", "Reports & Insights", FileText], ["/lab/settings", "Settings", Settings],
+  { to: "/lab/booking", label: "Lab Slot Booking", icon: CalendarCheck },
+  { to: "/lab/inventory", label: "Equipment Inventory", icon: Archive },
+  { to: "/lab/maintenance", label: "Maintenance", icon: Wrench },
+  { to: "/lab/issue-return", label: "Issue & Return", icon: BookOpen },
+  { to: "/lab/reports", label: "Reports & Insights", icon: FileText },
+  { to: "/lab/settings", label: "Settings", icon: Settings },
 ];
-
-function BottomNav() {
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  const nav = useNavigate();
-  const { openModal } = useLab();
-  useEffect(() => { setOpen(false); }, [pathname]);
-  const moreActive = MORE.some((m) => m[0] === pathname) || pathname === "/lab/profile";
-
-  return (
-    <nav className="lb-nav" aria-label="Main">
-      {TABS.map(([to, label, Icon, end]) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => `lb-tab ${isActive ? "active" : ""}`}>
-          <Icon size={15} /><span>{label}</span>
-        </NavLink>
-      ))}
-      <div className="lb-more-wrap">
-        <button className={`lb-tab ${moreActive || open ? "active" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open}>
-          <MoreHorizontal size={15} /><span>More</span>
-        </button>
-        {open && (
-          <>
-            <div className="away" onClick={() => setOpen(false)} />
-            <div className="dropdown lb-more" role="menu">
-              <div className="lb-panel-head sm-head"><h2>More</h2><button className="lb-x" aria-label="Close" onClick={() => setOpen(false)}><X size={14} /></button></div>
-              {MORE.map(([to, label, Icon]) => (
-                <button key={to} className="lb-more-item" onClick={() => nav(to)}>
-                  <span className="lb-ico"><Icon size={14} /></span>{label}<ArrowRight size={13} className="lb-arrow" />
-                </button>
-              ))}
-              <button className="lb-more-item danger" onClick={() => { setOpen(false); openModal("logout"); }}>
-                <span className="lb-ico"><LogOut size={14} /></span>Logout<ArrowRight size={13} className="lb-arrow" />
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </nav>
-  );
-}
 
 function Modals() {
   const { modal, closeModal, d, setProfile, patchTicket, patchSoftware, toast } = useLab();
@@ -299,17 +147,59 @@ export default function LabShell() {
 }
 
 function LabLayout() {
-  const { toastMsg } = useLab();
+  const { toastMsg, d, markAllRead, markRead, openModal } = useLab();
   const { pathname } = useLocation();
+  const nav = useNavigate();
+  const tabs = useRouteItems(TABS);
+  const more = useRouteItems(MORE);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const unread = d.notifications.filter((n) => n.unread).length;
+
+  const find = (q) => {
+    const t = q.toLowerCase();
+    const hit = (s) => s.toLowerCase().includes(t);
+    return [
+      ...[...TABS, ...MORE].filter((p) => hit(p.label)).map((p) => ({ key: p.to, label: p.label, hint: "Page", onSelect: () => nav(p.to) })),
+      ...d.assets.filter((a) => hit(`${a.id} ${a.name}`)).slice(0, 3).map((a) => ({ key: a.id, label: `${a.id} · ${a.name}`, hint: "Asset", onSelect: () => nav("/lab/inventory") })),
+      ...d.tickets.filter((x) => hit(`${x.id} ${x.issue}`)).slice(0, 2).map((x) => ({ key: x.id, label: x.issue, hint: "Ticket", onSelect: () => nav("/lab/maintenance") })),
+      ...d.loans.filter((x) => hit(`${x.id} ${x.item} ${x.to}`)).slice(0, 2).map((x) => ({ key: x.id, label: `${x.item} · ${x.to}`, hint: "Loan", onSelect: () => nav("/lab/issue-return") })),
+      ...d.software.filter((x) => hit(x.name)).slice(0, 2).map((x) => ({ key: `s${x.id}`, label: x.name, hint: "Software", onSelect: () => nav("/lab/software") })),
+    ];
+  };
+
   return (
-    <div className="lb-app">
-      <Header />
-      <main className="lb-main"><Outlet /></main>
-      <footer className="lb-foot"><span>SVCE Bengaluru · Computer Science and Engineering</span><span>Academic year 2026–27</span></footer>
-      <BottomNav />
+    <AppLayout
+      portal="Lab Technician Portal"
+      onHome={() => nav("/lab")}
+      nav={tabs}
+      more={more}
+      moreActive={more.some((m) => m.active) || pathname === "/lab/profile"}
+      search={{ placeholder: "Search workspace", find }}
+      notifications={{
+        sample: true,
+        unread,
+        onMarkAll: markAllRead,
+        items: d.notifications.map((n) => ({
+          key: n.id, title: n.title, text: n.text, when: n.when, unread: n.unread, onSelect: () => { markRead(n.id); nav(n.to); },
+        })),
+      }}
+      profile={{
+        name: d.profile.name,
+        sub: d.profile.role,
+        details: [["Department", d.profile.dept], ["Employee ID", d.profile.empId], ["Official email", d.profile.email || "Not provided"], ["Contact", d.profile.contact || "Not provided"]],
+        note: "Add your email and contact in Edit Profile.",
+        items: [
+          { key: "me", label: "My Profile", icon: User, onSelect: () => nav("/lab/profile") },
+          { key: "edit", label: "Edit Profile", icon: UserPen, onSelect: () => openModal("editProfile") },
+        ],
+      }}
+      onLogout={() => openModal("logout")}
+      banner={<SampleBanner>The Lab Technician portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+      footer={<><span>SVCE Bengaluru · Computer Science and Engineering</span><span>Academic year 2026–27</span></>}
+    >
+      <Outlet />
       <Modals />
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
-    </div>
+      <Toast message={toastMsg} />
+    </AppLayout>
   );
 }

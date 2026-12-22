@@ -4,6 +4,7 @@ import { AppProvider, useApp } from "./store";
 import { useTheme } from "./theme";
 import { homeFor, login as serverLogin } from "./accounts";
 import ChangePasswordPage from "./ChangePasswordPage";
+import { LoadingState } from "./ui/components";
 import LoginPage from "./LoginPage";
 import Shell from "./components/Shell";
 import LabShell from "./lab/LabShell";
@@ -42,7 +43,7 @@ function AuthGate({ children }) {
   const { pathname } = useLocation();
   const nav = useNavigate();
   if (!session.ready) {
-    return <div style={{ display: "grid", placeItems: "center", minHeight: "100vh", fontFamily: "system-ui", color: "#666" }}>Loading…</div>;
+    return <div style={{ display: "grid", placeItems: "center", minHeight: "100vh" }}><LoadingState /></div>;
   }
   if (user?.mustChangePassword) {
     if (pathname !== "/change-password") return <Navigate to="/change-password" replace />;

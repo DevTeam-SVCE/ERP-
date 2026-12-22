@@ -62,7 +62,7 @@ export function FacDashboard() {
   useEffect(() => { const i = setInterval(() => setSlide((s) => (s + 1) % announcements.length), 7000); return () => clearInterval(i); }, [announcements.length]);
   const a = announcements[slide];
   const classes = cls === "All My Classes" ? CLASSES : CLASSES.includes(cls) ? [cls] : [];
-  const bars = [["3rd A", 91, "var(--accent)"], ["5th A", 76, "#e9a58f"], ["3rd B", 86, "var(--nav)"]];
+  const bars = [["3rd A", 91, "var(--accent)"], ["5th A", 76, "var(--chart-2)"], ["3rd B", 86, "var(--nav)"]];
 
   return (
     <>

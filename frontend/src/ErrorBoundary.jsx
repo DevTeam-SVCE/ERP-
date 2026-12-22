@@ -9,9 +9,9 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div style={{ padding: 24, fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ padding: 24 }}>
         <h2>Something went wrong</h2>
-        <pre style={{ whiteSpace: "pre-wrap", color: "#b3261e" }}>
+        <pre style={{ whiteSpace: "pre-wrap", color: "var(--danger-text)" }}>
           {String(this.state.error?.stack || this.state.error)}
         </pre>
         <button onClick={() => { try { localStorage.clear(); } catch {} location.href = "/login"; }}>
