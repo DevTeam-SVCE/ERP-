@@ -579,6 +579,49 @@ rules, Enrolled-only demands) — each caught.
   names, USNs, library ids, phones, emails). 10 mutation checks caught
   (incl. leaking a value, leaking a key).
 
+### Step 13 — admin portal
+
+- `/api/admin` (`docs/api/admin.md`), admin-portal sessions only (`admin` /
+  `super_admin`). It sits after the legacy `/api/admin/faculty` and
+  `/admin/non-teaching-staff` routers, which keep their paths.
+- **Accounts**
+  - Create a login for a faculty member / student / staff member / parent /
+    officer, with a temporary password shown once.
+  - Reset password and deactivate: sessions end at once.
+  - Edit username / e-mail.
+  - Admin accounts can be changed only by a super admin. Your own account
+    can't be deactivated or reset (`OWN_ACCOUNT`).
+- **Temporary passwords now expire at login**: 72 hours after issue →
+  401 `TEMP_PASSWORD_EXPIRED` (`authService.verifyCredentials`,
+  `authRepository.loadPrincipal`). This closes the observation from step 1.
+- **Roles**
+  - MD / principal / dean / HOD hand-over in one transaction, with both
+    people notified.
+  - Grants and revokes of exclusive roles → 409 `ROLE_EXCLUSIVE`.
+  - A HOD must belong to the department.
+  - Coordinators go through `coordinator_assignments`.
+  - Admin roles can be granted only by a super admin; the last super admin
+    stays.
+  - Derived roles → 409 `ROLE_MANAGED_ELSEWHERE`.
+- **Records**
+  - Parents (one per phone; the children list is replaced as a set).
+  - Labs and technicians.
+  - Academic settings: a new year copies the latest year's values; a DB
+    CHECK failure → 400 `SETTINGS_INVALID`; the audit keeps the previous
+    values.
+  - Master data.
+  - Admissions intake.
+- **Requests:** type settings; decision rules (the role must be in the
+  approval chain); route edits (`md` is never an approver).
+- **Imports** (students, faculty, parents, exam results)
+  - CSV / XLSX or JSON, with a dry run; all or nothing; 422
+    `IMPORT_HAS_ERRORS` with an error table.
+  - Exam results go through `withExamResultsWriter('admin_import')`.
+- Audit-log search.
+- No migration. Tests: `tests/db/adminPortal.test.js` (11 cases, including
+  that no response carries a hash / token and that no temporary password
+  reaches the audit log). 14 mutation checks caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -62,6 +62,7 @@ const feeRoutes = require('./fee.routes');
 const deanPortalRoutes = require('./deanPortal.routes');
 const principalPortalRoutes = require('./principalPortal.routes');
 const mdPortalRoutes = require('./mdPortal.routes');
+const adminPortalRoutes = require('./adminPortal.routes');
 
 // ── Mount Routes ─────────────────────────────────────────────────────────────
 // Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
@@ -124,6 +125,8 @@ router.use('/hod/academic', access({ roles: HOD }), hodAcademicRoutes);
 // Admin-only registries (no department scoping)
 router.use('/admin/faculty', access({ roles: ADMIN }), adminFacultyRoutes);
 router.use('/admin/non-teaching-staff', access({ roles: ADMIN }), nonTeachingStaffRoutes);
+// Admin portal (step 13): accounts, roles, master data, settings, imports, audit — after the legacy /admin/* routers
+router.use('/admin', access({ roles: ADMIN }), adminPortalRoutes);
 
 // Extracurricular Activities
 router.use('/activities/cultural', access({ roles: STAFF }), culturalActivityRoutes);

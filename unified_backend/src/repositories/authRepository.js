@@ -86,6 +86,8 @@ async function touchLastLogin(userId) {
 async function loadPrincipal(userId, sid = null) {
   const { rows } = await query(
     `SELECT u.user_id, u.username, u.email, u.status, u.must_change_password,
+            (u.must_change_password AND u.temp_password_expires_at IS NOT NULL
+             AND u.temp_password_expires_at < NOW()) AS temp_password_expired,
             u.faculty_id, u.student_id, u.staff_id,
             f.employee_id, f.name AS faculty_name, f.status AS faculty_status,
             f.department_id AS faculty_department_id, fd.department_code AS faculty_department_code,
@@ -132,6 +134,7 @@ async function loadPrincipal(userId, sid = null) {
     email: r.email,
     status: r.status,
     mustChangePassword: r.must_change_password === true,
+    tempPasswordExpired: r.temp_password_expired === true,
     sessionActive: r.session_active,
     roles: (r.roles || []).map((x) => ({
       role: x.role,

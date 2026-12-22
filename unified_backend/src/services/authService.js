@@ -166,6 +166,11 @@ async function verifyCredentials({ portal, identifier, password, ip, extraCheck 
     throw invalidCredentials();
   }
 
+  if (principal.tempPasswordExpired) {
+    // Right password, but a temporary one past its time (admin reset / new account).
+    await authRepo.audit(principal.userId, 'LOGIN_FAILED', { portal, identifier, ip, reason: 'temporary_password_expired' });
+    throw new ApiError(401, 'Your temporary password has expired. Ask the admin office for a new one.', null, 'TEMP_PASSWORD_EXPIRED');
+  }
   await authRepo.clearFailures(key);
   return principal;
 }

@@ -123,6 +123,24 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear`. The backend now stores `YYYY-YY` whatever readable form is sent ("2024-2025", "2024/25", "26-27" → "2024-25" / "2026-27"; z_038) — nothing breaks, but better one field / picker showing `2026-27`. Values with no single reading ("26", "555", "2026-28") → **400 `ACADEMIC_YEAR_INVALID`**: show the message. Editing a student whose stored year is still non-standard also answers 400 `ACADEMIC_YEAR_INVALID` until `academicYear` is sent with the change. | `POST/PUT /students` | 9, 11+ |
 
+## Admin portal — administration (step 13)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Admin login with `portal: "admin"`. The new `/admin/*` endpoints refuse tokens from other portals (403). | `POST /auth/login` | 1, 13 |
+| ☐ | Dashboard: account counts (incl. "without login" per kind), role holders, departments without HOD, sections without class teacher, current settings, recent imports and audit. | `GET /admin/dashboard` | 13 |
+| ☐ | Accounts screen: list / search / filter (kind, status, role); "Create login" for a faculty / student / staff / parent / officer; "Reset password"; "Deactivate / Activate"; edit username / e-mail. **Show the temporary password once** (copy button, warn it is not shown again; it expires in 72 h). Errors: `ACCOUNT_EXISTS` (offer reset), `DUPLICATE` (`details.field`), `OWN_ACCOUNT`, 403 for admin accounts unless super admin. | `/admin/accounts…` | 13 |
+| ☐ | Login screens (every portal): show **401 `TEMP_PASSWORD_EXPIRED`** as "Your temporary password has expired — ask the admin office for a new one" (not "wrong password"). | `POST /auth/login` | 13 |
+| ☐ | Roles screen: holders per role; hand over MD / Principal / Dean, HOD per department (pick a faculty member of that department); grant / revoke coordinators (per department) and, for super admins only, admin roles. Show `ROLE_EXCLUSIVE` ("use hand-over"), `ROLE_MANAGED_ELSEWHERE` (message says where), `WRONG_DEPARTMENT`, `NO_LOGIN`, `LAST_SUPER_ADMIN`. Replaces the old `/admin-users` role editing. | `/admin/roles/…` | 13 |
+| ☐ | Parents screen: list / search, add, edit, link children (the PUT replaces the whole list — send every child; relationship picker Father / Mother / Guardian / Sibling / Other). | `/admin/parents…` | 13 |
+| ☐ | Labs screen: add / edit labs, in-charge, active; assign technicians (replaces the list). | `/admin/labs…` | 13 |
+| ☐ | Academic settings per year (all IA / CIE / attendance / fee / CR numbers) — replaces the settings parts that write these numbers; show `SETTINGS_INVALID` with its message. | `/admin/academic-settings/:year` | 13 |
+| ☐ | Master data: departments, programs, sections, subjects (list / add / edit). | `/admin/master/:kind` | 13 |
+| ☐ | Request settings: per request type — active, needs dates, section requests; decision rules ("up to N days decided by HOD"; `DECISION_ROLE_NOT_IN_CHAIN` lists the allowed roles); per route — approver, escalation days, active. Note on screen: changes apply to new requests. | `/admin/requests/…` | 13 |
+| ☐ | Admissions intake (seat matrix per year / program / branch / quota) with filled seats. | `/admin/admissions/intake` | 13 |
+| ☐ | Imports: upload CSV / XLSX for students, faculty, parents, exam results → **dry run first** showing the error table (row, field, message) → "Import" enabled only with 0 errors; 422 `IMPORT_HAS_ERRORS` shows the same table. Offer template files with the column names in docs/api/admin.md. | `POST /admin/imports/:kind?dryRun=true` | 13 |
+| ☐ | Audit log screen with filters (user, module, action, dates, record). | `GET /admin/audit-logs` | 13 |
+
 ## MD portal (new — no screens exist yet)
 
 | ✓ | What | API | Step |
