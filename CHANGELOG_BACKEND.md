@@ -550,6 +550,23 @@ rules, Enrolled-only demands) — each caught.
 - Tests: `tests/db/labIssueRouting.test.js` (fails without z_037; 4 cases).
   Boot matrix: z_037 applied twice on fresh and backup.
 
+### Follow-up — z_038 academic_year normalised (approved proposal)
+
+- `z_038_normalise_student_academic_year.sql` (the proposal, moved from
+  `database/proposals/`): safe readings normalised and recorded in
+  `student_academic_year_fixes`; the rest listed; CHECK NOT VALID.
+  On `erp_p1_backup`: 4 normalised (213434, 2341, 2344, 245), 2 left for a
+  person (555555555555 "555", 56676 "26").
+- Backend: `src/utils/academicYear.js`; every student create / update stores
+  `YYYY-YY` (validator and repository); no single reading → 400
+  `ACADEMIC_YEAR_INVALID`; editing a not-yet-fixed row without
+  `academicYear` → the same 400 with the stored value; the CHECK itself maps
+  to that code on any other write path; list filter accepts the same forms.
+- Tests: `tests/unit/academicYear.test.js`, `tests/db/academicYear.test.js`
+  (6 cases incl. the migration on legacy rows and its rerun);
+  `dataQuality.test.js` drops the CHECK inside its rolled-back test to
+  create legacy rows. Mutation checks caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

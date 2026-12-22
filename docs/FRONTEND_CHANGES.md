@@ -121,7 +121,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Concession / waiver / late fee with a reason. Refunds: ask for the demand when the API answers `DEMAND_REQUIRED` (it lists them). Show 409 `FINANCIAL_RECORD_IMMUTABLE` messages as given. | `POST /fees/adjustments`, `POST /fees/refunds` | 9 |
 | ☐ | Collection report by department / program / head. | `GET /fees/reports/collection` | 9 |
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
-| ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear` ("2024-2025", "26-27" …). Send `YYYY-YY` (e.g. `2026-27`) — required before the academic-year proposal's CHECK is applied. | `POST/PUT /students` | 9 |
+| ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear`. The backend now stores `YYYY-YY` whatever readable form is sent ("2024-2025", "2024/25", "26-27" → "2024-25" / "2026-27"; z_038) — nothing breaks, but better one field / picker showing `2026-27`. Values with no single reading ("26", "555", "2026-28") → **400 `ACADEMIC_YEAR_INVALID`**: show the message. Editing a student whose stored year is still non-standard also answers 400 `ACADEMIC_YEAR_INVALID` until `academicYear` is sent with the change. | `POST/PUT /students` | 9, 11+ |
 
 ## Principal portal (new — no screens exist yet)
 

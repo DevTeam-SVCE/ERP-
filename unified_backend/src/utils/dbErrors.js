@@ -32,6 +32,14 @@ const STANDARD = {
   '22P02': { status: 400, code: 'INVALID_FORMAT', message: 'Invalid data format' },
 };
 
+// Named constraints with a message of their own.
+const BY_CONSTRAINT = {
+  chk_students_academic_year_format: {
+    status: 400, code: 'ACADEMIC_YEAR_INVALID', field: 'academicYear',
+    message: 'The student\'s academic year must look like 2026-27: send academicYear with this change',
+  },
+};
+
 /**
  * @param {Error & {code?: string, constraint?: string, column?: string}} err
  * @returns {{status:number, code:string, message:string, details:object|null}|null}
@@ -43,6 +51,11 @@ function mapDbError(err) {
   const custom = CUSTOM[err.code];
   if (custom) {
     return { status: custom.status, code: custom.code, message: err.message, details: null };
+  }
+
+  const named = err.constraint && BY_CONSTRAINT[err.constraint];
+  if (named) {
+    return { status: named.status, code: named.code, message: named.message, details: { field: named.field } };
   }
 
   const std = STANDARD[err.code];

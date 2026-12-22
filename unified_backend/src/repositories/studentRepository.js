@@ -7,6 +7,18 @@
  */
 
 const { query } = require('../config/db');
+const { ApiError } = require('../utils/response');
+const { normaliseAcademicYear, isStandardAcademicYear } = require('../utils/academicYear');
+
+/** Every write stores the academic year as "YYYY-YY" (z_038 CHECK); anything without one reading → 400. */
+function standardYear(value) {
+  const v = normaliseAcademicYear(value);
+  if (!v) {
+    throw new ApiError(400, 'Academic year must look like 2026-27 (2026-2027, 2026/27 and 26-27 are accepted).',
+      { field: 'academicYear' }, 'ACADEMIC_YEAR_INVALID');
+  }
+  return v;
+}
 
 // ─── Base SELECT ──────────────────────────────────────────────────────────────
 
@@ -145,6 +157,7 @@ async function create(data) {
   const semesterId = semResult.rows[0].semester_id;
 
   if (!data.libraryId) throw new Error('libraryId is required to create a student.');
+  const academicYear = standardYear(data.academicYear);
 
   await query(
     `INSERT INTO students
@@ -158,7 +171,7 @@ async function create(data) {
       data.email       || null,
       data.gender,
       data.usn         || null,
-      data.academicYear,
+      academicYear,
       data.programId,
       data.departmentId,
       semesterId,
@@ -172,6 +185,18 @@ async function update(libraryId, data) {
   const fields = [];
   const params = [];
   let idx = 1;
+
+  if (data.academicYear !== undefined) {
+    data = { ...data, academicYear: standardYear(data.academicYear) };
+  } else {
+    // Rows from before z_038 that could not be normalised fail its CHECK on
+    // any update: say so plainly and ask for the year with the change.
+    const { rows } = await query('SELECT academic_year FROM students WHERE library_id = $1', [libraryId]);
+    if (rows[0] && rows[0].academic_year != null && !isStandardAcademicYear(rows[0].academic_year)) {
+      throw new ApiError(400, `This student's academic year ("${rows[0].academic_year}") is not in the form 2026-27. `
+        + 'Send academicYear with this change.', { field: 'academicYear' }, 'ACADEMIC_YEAR_INVALID');
+    }
+  }
 
   if (data.semester !== undefined) {
     const semResult = await query(

@@ -1,6 +1,6 @@
 /**
  * Data-quality check: students whose academic_year is not "YYYY-YY", with the
- * value the (unapplied) normalisation proposal would set. Read-only.
+ * value z_038's normalisation would set. Read-only.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,6 +12,8 @@ test.after(closePool);
 test('academic_year check: proposed value only where there is one reading', { skip: SKIP }, async () => {
   await withRollback(async ({ sql }) => {
     const sec = await fixtures.makeSection(sql, { tag: 'DQ', year: '2026-27' });
+    // Legacy values as before z_038 (its CHECK is dropped inside this rolled-back test).
+    await sql('ALTER TABLE students DROP CONSTRAINT IF EXISTS chk_students_academic_year_format');
     const cases = {
       'DQ-A1': ['2026-27', undefined],      // standard → not listed
       'DQ-A2': ['2024-2025', '2024-25'],

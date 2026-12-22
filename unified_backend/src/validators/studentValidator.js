@@ -8,6 +8,9 @@
  */
 
 const { body, query, param } = require('express-validator');
+const { normaliseAcademicYear } = require('../utils/academicYear');
+
+const ACADEMIC_YEAR_MESSAGE = 'Academic year must look like 2026-27 (2026-2027, 2026/27 and 26-27 are accepted)';
 
 const createStudentRules = [
   body('name')
@@ -28,7 +31,9 @@ const createStudentRules = [
     .isLength({ max: 50 }).withMessage('USN must be 50 characters or fewer'),
   body('academicYear')
     .trim().notEmpty().withMessage('Academic year is required')
-    .isLength({ max: 20 }).withMessage('Academic year must be 20 characters or fewer'),
+    .isLength({ max: 20 }).withMessage('Academic year must be 20 characters or fewer')
+    .custom((v) => normaliseAcademicYear(v) !== null).withMessage(ACADEMIC_YEAR_MESSAGE)
+    .customSanitizer((v) => normaliseAcademicYear(v) || v),
   body('programId')
     .notEmpty().withMessage('Program is required')
     .isInt({ min: 1 }).withMessage('Program must be a valid id'),
@@ -75,7 +80,7 @@ const listStudentsRules = [
   query('departmentId').optional().isInt({ min: 1 }),
   query('sectionId').optional().isInt({ min: 1 }),
   query('semester').optional().isInt({ min: 1, max: 8 }),
-  query('academicYear').optional().trim(),
+  query('academicYear').optional().trim().customSanitizer((v) => normaliseAcademicYear(v) || v),
   query('search').optional().trim(),
 ];
 

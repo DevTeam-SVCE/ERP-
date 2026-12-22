@@ -6,7 +6,7 @@ const { query } = require('../config/db');
 
 /**
  * Standard academic year: "YYYY-YY" with YY = YYYY + 1 (e.g. "2026-27").
- * The same rules as database/proposals/normalise_student_academic_year.sql:
+ * The same rules as database/migrations/z_038_normalise_student_academic_year.sql:
  * "2024-2025", "2024/25", "2024/2025" and "26-27" have one safe reading;
  * anything else ("26", "555", "2026-28", empty) needs a person to decide.
  */

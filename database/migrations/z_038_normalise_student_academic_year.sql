@@ -1,8 +1,6 @@
 -- =============================================================================
--- PROPOSAL — NOT APPLIED. Not in database/migrations, so the bootstrap never
--- runs it. On approval it is copied to database/migrations/z_0NN_… unchanged.
--- =============================================================================
--- normalise_student_academic_year.sql
+-- z_038_normalise_student_academic_year.sql
+-- (approved proposal, formerly database/proposals/normalise_student_academic_year.sql)
 --
 -- PURPOSE
 --   students.academic_year holds free text from the admin student form
@@ -24,9 +22,10 @@
 --      guards new writes without failing on the rows still to be fixed by
 --      hand; VALIDATE CONSTRAINT once they are.
 --
---   BEFORE APPLYING: the admin student form must send "YYYY-YY" (or the
---   backend normalises academicYear on write), otherwise the CHECK rejects
---   "2024-2025" from the form.
+--   The backend normalises academicYear on every student create / update
+--   (src/utils/academicYear.js), so the admin form's "2024-2025" is stored as
+--   "2024-25". A row left to fix by hand fails the CHECK on ANY update until
+--   its academic_year is corrected (API: 400 ACADEMIC_YEAR_INVALID).
 --
 -- SAFE TO RERUN  yes (rerun finds nothing to change)
 -- =============================================================================
