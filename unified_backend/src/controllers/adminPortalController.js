@@ -31,6 +31,7 @@ module.exports = {
   masterList: ok((req) => svc.masterList(req.params.kind, req.query)),
   masterCreate: ok((req) => svc.masterCreate(p(req), req.params.kind, req.body), 201),
   masterUpdate: ok((req) => svc.masterUpdate(p(req), req.params.kind, req.params.id, req.body)),
+  setProgramDepartments: ok((req) => svc.setProgramDepartments(p(req), req.params.programId, req.body.departmentIds)),
   requestConfig: ok(() => svc.requestConfig()),
   updateRequestType: ok((req) => svc.updateRequestType(p(req), req.params.typeId, req.body)),
   addDecisionRule: ok((req) => svc.addDecisionRule(p(req), req.body), 201),

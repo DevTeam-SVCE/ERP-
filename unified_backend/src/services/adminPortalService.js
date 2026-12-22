@@ -517,6 +517,33 @@ async function masterUpdate(principal, kind, id, body) {
   });
 }
 
+// ── which departments offer a program (z_040) ────────────────────────────────
+
+/**
+ * Replace the set of departments that offer a program. Refused (409) while
+ * students of the program are in a department left out of the new set.
+ */
+async function setProgramDepartments(principal, programId, departmentIds) {
+  const ids = [...new Set(departmentIds.map(Number))].sort((a, b) => a - b);
+  return tx(principal, async (db) => {
+    const program = await repo.programForUpdate(db, programId);
+    if (!program) throw notFound('Program not found.');
+    const known = await repo.existingDepartmentIds(db, ids);
+    const unknown = ids.filter((d) => !known.includes(d));
+    if (unknown.length) throw badRequest('Unknown department.', 'VALIDATION_ERROR', { field: 'departmentIds', unknown });
+    const before = await repo.programDepartmentIds(db, programId);
+    const outside = await repo.programStudentsOutside(db, programId, ids);
+    if (outside.length) {
+      throw conflict(`Students of ${program.program_code} are in departments left out of the list.`,
+        'PROGRAM_DEPARTMENT_IN_USE', { students: outside });
+    }
+    await repo.replaceProgramDepartments(db, programId, ids);
+    await audit(db, principal, 'PROGRAM_DEPARTMENTS_SET', 'master.programs', programId,
+      { program: program.program_code, before, after: ids });
+    return { programId: Number(programId), departmentIds: ids };
+  });
+}
+
 // ── request configuration ────────────────────────────────────────────────────
 
 async function requestConfig() {
@@ -699,6 +726,9 @@ async function validateRows(db, kind, rows) {
     if (kind === 'students') {
       x.programId = r.programCode != null ? L.program.get(String(r.programCode).toUpperCase()) : null;
       if (r.programCode != null && !x.programId) err(i, 'programCode', `unknown program ${r.programCode}`);
+      if (x.programId && x.departmentId && !L.programOfferedIn(x.programId, x.departmentId)) {
+        err(i, 'programCode', `program ${r.programCode} is not offered by department ${r.departmentCode}`);
+      }
       x.semesterId = L.semester.get(Number(r.semester));
       if (r.semester != null && !x.semesterId) err(i, 'semester', 'semester must be 1–8');
       x.sectionId = x.departmentId && x.semesterId && r.section != null
@@ -867,7 +897,7 @@ module.exports = {
   listParents, createParent, updateParent, setChildren,
   listLabs, createLab, updateLab, setLabStaff,
   listSettings, getSettings, putSettings,
-  masterList, masterCreate, masterUpdate,
+  masterList, masterCreate, masterUpdate, setProgramDepartments,
   requestConfig, updateRequestType, addDecisionRule, removeDecisionRule, updateRoute,
   unassignedLabIssues, routeLabIssue,
   listIntake, setIntake, auditLogs, importRows, temporaryPassword,

@@ -169,6 +169,25 @@ async function assertSectionInDepartment(db, sectionId, departmentId) {
   }
 }
 
+/**
+ * A student's program must be offered by the student's department (z_040:
+ * program_departments). A program with no pairs listed yet is not checked.
+ */
+async function assertProgramInDepartment(db, programId, departmentId) {
+  if (programId == null || departmentId == null) return;
+  const { rows: [r] } = await db.query(
+    `SELECT fn_program_offered_in($1, $2) AS ok,
+            (SELECT program_code FROM programs WHERE program_id = $1) AS program,
+            (SELECT department_code FROM departments WHERE department_id = $2) AS department`,
+    [programId, departmentId],
+  );
+  if (!r.ok) {
+    throw new ApiError(400, `Program ${r.program || programId} is not offered by ${r.department || 'the student\'s department'}.`,
+      { field: 'programId', programId: Number(programId), departmentId: Number(departmentId) },
+      'PROGRAM_NOT_IN_DEPARTMENT');
+  }
+}
+
 async function create(data) {
   const semResult = await query(
     'SELECT semester_id FROM semesters WHERE semester_number = $1',
@@ -179,6 +198,7 @@ async function create(data) {
 
   if (!data.libraryId) throw new Error('libraryId is required to create a student.');
   const academicYear = standardYear(data.academicYear);
+  await assertProgramInDepartment({ query }, data.programId, data.departmentId);
   await assertSectionInDepartment({ query }, data.sectionId, data.departmentId);
 
   await query(
@@ -217,14 +237,19 @@ function assertLibraryIdUnchanged(currentLibraryId, sent) {
 
 async function update(libraryId, data) {
   assertLibraryIdUnchanged(libraryId, data.libraryId);
-  if (data.sectionId !== undefined || data.departmentId !== undefined) {
-    // Checked only when the section or the department changes: unrelated
+  if (data.sectionId !== undefined || data.departmentId !== undefined || data.programId !== undefined) {
+    // Checked only when the section, department or program changes: unrelated
     // updates to older (mismatched) rows keep working.
-    const { rows: [cur] } = await query('SELECT section_id, department_id FROM students WHERE library_id = $1', [libraryId]);
+    const { rows: [cur] } = await query('SELECT section_id, department_id, program_id FROM students WHERE library_id = $1', [libraryId]);
     if (cur) {
       const sectionId = data.sectionId !== undefined ? data.sectionId : cur.section_id;
       const departmentId = data.departmentId !== undefined ? data.departmentId : cur.department_id;
-      if (Number(sectionId) !== Number(cur.section_id) || Number(departmentId) !== Number(cur.department_id)) {
+      const programId = data.programId !== undefined ? data.programId : cur.program_id;
+      const deptChanged = Number(departmentId) !== Number(cur.department_id);
+      if (deptChanged || Number(programId) !== Number(cur.program_id)) {
+        await assertProgramInDepartment({ query }, programId, departmentId);
+      }
+      if (deptChanged || Number(sectionId) !== Number(cur.section_id)) {
         await assertSectionInDepartment({ query }, sectionId, departmentId);
       }
     }
@@ -352,6 +377,7 @@ async function getStudentsBySectionId(sectionId) {
 
 module.exports = {
   assertSectionInDepartment,
+  assertProgramInDepartment,
   assertLibraryIdUnchanged,
   findAll,
   findById,

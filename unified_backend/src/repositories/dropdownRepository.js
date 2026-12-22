@@ -89,6 +89,20 @@ async function findDepartmentsByProgram(programId) {
   }
   
   const program = programResult.rows[0];
+
+  // Once the program's departments are listed (z_040 program_departments),
+  // they are the answer. The name-based rules below are kept only for
+  // programs with no pairs yet.
+  const listed = await query(
+    `SELECT d.department_id AS id, d.department_name AS name
+       FROM program_departments pd JOIN departments d ON d.department_id = pd.department_id
+      WHERE pd.program_id = $1 AND d.is_active = TRUE
+      ORDER BY d.department_name ASC`,
+    [programId],
+  );
+  const hasPairs = listed.rows.length > 0
+    || (await query('SELECT 1 FROM program_departments WHERE program_id = $1 LIMIT 1', [programId])).rows.length > 0;
+  if (hasPairs) return listed.rows;
   
   // For Bachelor of Engineering, return all engineering departments
   if (program.program_name === 'Bachelor of Engineering') {

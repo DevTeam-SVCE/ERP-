@@ -22,6 +22,7 @@ const masterBody = (create) => {
     body('semesterId').optional().isInt({ min: 1 }).toInt(),
     body('credits').optional({ nullable: true }).isFloat({ min: 0, max: 40 }).toFloat(),
     body('isActive').optional().isBoolean().toBoolean(),
+    body('totalSemesters').optional({ nullable: true }).isInt({ min: 1, max: 12 }).withMessage('totalSemesters must be 1–12').toInt(),
   ];
 };
 
@@ -92,6 +93,9 @@ module.exports = {
     body('scopeRule').optional().isIn(['section_class_teacher', 'lab_incharge', 'department', 'college']),
     body('escalateAfterDays').optional().isInt({ min: 1, max: 60 }).toInt(), body('isActive').optional().isBoolean().toBoolean()],
   intakeList: [query('academicYear').optional().matches(/^20\d{2}-\d{2}$/)],
+  programDepartments: [id('programId'),
+    body('departmentIds').isArray({ min: 1, max: 50 }).withMessage('departmentIds: a list of 1–50 department ids'),
+    body('departmentIds.*').isInt({ min: 1 }).toInt()],
   intakePut: [year(body('academicYear')), body('programId').isInt({ min: 1 }).toInt(), optInt(body('departmentId')),
     body('quota').isIn(['KCET', 'COMEDK', 'Management', 'NRI', 'SNQ', 'Lateral', 'Other']),
     body('sanctionedSeats').isInt({ min: 0, max: 10000 }).toInt()],

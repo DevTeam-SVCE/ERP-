@@ -55,6 +55,10 @@ async function transferStudent(payload, performedBy) {
     );
   }
 
+  // The target program must be offered by the target department (z_040).
+  if (!isSameProgram || !isSameDepartment) {
+    await studentRepository.assertProgramInDepartment({ query }, payload.newProgramId, payload.newDepartmentId);
+  }
   // The target section must belong to the target department (z_039).
   if (!isSameSection || !isSameDepartment) {
     await studentRepository.assertSectionInDepartment(

@@ -635,6 +635,23 @@ rules, Enrolled-only demands) — each caught.
   - No other validator reuses or modifies another list's chains (checked).
   - Test: `tests/db/studentValidation.test.js` (each required field missing
     or empty → 400 naming it).
+- **z_040 — which departments offer a program; programs.total_semesters.**
+  - `program_departments` table, created empty: the pairs are filled after
+    the owner's approval. `programs.total_semesters`: BE 8, MTECH 4, MCA 4, MBA 4.
+  - A student's program must be offered by their department: checked on
+    create, import, transfer, and on update only when program or department
+    changes; also a DB trigger (`EPRG1` → 400 `PROGRAM_NOT_IN_DEPARTMENT`).
+    A program with no pairs yet is not checked, so nothing changes before
+    the fill.
+  - `PUT /admin/programs/:programId/departments` `{departmentIds}` replaces
+    the set (409 `PROGRAM_DEPARTMENT_IN_USE` while students are in a
+    department left out; audited `PROGRAM_DEPARTMENTS_SET`).
+    `/admin/master/programs` returns `total_semesters` and
+    `offered_by_department_ids` and accepts `totalSemesters`.
+  - The HOD program list / subject check and `GET /dropdown/departments/:programId`
+    use the pairs once a program has them; before that they behave as before.
+  - Tests: `tests/db/programDepartments.test.js` (11); 10 mutation checks
+    caught (one more was a comment-only change, not a real check).
 - **z_039 — a student's section must belong to the student's department.**
   - Checked on create, import (sections are looked up within the
     department), transfer, and on update only when `sectionId` or

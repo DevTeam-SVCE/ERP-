@@ -409,8 +409,10 @@ const MASTER = {
   },
   programs: {
     table: 'programs', id: 'program_id', order: 'program_code',
-    columns: { name: 'program_name', code: 'program_code', departmentId: 'department_id', isActive: 'is_active' },
-    select: 'program_id AS id, program_name AS name, program_code AS code, department_id, is_active',
+    columns: { name: 'program_name', code: 'program_code', departmentId: 'department_id', isActive: 'is_active', totalSemesters: 'total_semesters' },
+    select: `program_id AS id, program_name AS name, program_code AS code, department_id, is_active, total_semesters,
+             COALESCE((SELECT array_agg(pd.department_id ORDER BY pd.department_id) FROM program_departments pd
+                        WHERE pd.program_id = programs.program_id), '{}') AS offered_by_department_ids`,
   },
   sections: {
     table: 'sections', id: 'section_id', order: 'department_id, semester_id, section_name',
@@ -460,22 +462,68 @@ async function masterUpdate(db, kind, id, values) {
   return rowCount > 0;
 }
 
+// ── which departments offer a program (z_040) ──
+
+async function programForUpdate(db, programId) {
+  const { rows } = await db.query('SELECT program_id, program_code FROM programs WHERE program_id = $1 FOR UPDATE', [programId]);
+  return rows[0] || null;
+}
+
+async function programDepartmentIds(db, programId) {
+  const { rows } = await db.query('SELECT department_id FROM program_departments WHERE program_id = $1 ORDER BY 1', [programId]);
+  return rows.map((r) => Number(r.department_id));
+}
+
+async function existingDepartmentIds(db, ids) {
+  const { rows } = await db.query('SELECT department_id FROM departments WHERE department_id = ANY($1::bigint[])', [ids]);
+  return rows.map((r) => Number(r.department_id));
+}
+
+/** Students of the program whose department is not in departmentIds, counted by department. */
+async function programStudentsOutside(db, programId, departmentIds) {
+  const { rows } = await db.query(
+    `SELECT d.department_id, d.department_code, COUNT(*)::int AS students
+       FROM students s JOIN departments d ON d.department_id = s.department_id
+      WHERE s.program_id = $1 AND NOT (s.department_id = ANY($2::bigint[]))
+      GROUP BY d.department_id, d.department_code ORDER BY d.department_code`,
+    [programId, departmentIds],
+  );
+  return rows.map((r) => ({ departmentId: Number(r.department_id), departmentCode: r.department_code, students: r.students }));
+}
+
+async function replaceProgramDepartments(db, programId, departmentIds) {
+  await db.query('DELETE FROM program_departments WHERE program_id = $1 AND NOT (department_id = ANY($2::bigint[]))', [programId, departmentIds]);
+  await db.query(
+    `INSERT INTO program_departments (program_id, department_id)
+     SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING`,
+    [programId, departmentIds],
+  );
+}
+
 // ── lookups for imports ──────────────────────────────────────────────────────
 
 async function lookups(db) {
-  const [d, p, sem, sec, sub] = await Promise.all([
+  const [d, p, sem, sec, sub, pd] = await Promise.all([
     db.query('SELECT department_id, upper(department_code) AS code FROM departments'),
     db.query('SELECT program_id, upper(program_code) AS code FROM programs'),
     db.query('SELECT semester_id, semester_number FROM semesters'),
     db.query('SELECT section_id, department_id, semester_id, upper(section_name) AS name FROM sections'),
     db.query('SELECT subject_id, upper(subject_code) AS code, semester_id FROM subjects'),
+    db.query('SELECT program_id, department_id FROM program_departments'),
   ]);
+  const programDepts = new Map();   // program_id → Set(department_id); a program with no pairs is not checked
+  for (const r of pd.rows) {
+    const k = Number(r.program_id);
+    if (!programDepts.has(k)) programDepts.set(k, new Set());
+    programDepts.get(k).add(Number(r.department_id));
+  }
   return {
     dept: new Map(d.rows.map((r) => [r.code, Number(r.department_id)])),
     program: new Map(p.rows.map((r) => [r.code, Number(r.program_id)])),
     semester: new Map(sem.rows.map((r) => [Number(r.semester_number), Number(r.semester_id)])),
     section: new Map(sec.rows.map((r) => [`${r.department_id}|${r.semester_id}|${r.name}`, Number(r.section_id)])),
     subject: new Map(sub.rows.map((r) => [r.code, { id: Number(r.subject_id), semesterId: Number(r.semester_id) }])),
+    programOfferedIn: (programId, departmentId) => !programDepts.has(programId) || programDepts.get(programId).has(departmentId),
   };
 }
 
@@ -777,6 +825,7 @@ async function routeRow(db, table, idCol, id) {
 
 module.exports = {
   COLLEGE_ROLES, COORDINATOR_ROLES, SETTINGS_COLUMNS, MASTER,
+  programForUpdate, programDepartmentIds, existingDepartmentIds, programStudentsOutside, replaceProgramDepartments,
   accounts, account, person, usernameOrEmailTaken, insertUser, ensureFacultyUser, linkParentUser, setTempPassword, setAccountStatus,
   updateAccount, revokeSessions,
   roleAssignments, activeHolders, setRole, userHasRole, departmentRow, facultyWithUser, setCoordinator, activeSuperAdmins,

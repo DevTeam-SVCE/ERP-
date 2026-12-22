@@ -62,6 +62,7 @@ router.put('/academic-settings/:academicYear', admin, validate(v.settingsPut), c
 router.get('/master/:kind', admin, validate(v.masterList), ctrl.masterList);
 router.post('/master/:kind', admin, validate(v.masterCreate), ctrl.masterCreate);
 router.put('/master/:kind/:id', admin, validate(v.masterUpdate), ctrl.masterUpdate);
+router.put('/programs/:programId/departments', admin, validate(v.programDepartments), ctrl.setProgramDepartments);
 
 router.get('/requests/config', admin, ctrl.requestConfig);
 router.put('/requests/types/:typeId', admin, validate(v.requestType), ctrl.updateRequestType);

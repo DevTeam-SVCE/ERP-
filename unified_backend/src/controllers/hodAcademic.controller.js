@@ -42,8 +42,14 @@ const getOptions = asyncHandler(async (req, res) => {
   const semesterId = await getSemester(semesterNumber);
   const [programsResult, sectionsResult, facultyResult, settings] = await Promise.all([
     query(
+      // Programs offered by the department (z_040 program_departments); a
+      // program with no pairs yet falls back to its owning department.
       `SELECT program_id AS id, program_name AS name
-       FROM programs WHERE department_id = $1 AND is_active = TRUE ORDER BY program_name`,
+       FROM programs p
+       WHERE p.is_active = TRUE
+         AND (EXISTS (SELECT 1 FROM program_departments pd WHERE pd.program_id = p.program_id AND pd.department_id = $1)
+              OR (p.department_id = $1 AND NOT EXISTS (SELECT 1 FROM program_departments pd WHERE pd.program_id = p.program_id)))
+       ORDER BY program_name`,
       [departmentId],
     ),
     query(
@@ -84,7 +90,10 @@ const createSubject = asyncHandler(async (req, res) => {
   const departmentId = await getDepartment(req.user.departmentCode);
   const semesterId = await getSemester(Number(req.body.semesterNumber));
   const programResult = await query(
-    'SELECT program_id FROM programs WHERE program_id = $1 AND department_id = $2 AND is_active = TRUE',
+    `SELECT program_id FROM programs p
+      WHERE p.program_id = $1 AND p.is_active = TRUE
+        AND (EXISTS (SELECT 1 FROM program_departments pd WHERE pd.program_id = p.program_id AND pd.department_id = $2)
+             OR (p.department_id = $2 AND NOT EXISTS (SELECT 1 FROM program_departments pd WHERE pd.program_id = p.program_id)))`,
     [req.body.programId, departmentId],
   );
   if (!programResult.rows[0]) throw new ApiError(400, 'Program does not belong to this department.');
