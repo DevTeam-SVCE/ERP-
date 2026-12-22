@@ -309,6 +309,9 @@ async function grant(principal, b, active) {
 
 // ── parents ──────────────────────────────────────────────────────────────────
 
+/** Names compared ignoring case, full stops and extra spaces. */
+const nameKey = (n) => String(n || '').toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+const sameName = (a, b) => nameKey(a) === nameKey(b);
 const phoneDigits = (phone) => String(phone || '').replace(/\D/g, '').slice(-10);
 
 async function listParents(q) {
@@ -634,6 +637,7 @@ async function validateRows(db, kind, rows) {
   const L = await repo.lookups(db);
   const errors = [];
   const err = (i, field, message) => errors.push({ row: i + 2, field, message });   // +2: header row, 1-based
+  const warnings = [];
   const seen = new Map();
   const dup = (i, field, value) => {
     if (value == null) return;
@@ -730,10 +734,29 @@ async function validateRows(db, kind, rows) {
     await check('faculty', 'email', 'email', 'email', false);
     await check('faculty', 'username', 'username', 'username', false);
   }
-  if (kind === 'parents') await check('students', 'library_id', 'studentLibraryId', 'studentLibraryId', true);
+  if (kind === 'parents') {
+    await check('students', 'library_id', 'studentLibraryId', 'studentLibraryId', true);
+    // Same phone, different name → warning; linking needs the admin's confirmation (confirmRows).
+    const existingByPhone = await repo.parentsByPhones(db, [...new Set(out.map((x) => x.phoneDigits).filter((p) => p.length === 10))]);
+    const firstInFile = new Map();
+    out.forEach((x, i) => {
+      if (x.phoneDigits.length !== 10 || x.name == null) return;
+      const known = existingByPhone.get(x.phoneDigits);
+      const first = firstInFile.get(x.phoneDigits);
+      if (known && sameName(known.name, x.name) === false) {
+        warnings.push({ row: i + 2, field: 'name', code: 'PARENT_NAME_MISMATCH', existingParentId: known.parentId,
+          existingName: known.name, name: x.name,
+          message: `Phone matches parent #${known.parentId} "${known.name}", but this row says "${x.name}". Confirm to link to that parent.` });
+      } else if (!known && first && sameName(first.name, x.name) === false) {
+        warnings.push({ row: i + 2, field: 'name', code: 'PARENT_NAME_MISMATCH', sameAsRow: first.row, existingName: first.name, name: x.name,
+          message: `Same phone as row ${first.row} ("${first.name}"), but this row says "${x.name}". Both would be one parent. Confirm to link.` });
+      }
+      if (!first) firstInFile.set(x.phoneDigits, { row: i + 2, name: x.name });
+    });
+  }
   if (kind === 'exam-results') await check('students', 'library_id', 'libraryId', 'libraryId', true);
   errors.sort((a, b) => a.row - b.row);
-  return { rows: out, errors };
+  return { rows: out, errors, warnings };
 }
 
 async function writeRows(db, principal, kind, rows) {
@@ -760,20 +783,33 @@ async function writeRows(db, principal, kind, rows) {
   return { created, linked };
 }
 
-async function importRows(principal, kind, { file, rows: bodyRows, dryRun }) {
+async function importRows(principal, kind, { file, rows: bodyRows, dryRun, confirmRows = [] }) {
   const raw = await readRows(file, bodyRows);
   const shaped = shape(kind, raw);
+  const confirmed = new Set(confirmRows.map(Number));
   const run = async (db) => {
-    const { rows, errors } = await validateRows(db, kind, shaped);
-    const summary = { kind, rows: rows.length, errors: errors.length, dryRun: !!dryRun };
-    if (dryRun || errors.length) return { ...summary, committed: false, errorList: errors.slice(0, 500) };
+    const { rows, errors, warnings } = await validateRows(db, kind, shaped);
+    const summary = { kind, rows: rows.length, errors: errors.length, warnings: warnings.length, dryRun: !!dryRun };
+    const unconfirmed = warnings.filter((w) => !confirmed.has(w.row));
+    const lists = { errorList: errors.slice(0, 500), warningList: warnings.slice(0, 500) };
+    if (dryRun || errors.length) return { ...summary, committed: false, ...lists };
+    if (unconfirmed.length) return { ...summary, committed: false, needsConfirmation: true, ...lists, warningList: unconfirmed };
     const written = await writeRows(db, principal, kind, rows);
-    await audit(db, principal, `IMPORT_${kind.replace('-', '_').toUpperCase()}`, 'imports', null, { ...summary, ...written });
-    return { ...summary, committed: true, ...written, errorList: [] };
+    await audit(db, principal, `IMPORT_${kind.replace('-', '_').toUpperCase()}`, 'imports', null, {
+      ...summary, ...written,
+      confirmedNameMismatches: warnings.map((w) => ({ row: w.row, parentId: w.existingParentId ?? null, sameAsRow: w.sameAsRow ?? null,
+        existingName: w.existingName, name: w.name })),
+    });
+    return { ...summary, committed: true, ...written, ...lists };
   };
   const result = kind === 'exam-results'
     ? await withExamResultsWriter('admin_import', run, { actorUserId: principal.userId })
     : await tx(principal, run);
+  if (result.needsConfirmation) {
+    throw new ApiError(409, `${result.warningList.length} row(s) match an existing parent's phone with a different name: `
+      + 'check them and send their row numbers in confirmRows. Nothing was imported.',
+    { warnings: result.warningList }, 'PARENT_CONFIRMATION_REQUIRED');
+  }
   if (!result.committed && !dryRun) {
     throw new ApiError(422, `${result.errors} row(s) have errors: nothing was imported.`, { errors: result.errorList }, 'IMPORT_HAS_ERRORS');
   }

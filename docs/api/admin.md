@@ -111,10 +111,30 @@ Headers match case-insensitively and ignore spaces and punctuation
 |---|---|---|
 | students | libraryId\*, usn, name\*, gender\* (Male/Female/Other), email, phone, programCode\*, departmentCode\*, semester\* (1–8), section\*, academicYear\*, admissionYear, admissionQuota | academicYear normalised to `YYYY-YY` (z_038 rules). No login is created: use POST /admin/accounts. |
 | faculty | employeeId\*, name\*, email\*, phone, designation\*, departmentCode\*, username (default: employeeId lower-case) | The login is created by the DB trigger; issue passwords with reset-password. |
-| parents | name\*, phone\*, email, studentLibraryId\*, relationship | Rows with the same phone (last 10 digits) are one parent with several children. An existing parent with that phone is reused. |
+| parents | name\*, phone\*, email, studentLibraryId\*, relationship | Rows with the same phone (last 10 digits) are one parent with several children. An existing parent with that phone is reused (its name is kept). **Name check:** see "Parent name mismatch" below. |
 | exam-results | libraryId\*, subjectCode\*, academicYear\*, examType\* (SEE/Backlog/Supplementary/Practical/CIE-Consolidated), attempt (default 1), marksObtained, maxMarks, grade, resultStatus\* (pending/pass/fail/absent/withheld/cancelled), publish (yes/true/1) | Written through the controlled writer (`source = admin_import`), upsert on (student, subject, year, exam type, attempt). Answers `batchId` (`import_batch_id`). A published result stays published. |
 
-Answer `{ kind, rows, errors, dryRun, committed, created, linked?, batchId?, errorList }`.
+Answer `{ kind, rows, errors, warnings, dryRun, committed, created, linked?, batchId?, errorList, warningList }`.
+
+### Parent name mismatch (parents import)
+
+A warning `{ row, field: "name", code: "PARENT_NAME_MISMATCH", name, existingName, existingParentId | sameAsRow, message }`
+appears for a row whose phone matches:
+- an **existing parent** with a different name, or
+- an **earlier row in the file** with a different name (both would become one parent).
+
+Names are compared ignoring case, full stops and extra spaces.
+
+1. The dry run lists the warnings.
+2. A real run with any warned row not confirmed answers **409
+   `PARENT_CONFIRMATION_REQUIRED`** (`details.warnings` = the unconfirmed
+   rows) and writes nothing.
+3. To confirm, send the row numbers: `?confirmRows=3,5` (works with file
+   uploads too) or `confirmRows: [3, 5]` in a JSON body. Every warned row
+   must be confirmed.
+
+Confirmed rows link to the matched parent. The audit entry lists them, with
+both names, under `confirmedNameMismatches`.
 Audited as `IMPORT_<KIND>` (counts only, no row data).
 
 ## GET /admin/dashboard

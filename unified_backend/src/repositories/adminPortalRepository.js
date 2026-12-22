@@ -232,6 +232,18 @@ async function parentByPhone(db, phoneDigits) {
   return rows[0] ? Number(rows[0].parent_id) : null;
 }
 
+/** Existing parents by the last 10 digits of their phone (lowest id wins, as parentByPhone). */
+async function parentsByPhones(db, phones) {
+  if (!phones.length) return new Map();
+  const { rows } = await db.query(
+    `SELECT DISTINCT ON (k) k, parent_id, name FROM (
+       SELECT right(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 10) AS k, parent_id, name FROM parents) p
+      WHERE k = ANY($1::text[]) ORDER BY k, parent_id`,
+    [phones],
+  );
+  return new Map(rows.map((r) => [r.k, { parentId: Number(r.parent_id), name: r.name }]));
+}
+
 async function insertParent(db, { name, email, phone }) {
   const { rows } = await db.query(
     "INSERT INTO parents (name, email, phone, status) VALUES ($1, $2, $3, 'active') RETURNING parent_id",
@@ -712,7 +724,7 @@ module.exports = {
   accounts, account, person, usernameOrEmailTaken, insertUser, ensureFacultyUser, linkParentUser, setTempPassword, setAccountStatus,
   updateAccount, revokeSessions,
   roleAssignments, activeHolders, setRole, userHasRole, departmentRow, facultyWithUser, setCoordinator, activeSuperAdmins,
-  parents, parentByPhone, insertParent, updateParent, setChildren, existingStudents,
+  parents, parentByPhone, parentsByPhones, insertParent, updateParent, setChildren, existingStudents,
   labs, insertLab, updateLab, lab, setLabStaff, staffExisting,
   settingsList, settings, upsertSettings,
   masterList, masterGet, masterInsert, masterUpdate,

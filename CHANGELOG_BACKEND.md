@@ -638,6 +638,12 @@ rules, Enrolled-only demands) — each caught.
 - **Results labels:** MD pass percentages are labelled "Students who passed
   all subjects"; principal and dean ones "Subject pass rate" (`labels` /
   `label` fields; no key renamed).
+- **Parent import name check:** a phone that matches an existing parent (or
+  an earlier row) with a different name → `PARENT_NAME_MISMATCH` warning in
+  the dry run. The real run needs those rows in `confirmRows`, else 409
+  `PARENT_CONFIRMATION_REQUIRED` and nothing is written. Confirmations are
+  audited with both names. Tests in `adminPortal.test.js`; 4 mutation checks
+  caught.
 
 ### TODO
 

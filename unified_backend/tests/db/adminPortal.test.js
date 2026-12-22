@@ -339,6 +339,40 @@ test('admin portal', { skip: SKIP }, async (t) => {
       assert.equal(await audits('IMPORT_EXAM_RESULTS'), 1);
     });
 
+    await t.test('parent import: same phone, different name → warning, confirmation required', async () => {
+      const ravi = Number((await one("INSERT INTO parents (name, phone, status) VALUES ('Ravi Kumar', '9000055555', 'active') RETURNING parent_id")).parent_id);
+      const rows = [
+        { name: 'ravi  kumar.', phone: '+91 90000 55555', studentLibraryId: S.students[2] },          // row 2: same name (case / dots / spaces)
+        { name: 'Suresh Rao', phone: '9000055555', studentLibraryId: S.students[1] },                 // row 3: existing parent, other name
+        { name: 'New Person', phone: '9000066666', studentLibraryId: U.students[0] },                 // row 4: new parent
+        { name: 'Other Person', phone: '90000 66666', studentLibraryId: U.students[1] },             // row 5: same phone as row 4, other name
+      ];
+      const linked = async (parentId, studentId) => !!(await one('SELECT 1 FROM student_parents WHERE parent_id = $1 AND student_id = $2', [parentId, studentId]));
+
+      const dry = (await as('POST', '/imports/parents?dryRun=true', { rows })).body.data;
+      assert.deepEqual([dry.errors, dry.warnings, dry.committed], [0, 2, false]);
+      assert.deepEqual(dry.warningList.map((w) => [w.row, w.code]), [[3, 'PARENT_NAME_MISMATCH'], [5, 'PARENT_NAME_MISMATCH']]);
+      assert.deepEqual([dry.warningList[0].existingParentId, dry.warningList[0].existingName, dry.warningList[1].sameAsRow], [ravi, 'Ravi Kumar', 4]);
+
+      const none = await as('POST', '/imports/parents', { rows });
+      assert.equal(none.status, 409);
+      assert.equal(none.body.error.code, 'PARENT_CONFIRMATION_REQUIRED');
+      assert.deepEqual(none.body.details.warnings.map((w) => w.row), [3, 5]);
+      const some = await as('POST', '/imports/parents', { rows, confirmRows: [3] });
+      assert.deepEqual([some.status, some.body.details.warnings.map((w) => w.row)], [409, [5]], 'every warned row must be confirmed');
+      assert.equal(await linked(ravi, S.students[2]), false, 'nothing linked before confirmation (not even the clean rows)');
+      assert.equal((await as('POST', '/imports/parents?confirmRows=3,x', { rows })).status, 400);
+
+      const ok = await as('POST', '/imports/parents?confirmRows=3,5', { rows });
+      assert.equal(ok.status, 200, ok.text);
+      assert.deepEqual([ok.body.data.committed, ok.body.data.created, ok.body.data.linked], [true, 1, 4]);
+      assert.ok(await linked(ravi, S.students[2]) && await linked(ravi, S.students[1]), 'linked to the existing parent');
+      assert.equal((await one('SELECT name FROM parents WHERE parent_id = $1', [ravi])).name, 'Ravi Kumar', 'existing name kept');
+      const au = await one("SELECT new_value FROM audit_logs WHERE action = 'IMPORT_PARENTS' ORDER BY audit_id DESC LIMIT 1");
+      assert.deepEqual(au.new_value.confirmedNameMismatches.map((m) => [m.row, m.existingName, m.name]),
+        [[3, 'Ravi Kumar', 'Suresh Rao'], [5, 'New Person', 'Other Person']]);
+    });
+
     await t.test('audit log and secrets', async () => {
       const r = (await as('GET', '/audit-logs?module=roles&pageSize=100')).body.data;
       assert.ok(r.items.length >= 4 && r.items.every((x) => x.module === 'roles'));

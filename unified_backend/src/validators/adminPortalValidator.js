@@ -97,5 +97,9 @@ module.exports = {
   audit: [...paging, optInt(query('userId')), optText(query('module'), 50), optText(query('action'), 80),
     query('from').optional().isISO8601(), query('to').optional().isISO8601(), optText(query('recordId'), 80)],
   importKind: [param('kind').isIn(IMPORTS), query('dryRun').optional().isBoolean().toBoolean(),
-    body('rows').optional().isArray({ min: 1, max: 5000 })],
+    body('rows').optional().isArray({ min: 1, max: 5000 }),
+    // Rows confirmed despite a warning: ?confirmRows=3,5 (also for file uploads) or body confirmRows: [3, 5].
+    query('confirmRows').optional().isString().matches(/^\d+(,\d+)*$/).withMessage('Row numbers, comma-separated')
+      .customSanitizer((v) => v.split(',').map(Number)),
+    body('confirmRows').optional().isArray({ max: 5000 }), body('confirmRows.*').isInt({ min: 2 }).toInt()],
 };

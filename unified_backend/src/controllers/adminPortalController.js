@@ -39,5 +39,8 @@ module.exports = {
   intake: ok((req) => svc.listIntake(req.query)),
   setIntake: ok((req) => svc.setIntake(p(req), req.body)),
   auditLogs: ok((req) => svc.auditLogs(req.query)),
-  importRows: ok((req) => svc.importRows(p(req), req.params.kind, { file: req.file, rows: req.body && req.body.rows, dryRun: req.query.dryRun })),
+  importRows: ok((req) => svc.importRows(p(req), req.params.kind, {
+    file: req.file, rows: req.body && req.body.rows, dryRun: req.query.dryRun,
+    confirmRows: [...(req.query.confirmRows || []), ...((req.body && req.body.confirmRows) || [])],
+  })),
 };
