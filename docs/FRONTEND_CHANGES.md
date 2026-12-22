@@ -7,6 +7,54 @@ after every step. Tick an item when the frontend ships it.
 Columns: **what** to change, the **API** it uses, and the **step** that
 introduced it. API details are in `docs/api/*.md`.
 
+**Target: the new frontend.** From 2026-12-22 the old `unified-frontend/` is
+not changed any more (owner's decision): every open item below is for the new
+frontend, including those that name old-frontend files (they say where the
+old screen was).
+
+---
+
+## Changes already made to the old frontend — carry these to the new one
+
+Our work changed the old frontend **once**: commit `2627771` (2026-12-22, z_039),
+3 files. No other commit of this work touches `unified-frontend/`. The
+team's earlier commits there built the old frontend, and the latest of them,
+`58b33d3`, only changed `package-lock.json`.
+This change was never run or type-checked: the old frontend had no test
+setup and no `node_modules` here.
+
+**1. Student form: sections by department and semester** (old file
+`src/screens/admin/StudentRegistry/StudentForm.tsx`)
+
+- **Data:**
+  - API: `GET /dropdown/sections/:semesterId?departmentId=<id>` → `[{id, name}]`.
+  - Old service `fetchSectionsByDepartmentAndSemester(departmentId, semesterId)`
+    in `src/services/admin/dropdownService.ts`.
+  - Old hook `useSectionsByDepartmentAndSemester(departmentId, semesterId)` in
+    `src/hooks/admin/useDropdowns.ts`: it runs only once both are chosen, and
+    nothing is cached (`staleTime: 0`, `gcTime: 0`).
+  - Without `departmentId` the endpoint lists every department's sections,
+    as before.
+- **Behaviour:**
+  1. The Section list shows only sections of the chosen department in the
+     chosen semester. Until both are chosen, the label reads "Section (choose
+     department and semester first)".
+  2. Both are chosen and the list is empty → the Section field shows **"No
+     sections for this department"**.
+  3. Department or semester changes and the chosen section is not in the new
+     list → the section is cleared.
+  4. Editing an older student whose saved section belongs to another
+     department, with department and semester unchanged: the saved section
+     stays in the list as "<name> (saved — another department)". Without this
+     the record can't be saved. The backend checks the rule only when section
+     or department changes. (The 3 such students in the dev databases were
+     deleted on 2026-12-22, so this case is rare.)
+  5. The backend answers a mismatch with 400 `SECTION_DEPARTMENT_MISMATCH`,
+     `details.field: "sectionId"`: show it on the Section field.
+- **Where else:** the same filter is needed wherever a section is picked for
+  a student: reassign (old `StudentListScreen.tsx`) and transfer (old
+  `TransferStudentScreen.tsx`, using the *target* department). Listed below.
+
 ---
 
 ## All portals
@@ -122,8 +170,8 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Collection report by department / program / head. | `GET /fees/reports/collection` | 9 |
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear`. The backend now stores `YYYY-YY` whatever readable form is sent ("2024-2025", "2024/25", "26-27" → "2024-25" / "2026-27"; z_038) — nothing breaks, but better one field / picker showing `2026-27`. Values with no single reading ("26", "555", "2026-28") → **400 `ACADEMIC_YEAR_INVALID`**: show the message. Editing a student whose stored year is still non-standard also answers 400 `ACADEMIC_YEAR_INVALID` until `academicYear` is sent with the change. | `POST/PUT /students` | 9, 11+ |
-| ✓ | **Done in `StudentForm.tsx`** (2026-12-22): Section list filtered by department **and** semester (`GET /dropdown/sections/:semester?departmentId=`); "No sections for this department" when the list is empty; a chosen section is cleared when department / semester change; an older record whose saved section is in another department keeps it as "(saved — another department)" while department and semester are unchanged. Not run here (no frontend test setup / node_modules): please check it in the app. | `GET /dropdown/sections/:semesterId?departmentId=` | z_039 |
-| ☐ | Same filter still missing in `StudentListScreen.tsx` (reassign) and `TransferStudentScreen.tsx`: they list every department's sections; picking one of another department now answers **400 `SECTION_DEPARTMENT_MISMATCH`** (`details.field: "sectionId"`). Pass `departmentId` (the target department for transfers). | `GET /dropdown/sections/:semesterId?departmentId=`, `POST /transfer` | z_039 |
+| ✓ (old frontend only; carry over, see the top section) | **Done in `StudentForm.tsx`** (2026-12-22): Section list filtered by department **and** semester (`GET /dropdown/sections/:semester?departmentId=`); "No sections for this department" when the list is empty; a chosen section is cleared when department / semester change; an older record whose saved section is in another department keeps it as "(saved — another department)" while department and semester are unchanged. Not run here (no frontend test setup / node_modules): please check it in the app. | `GET /dropdown/sections/:semesterId?departmentId=` | z_039 |
+| ☐ | New frontend: same filter for reassign (old `StudentListScreen.tsx`) and transfer (old `TransferStudentScreen.tsx`); the old screens they list every department's sections; picking one of another department now answers **400 `SECTION_DEPARTMENT_MISMATCH`** (`details.field: "sectionId"`). Pass `departmentId` (the target department for transfers). | `GET /dropdown/sections/:semesterId?departmentId=`, `POST /transfer` | z_039 |
 | ☐ | Admin › Master data › Programs: show and edit **Semesters** (`totalSemesters`, 1–12) and **Offered by** (departments, multi-select). Saving the departments can answer **409 `PROGRAM_DEPARTMENT_IN_USE`** with `details.students: [{departmentCode, students}]`: show which departments still have students. | `GET /admin/master/programs`, `PUT /admin/master/programs/:id`, `PUT /admin/programs/:programId/departments` | z_040 |
 | ☐ | Student create / edit / import / transfer: show **400 `PROGRAM_NOT_IN_DEPARTMENT`** next to Program (`details.field: "programId"`; import errors name `programCode`). Department list for a program: `GET /dropdown/departments/:programId` (the listed pairs once filled). | `POST/PUT /students`, `POST /transfer`, `/admin/imports/students` | z_040 |
 | ☐ | Student create / edit / import: show **400 `SECTION_DEPARTMENT_MISMATCH`** next to Section. Admin import errors already name the row and `section`. | `POST/PUT /students`, `/admin/imports/students` | z_039 |
