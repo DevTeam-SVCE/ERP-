@@ -2,7 +2,12 @@ import React, { useEffect, useState } from "react";
 import { AlertTriangle, BarChart3, CalendarDays, CheckSquare, Clock, FileText, LayoutGrid, SlidersHorizontal, User, Users } from "lucide-react";
 import "./dean.css";
 import AppLayout from "../ui/AppLayout";
-import { SampleBanner, Toast, useToast } from "../ui/components";
+import { SampleBanner, SampleTag, Toast, useToast } from "../ui/components";
+import { Live, fmtDate, num, pct, useApi } from "../api/live";
+import { api } from "../api/client";
+import { useApp } from "../store";
+
+const todayLabel = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 import { useTheme } from "../theme";
 
 // lucide icons for the shared menu (the page bodies keep their own Icon set)
@@ -27,36 +32,10 @@ const EVENTS = [
   { title: "Escalated Requests Review", meta: "04 November, 11:00 AM • Academic Office", next: "Next: Exam Board on 05 Nov at 2:00 PM" },
 ];
 
-const SEM_RESULTS = [
-  ["Sem III", 78], ["Sem IV", 82], ["Sem V", 84], ["Sem VI", 86], ["Sem VII", 88], ["Sem VIII", 86.4],
-];
 
-const DEPT_ATT = [
-  ["CSE", 95.1], ["ECE", 74.2], ["ISE", 73.8], ["MECH", 71.3], ["CIVIL", 94.6],
-];
 
-const ATT_ROWS = [
-  ["CSE", "III", "A", 94.7], ["CSE", "V", "B", 95.1], ["CSE", "VII", "A", 95.5],
-  ["ECE", "III", "A", 73.8], ["ECE", "V", "B", 74.2], ["ECE", "VII", "A", 74.6],
-  ["ISE", "III", "A", 73.4], ["ISE", "V", "B", 73.8], ["ISE", "VII", "A", 74.2],
-  ["MECH", "III", "A", 70.9], ["MECH", "V", "B", 71.3], ["MECH", "VII", "A", 71.7],
-  ["CIVIL", "III", "A", 94.2], ["CIVIL", "V", "B", 94.6], ["CIVIL", "VII", "A", 95.0],
-];
 
-const RESULT_ROWS = [
-  ["CSE", "III", 250, 226, 90.4, 8.36], ["CSE", "V", 250, 228, 91.2, 8.42], ["CSE", "VII", 250, 230, 92.0, 8.48],
-  ["ECE", "III", 200, 175, 87.5, 8.1], ["ECE", "V", 200, 177, 88.5, 8.16], ["ECE", "VII", 200, 179, 89.5, 8.22],
-  ["ISE", "III", 245, 218, 89.0, 8.22], ["ISE", "V", 245, 220, 89.8, 8.28], ["ISE", "VII", 245, 222, 90.6, 8.34],
-  ["MECH", "III", 170, 138, 81.2, 7.62], ["MECH", "V", 170, 140, 82.4, 7.68], ["MECH", "VII", 170, 142, 83.5, 7.74],
-  ["CIVIL", "III", 120, 106, 88.3, 8.04], ["CIVIL", "V", 120, 107, 89.2, 8.1], ["CIVIL", "VII", 120, 109, 90.8, 8.16],
-];
 
-const INITIAL_REQUESTS = [
-  { id: 1, title: "Attendance condonation", dept: "ECE", by: "Dr. Prakash S.", role: "HOD, ECE", priority: "High", desc: "Medical documentation submitted for attendance condonation.", status: "Escalated" },
-  { id: 2, title: "Result revaluation", dept: "CSE", by: "Dr. Anitha Rao", role: "HOD, CSE", priority: "Medium", desc: "Semester V answer script requires revaluation.", status: "Awaiting review" },
-  { id: 3, title: "Grade correction", dept: "ISE", by: "Dr. Meera Nair", role: "HOD, ISE", priority: "High", desc: "Correction requested after verification of IA and exam marks.", status: "Escalated" },
-  { id: 4, title: "Exam rescheduling", dept: "MECH", by: "Dr. Kiran Kumar", role: "HOD, MECH", priority: "Medium", desc: "Exam date clashes with a practical examination; a new slot is requested.", status: "Awaiting review" },
-];
 
 const CALENDAR = [
   ["02 November", "Semester V Result Review", "Board Room", "3:30 PM"],
@@ -239,22 +218,6 @@ function ScheduleGrid({ compact }) {
   );
 }
 
-function Bars() {
-  return (
-    <div className="bars">
-      {SEM_RESULTS.map(([label, v], i) => (
-        <div className="bar-col" key={label}>
-          <span className="bar-val">{v}%</span>
-          <div className="bar-track">
-            <div className={`bar ${i === SEM_RESULTS.length - 1 ? "hot" : ""}`} style={{ height: `${v}%` }} />
-          </div>
-          <span className="bar-label">{label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Stat({ label, value, note, tone }) {
   return (
     <div className="stat">
@@ -266,28 +229,51 @@ function Stat({ label, value, note, tone }) {
 }
 
 /* =====================================================================
-   PAGES
+   LIVE DATA (GET /dean/*, /requests/*): Dashboard figures, Attendance,
+   Results, Escalated Requests. Schedule, Calendar, Timetable, Workload
+   and IA summary stay sample data (no endpoint).
    ===================================================================== */
-function Dashboard({ go, pending, highCount, awaitingCount }) {
+const passBars = (depts) => depts.filter((d) => d.lastResultsPassPercent != null).map((d) => [d.code, Math.round(d.lastResultsPassPercent * 10) / 10]);
+
+function Bars({ data }) {
+  if (!data.length) return <p className="muted">No published results yet.</p>;
+  return (
+    <div className="bars">
+      {data.map(([label, v], i) => (
+        <div className="bar-col" key={label}>
+          <span className="bar-val">{v}%</span>
+          <div className="bar-track">
+            <div className={`bar ${i === data.length - 1 ? "hot" : ""}`} style={{ height: `${v}%` }} />
+          </div>
+          <span className="bar-label">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Dashboard({ go, dash, inbox, name }) {
   const [idx, setIdx] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setIdx((i) => (i + 1) % EVENTS.length), 5000);
     return () => clearInterval(t);
   }, []);
   const ev = EVENTS[idx];
+  const pending = (inbox.data || []).length;
+  const overdue = (inbox.data || []).filter((r) => r.overdue).length;
 
   return (
     <>
       <div className="hero-row">
         <div className="hero">
-          <h1>Welcome back, Dr. [Dean Name]</h1>
-          <p>Your academic overview at a glance. Key decisions, department performance and upcoming engagements.</p>
+          <h1>Welcome back, {name}</h1>
+          <p>Your academic overview at a glance. Attendance, CIE, results and requests across the college.</p>
         </div>
         <div className="date-card">
           <Icon name="calendar" size={18} />
           <div>
-            <span className="accent-text">Sample data</span>
-            <p>Monday, 02 November 2026 /<br />AY 2026-27 · Odd Semester</p>
+            <span className="accent-text">{todayLabel()}</span>
+            <p>{dash.data ? `AY ${dash.data.academicYear}` : ""}</p>
           </div>
         </div>
       </div>
@@ -295,7 +281,7 @@ function Dashboard({ go, pending, highCount, awaitingCount }) {
       <section className="event-banner" aria-live="polite">
         <div className="event-icon"><Icon name="calendar" size={22} /></div>
         <div className="event-body">
-          <span className="accent-text">Upcoming Events</span>
+          <span className="accent-text">Upcoming Events <SampleTag /></span>
           <h3>{ev.title}</h3>
           <p>{ev.meta} &nbsp;•&nbsp; {ev.next}</p>
         </div>
@@ -308,191 +294,252 @@ function Dashboard({ go, pending, highCount, awaitingCount }) {
 
       <div className="grid-2">
         <Card>
-          <h2>Weekly Academic Schedule</h2>
-          <p className="muted">Dean-level meetings • 02–06 November 2026</p>
+          <h2>Weekly Academic Schedule <SampleTag /></h2>
+          <p className="muted">Dean-level meetings • not connected to the backend yet</p>
           <ScheduleGrid compact />
-          <p className="muted foot">Attendance, results and escalated academic requests</p>
           <button className="btn soft" onClick={() => go("schedule")}>View full schedule →</button>
         </Card>
 
         <Card>
           <h2>Academic Overview</h2>
-          <p className="muted">Attendance, results &amp; escalations • AY 2026-27</p>
-          <div className="stats three">
-            <Stat label="Overall Attendance" value="93.4%" note="Across 12 departments" />
-            <Stat label="Overall Pass %" value="86.4%" note="↑ 3.2% vs last year" tone="good" />
-            <Stat label="Escalated Requests" value={pending} note={`${highCount} high priority`} />
-          </div>
-          <h3 className="sub">Result performance by semester</h3>
-          <Bars />
-          <button className="callout" onClick={() => go("requests")}>
-            <strong>{pending} escalated request{pending === 1 ? "" : "s"}</strong>
-            <span>{highCount} high priority • {awaitingCount} awaiting review</span>
-          </button>
+          <Live q={dash} what="Loading academic figures…">
+            {(d) => (
+              <>
+                <p className="muted">Attendance, CIE &amp; results • AY {d.academicYear}</p>
+                <div className="stats three">
+                  <Stat label="Overall Attendance" value={pct(d.college?.attendancePercent)} note={`${num(d.college?.belowMinStudents)} below ${d.thresholds?.minAttendance}%`} />
+                  <Stat label="CIE approved" value={pct(d.college?.ciePercentApproved)} note={`${num(d.college?.sectionsWaitingOnHod)} sections waiting on HOD`} />
+                  <Stat label="Requests waiting" value={pending} note={`${overdue} overdue`} />
+                </div>
+                <h3 className="sub">{d.labels?.subjectPassRate || "Subject pass rate"} by department</h3>
+                <Bars data={passBars(d.departments || [])} />
+                <button className="callout" onClick={() => go("requests")}>
+                  <strong>{pending} request{pending === 1 ? "" : "s"} waiting on you</strong>
+                  <span>{overdue} overdue • {(d.workflowBottlenecks || []).length} workflow bottlenecks</span>
+                </button>
+              </>
+            )}
+          </Live>
         </Card>
       </div>
+
+      <Card>
+        <h2>Workflow bottlenecks</h2>
+        <p className="muted">IA and attendance approvals still waiting, longest first</p>
+        <Live q={dash} what="Loading workflows…">
+          {(d) => (
+            <Table head={["SECTION", "DEPARTMENT", "KIND", "STATUS", "WAITING ON", "DAYS"]}
+              rows={(d.workflowBottlenecks || []).length
+                ? d.workflowBottlenecks.map((w) => [w.label, w.department, w.kind, w.status.replace(/_/g, " "), w.waitingOn || "—", w.waitingDays ?? "—"])
+                : [["Nothing is waiting.", "", "", "", "", ""]]} />
+          )}
+        </Live>
+      </Card>
     </>
   );
 }
 
-function Attendance() {
-  const [dept, setDept] = useState("All");
-  const [sem, setSem] = useState("All");
-  const rows = ATT_ROWS.filter((r) => (dept === "All" || r[0] === dept) && (sem === "All" || r[1] === sem));
+function Attendance({ dash }) {
+  const [deptId, setDeptId] = useState("");
+  const depts = dash.data?.departments || [];
+  const sel = deptId || (depts.find((d) => d.students > 0) || depts[0])?.departmentId;
+  const dq = useApi(sel ? `/dean/departments/${sel}/academics` : null);
+  const min = dash.data?.thresholds?.minAttendance ?? 85;
 
   return (
     <>
-      <PageHead title="Attendance" sub="Institution-wide attendance and students requiring attention" />
-      <Card>
-        <div className="stats three">
-          <Stat label="Overall attendance" value="93.4%" note="Across 12 departments" />
-          <Stat label="Departments below 75%" value="3" note="Requires HOD follow-up" />
-          <Stat label="Students below 75%" value="128" note="Condonation review may apply" />
-        </div>
-      </Card>
-
-      <div className="grid-att">
-        <Card>
-          <h2>Department-wise attendance</h2>
-          <p className="muted">Five department samples • Overall attendance covers all 12 departments</p>
-          <div className="hbars">
-            {DEPT_ATT.map(([d, v]) => (
-              <div key={d} className="hbar">
-                <div className="hbar-top"><span>{d}</span><span className={v < 75 ? "bad" : "good"}>{v}%</span></div>
-                <div className="hbar-track"><div className={`hbar-fill ${v < 75 ? "bad" : "good"}`} style={{ width: `${v}%` }} /></div>
+      <PageHead title="Attendance" sub="College-wide attendance and sections requiring attention" />
+      <Live q={dash} what="Loading attendance…">
+        {(d) => (
+          <>
+            <Card>
+              <div className="stats three">
+                <Stat label="Overall attendance" value={pct(d.college?.attendancePercent)} note={`AY ${d.academicYear}`} />
+                <Stat label={`Departments below ${min}%`} value={depts.filter((x) => x.attendancePercent != null && x.attendancePercent < min).length} note="Requires HOD follow-up" />
+                <Stat label={`Students below ${min}%`} value={num(d.college?.belowMinStudents)} note="Condonation review may apply" />
               </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card>
-          <h2>Department attendance register</h2>
-          <div className="filters">
-            <Select label="Department" value={dept} options={["All", "CSE", "ECE", "ISE", "MECH", "CIVIL"]} onChange={setDept} />
-            <Select label="Semester" value={sem} options={["All", "III", "V", "VII"]} onChange={setSem} />
-          </div>
-          <div className="table-scroll">
-            <table className="tbl wide">
-              <thead><tr><th>DEPARTMENT</th><th>SEMESTER</th><th>SECTION</th><th>ATTENDANCE %</th><th>STATUS</th></tr></thead>
-              <tbody>
-                {rows.map((r, i) => {
-                  const bad = r[3] < 75;
-                  return (
-                    <tr key={i}>
-                      <td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3].toFixed(1)}%</td>
-                      <td><span className={`badge ${bad ? "bad" : "good"}`}>{bad ? "Critical" : "Good"}</span></td>
-                    </tr>
-                  );
-                })}
-                {rows.length === 0 && <tr><td colSpan="5" className="muted">No rows match these filters.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted foot">Table filters only • Scroll for more rows</p>
-        </Card>
-      </div>
+            </Card>
+            <div className="grid-att">
+              <Card>
+                <h2>Department-wise attendance</h2>
+                <p className="muted">Departments with classes this year</p>
+                <div className="hbars">
+                  {depts.filter((x) => x.attendancePercent != null).map((x) => {
+                    const bad = x.attendancePercent < min;
+                    return (
+                      <div key={x.departmentId} className="hbar">
+                        <div className="hbar-top"><span>{x.code}</span><span className={bad ? "bad" : "good"}>{pct(x.attendancePercent)}</span></div>
+                        <div className="hbar-track"><div className={`hbar-fill ${bad ? "bad" : "good"}`} style={{ width: `${x.attendancePercent}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                  {!depts.some((x) => x.attendancePercent != null) && <p className="muted">No attendance recorded yet.</p>}
+                </div>
+              </Card>
+              <Card>
+                <h2>Section attendance register</h2>
+                <div className="filters">
+                  <label className="select">
+                    <span>Department: </span>
+                    <select value={sel || ""} onChange={(e) => setDeptId(e.target.value)}>
+                      {depts.map((x) => <option key={x.departmentId} value={x.departmentId}>{x.code}</option>)}
+                    </select>
+                    <Icon name="down" size={14} />
+                  </label>
+                </div>
+                <Live q={dq} what="Loading sections…">
+                  {(a) => (
+                    <div className="table-scroll">
+                      <table className="tbl wide">
+                        <thead><tr><th>SECTION</th><th>SEMESTER</th><th>STUDENTS</th><th>ATTENDANCE %</th><th>ATTENDANCE WORKFLOW</th><th>STATUS</th></tr></thead>
+                        <tbody>
+                          {(a.sections || []).map((s) => {
+                            const bad = s.attendancePercent != null && s.attendancePercent < min;
+                            return (
+                              <tr key={s.sectionId}>
+                                <td>{s.label}</td><td>{s.semester}</td><td>{s.students}</td><td>{pct(s.attendancePercent)}</td>
+                                <td>{String(s.attendanceStatus).replace(/_/g, " ")}</td>
+                                <td>{s.attendancePercent == null ? <span className="badge neutral">No classes</span> : <span className={`badge ${bad ? "bad" : "good"}`}>{bad ? "Below minimum" : "Good"}</span>}</td>
+                              </tr>
+                            );
+                          })}
+                          {!(a.sections || []).length && <tr><td colSpan="6" className="muted">No sections this year.</td></tr>}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Live>
+              </Card>
+            </div>
+          </>
+        )}
+      </Live>
     </>
   );
 }
 
-function Results() {
-  const [dept, setDept] = useState("All");
-  const [sem, setSem] = useState("All");
-  const rows = RESULT_ROWS.filter((r) => (dept === "All" || r[0] === dept) && (sem === "All" || r[1] === sem));
+function Results({ dash }) {
+  const [groupBy, setGroupBy] = useState("department");
+  const [deptId, setDeptId] = useState("");
+  const q = useApi("/dean/results", { groupBy, ...(deptId ? { departmentId: deptId } : {}) });
+  const depts = dash.data?.departments || [];
+  const GROUPS = { department: "Department", semester: "Semester", subject: "Subject" };
 
   return (
     <>
-      <PageHead title="Results" sub="Semester outcomes, pass percentages and student achievement" />
-      <Card>
-        <div className="stats four">
-          <Stat label="Overall pass %" value="86.4%" note="↑ 3.2% vs last year" tone="good" />
-          <Stat label="Distinction %" value="32.8%" note="Institution-wide results" />
-          <Stat label="Backlog count" value="148" note="Student-subject backlogs" />
-          <Stat label="Toppers" value="12" note="Department merit list" />
-        </div>
-      </Card>
-      <div className="grid-att">
-        <Card>
-          <h2>Result performance by semester</h2>
-          <Bars />
-        </Card>
-        <Card>
-          <h2>Department-wise results</h2>
-          <div className="filters">
-            <Select label="Department" value={dept} options={["All", "CSE", "ECE", "ISE", "MECH", "CIVIL"]} onChange={setDept} />
-            <Select label="Semester" value={sem} options={["All", "III", "V", "VII"]} onChange={setSem} />
-          </div>
-          <div className="table-scroll">
-            <table className="tbl wide">
-              <thead><tr><th>DEPARTMENT</th><th>SEMESTER</th><th>APPEARED</th><th>PASSED</th><th>PASS %</th><th>AVG SGPA</th></tr></thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    <td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td>{r[4].toFixed(1)}%</td><td>{r[5].toFixed(2)}</td>
-                  </tr>
-                ))}
-                {rows.length === 0 && <tr><td colSpan="6" className="muted">No rows match these filters.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted foot">Table filters only • Scroll for more rows</p>
-        </Card>
-      </div>
+      <PageHead title="Results" sub="Published results: subject pass rate by department, semester or subject" />
+      <Live q={q} what="Loading results…">
+        {(r) => {
+          const rows = r.rows || [];
+          const appeared = rows.reduce((s, x) => s + (x.appeared || 0), 0);
+          const passed = rows.reduce((s, x) => s + (x.passed || 0), 0);
+          return (
+            <>
+              <Card>
+                <div className="stats three">
+                  <Stat label={r.label || "Subject pass rate"} value={appeared ? pct((passed / appeared) * 100) : "—"} note="Pass / (pass + fail + absent)" />
+                  <Stat label="Subject attempts" value={num(appeared)} note="Latest attempt per student and subject" />
+                  <Stat label="Passed" value={num(passed)} note={`${num(appeared - passed)} not passed`} />
+                </div>
+              </Card>
+              <div className="grid-att">
+                <Card>
+                  <h2>{r.label || "Subject pass rate"} by department</h2>
+                  <Bars data={passBars(depts)} />
+                </Card>
+                <Card>
+                  <h2>Results by {GROUPS[groupBy].toLowerCase()}</h2>
+                  <div className="filters">
+                    <Select label="Group by" value={GROUPS[groupBy]} options={Object.values(GROUPS)} onChange={(v) => setGroupBy(Object.keys(GROUPS).find((k) => GROUPS[k] === v))} />
+                    <label className="select">
+                      <span>Department: </span>
+                      <select value={deptId} onChange={(e) => setDeptId(e.target.value)}>
+                        <option value="">All</option>
+                        {depts.map((x) => <option key={x.departmentId} value={x.departmentId}>{x.code}</option>)}
+                      </select>
+                      <Icon name="down" size={14} />
+                    </label>
+                  </div>
+                  <div className="table-scroll">
+                    <table className="tbl wide">
+                      <thead><tr><th>{GROUPS[groupBy].toUpperCase()}</th><th>APPEARED</th><th>PASSED</th><th>PASS %</th></tr></thead>
+                      <tbody>
+                        {rows.map((x, i) => (
+                          <tr key={i}><td>{x[groupBy]}</td><td>{x.appeared}</td><td>{x.passed}</td><td>{pct(x.passPercent)}</td></tr>
+                        ))}
+                        {!rows.length && <tr><td colSpan="4" className="muted">No published results yet.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+            </>
+          );
+        }}
+      </Live>
     </>
   );
 }
 
-function Requests({ requests, decide, pending, highCount, awaitingCount }) {
-  const [tab, setTab] = useState("All");
-  const tabs = ["All", "High priority", "Awaiting review", "Resolved"];
-  const open = (r) => !["Approved", "Rejected", "Forwarded to Principal"].includes(r.status);
+function Requests({ inbox, decided, onDecided }) {
+  const [tab, setTab] = useState("Pending");
+  const [busy, setBusy] = useState(null);
+  const [remarks, setRemarks] = useState({});
+  const [error, setError] = useState({});
+  const q = tab === "Pending" ? inbox : decided;
 
-  const list = requests.filter((r) => {
-    if (tab === "All") return true;
-    if (tab === "High priority") return r.priority === "High" && open(r);
-    if (tab === "Awaiting review") return r.status === "Awaiting review";
-    return !open(r);
-  });
+  const decide = async (r, decision) => {
+    const text = (remarks[r.requestId] || "").trim();
+    if (decision !== "approve" && !text) { setError({ ...error, [r.requestId]: "Add remarks to reject or forward." }); return; }
+    setBusy(r.requestId); setError({ ...error, [r.requestId]: "" });
+    try {
+      await api.post(`/requests/${r.requestId}/decision`, { decision, remarks: text || undefined });
+      onDecided(`${r.type}: ${decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "forwarded"}`);
+    } catch (e) {
+      setError({ ...error, [r.requestId]: e.message || "Could not save the decision." });
+    } finally { setBusy(null); }
+  };
 
   return (
     <>
-      <PageHead title="Escalated Requests" sub="Academic requests escalated by HODs for Dean decisions" />
-      <Card className="summary">
-        <strong>{pending} escalated request{pending === 1 ? "" : "s"}</strong>
-        <span className="muted">{highCount} high priority • {awaitingCount} awaiting review</span>
-      </Card>
-
+      <PageHead title="Escalated Requests" sub="Academic requests waiting on the dean" />
       <div className="tabs" role="tablist">
-        {tabs.map((t) => (
+        {["Pending", "Decided"].map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>
         ))}
       </div>
-
-      <div className="req-list">
-        {list.map((r) => (
-          <Card key={r.id} className="req">
-            <div className="req-top">
-              <div>
-                <h3>{r.title}</h3>
-                <p className="muted">{r.dept} • Raised by {r.by} · {r.role}</p>
-              </div>
-              <span className={`badge ${r.priority === "High" ? "bad" : "neutral"}`}>{r.priority}</span>
-            </div>
-            <p className="muted">{r.desc}</p>
-            <p className="req-status">{r.status}</p>
-            {open(r) && (
-              <div className="req-actions">
-                <button className="btn primary" onClick={() => decide(r.id, "Approved")}>Approve</button>
-                <button className="btn soft" onClick={() => decide(r.id, "Rejected")}>Reject</button>
-                <button className="btn soft" onClick={() => decide(r.id, "Forwarded to Principal")}>Forward to Principal</button>
-              </div>
-            )}
-          </Card>
-        ))}
-        {list.length === 0 && (
-          <Card><p className="muted">Nothing here yet. Requests you decide on will appear under Resolved.</p></Card>
+      <Live q={q} what="Loading requests…">
+        {(rows) => (
+          <div className="req-list">
+            {rows.map((r) => (
+              <Card key={r.requestId} className="req">
+                <div className="req-top">
+                  <div>
+                    <h3>{r.type}{r.subject ? ` • ${r.subject}` : ""}</h3>
+                    <p className="muted">{r.section || r.category} • Raised by {r.requester}</p>
+                  </div>
+                  <span className={`badge ${r.overdue ? "bad" : "neutral"}`}>{r.overdue ? "Overdue" : tab === "Pending" ? "Waiting" : r.status}</span>
+                </div>
+                {r.description && <p className="muted">{r.description}</p>}
+                <p className="req-status">Raised {fmtDate(r.createdAt)}{r.dueAt ? ` • due ${fmtDate(r.dueAt)}` : ""}</p>
+                {tab === "Pending" && (
+                  <>
+                    <textarea className="dp-remarks" rows={2} placeholder="Remarks (required to reject or forward)"
+                      value={remarks[r.requestId] || ""} onChange={(e) => setRemarks({ ...remarks, [r.requestId]: e.target.value })} />
+                    {error[r.requestId] && <p className="bad" role="alert">{error[r.requestId]}</p>}
+                    <div className="req-actions">
+                      <button className="btn primary" disabled={busy === r.requestId} onClick={() => decide(r, "approve")}>Approve</button>
+                      <button className="btn soft" disabled={busy === r.requestId} onClick={() => decide(r, "reject")}>Reject</button>
+                      <button className="btn soft" disabled={busy === r.requestId} onClick={() => decide(r, "forward")}>Forward</button>
+                    </div>
+                  </>
+                )}
+              </Card>
+            ))}
+            {!rows.length && <Card><p className="muted">{tab === "Pending" ? "Nothing is waiting on you." : "You have not decided any requests yet."}</p></Card>}
+          </div>
         )}
-      </div>
+      </Live>
     </>
   );
 }
@@ -554,17 +601,17 @@ function Timetable({ go }) {
   );
 }
 
-function Profile({ go }) {
+function Profile({ go, name, user, year }) {
   const fields = [
-    ["ROLE", "Dean · Academic Affairs"], ["INSTITUTION", "Sri Venkateshwara College of Engineering"],
-    ["CAMPUS", "Bengaluru"], ["ACADEMIC YEAR", "AY 2026-27 · Odd Semester"],
+    ["ROLE", "Dean · Academic Affairs"], ["USERNAME", user?.username || "–"],
+    ["EMAIL", user?.email || "–"], ["ACADEMIC YEAR", year ? `AY ${year}` : "–"],
   ];
   return (
     <>
       <PageHead title="Profile" sub="Your academic workspace identity" />
       <BackLink to="more" label="More" go={go} />
       <Card>
-        <h2 className="big">Dr. [Dean Name]</h2>
+        <h2 className="big">{name}</h2>
         {fields.map(([k, v]) => (
           <div className="field" key={k}><small>{k}</small><p>{v}</p></div>
         ))}
@@ -622,39 +669,32 @@ function Logout({ go, onLogout }) {
    ===================================================================== */
 export default function DeanPortal({ onSignOut }) {
   const [page, setPage] = useState("dashboard");
-  const [requests, setRequests] = useState(INITIAL_REQUESTS);
   const [toast, setToast] = useToast(2600);
   const [noteDot, setNoteDot] = useState(true);
+  const { user } = useApp();
+  const name = user?.name || user?.username || "Dean";
+  const dash = useApi("/dean/dashboard");
+  const inbox = useApi("/requests/inbox", { status: "pending" });
+  const decided = useApi("/requests/inbox", { status: "decided" });
 
   const go = (p) => { setPage(p); window.scrollTo({ top: 0 }); };
-
-  const isOpen = (r) => !["Approved", "Rejected", "Forwarded to Principal"].includes(r.status);
-  const openReqs = requests.filter(isOpen);
-  const pending = openReqs.length;
-  const highCount = openReqs.filter((r) => r.priority === "High").length;
-  const awaitingCount = openReqs.filter((r) => r.status === "Awaiting review").length;
-
-  const decide = (id, status) => {
-    const r = requests.find((x) => x.id === id);
-    setRequests((rs) => rs.map((x) => (x.id === id ? { ...x, status } : x)));
-    setToast(`${r.title} (${r.dept}): ${status}`);
-  };
+  const onDecided = (msg) => { inbox.reload(); decided.reload(); dash.reload(); setToast(msg); };
 
   const activeNav = NAV_GROUP[page];
 
   let body;
   switch (page) {
-    case "dashboard": body = <Dashboard go={go} pending={pending} highCount={highCount} awaitingCount={awaitingCount} />; break;
-    case "attendance": body = <Attendance />; break;
-    case "results": body = <Results />; break;
-    case "requests": body = <Requests requests={requests} decide={decide} pending={pending} highCount={highCount} awaitingCount={awaitingCount} />; break;
+    case "dashboard": body = <Dashboard go={go} dash={dash} inbox={inbox} name={name} />; break;
+    case "attendance": body = <Attendance dash={dash} />; break;
+    case "results": body = <Results dash={dash} />; break;
+    case "requests": body = <Requests inbox={inbox} decided={decided} onDecided={onDecided} />; break;
     case "more": body = <More go={go} />; break;
     case "schedule": body = <Schedule go={go} />; break;
     case "calendar": body = <SimplePage title="Academic Calendar" go={go} head={["DATE", "ENGAGEMENT", "VENUE", "TIME"]} rows={CALENDAR} />; break;
     case "timetable": body = <Timetable go={go} />; break;
     case "workload": body = <SimplePage title="Faculty Workload" go={go} head={["DEPARTMENT", "FACULTY", "TEACHING HOURS / WEEK", "STATUS"]} rows={WORKLOAD} />; break;
     case "ia": body = <SimplePage title="IA Marks Summary" go={go} head={["DEPARTMENT", "SEMESTER", "AVERAGE / 50", "SUBMISSION"]} rows={IA} />; break;
-    case "profile": body = <Profile go={go} />; break;
+    case "profile": body = <Profile go={go} name={name} user={user} year={dash.data?.academicYear} />; break;
     case "settings": body = <Settings go={go} />; break;
     case "logout": body = <Logout go={go} onLogout={onSignOut} />; break;
     default: body = null;
@@ -682,16 +722,16 @@ export default function DeanPortal({ onSignOut }) {
         footer: { label: "Open escalated requests", onSelect: () => go("requests") },
       }}
       profile={{
-        name: "Dr. [Dean Name]",
+        name,
         sub: "Dean · Academic Affairs",
-        details: [["Institution", "Sri Venkateshwara College of Engineering"], ["Campus", "Bengaluru"], ["Academic year", "AY 2026-27 · Odd Semester"]],
+        details: [["Username", user?.username || "–"], ["Portal", "Dean"], ["Academic year", dash.data ? `AY ${dash.data.academicYear}` : "–"]],
         items: [
           { key: "profile", label: "Profile", icon: User, onSelect: () => go("profile") },
           { key: "settings", label: "Settings", icon: SlidersHorizontal, onSelect: () => go("settings") },
         ],
       }}
       onLogout={() => go("logout")}
-      banner={<SampleBanner>The Dean portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+      banner={<SampleBanner>Dashboard figures, Attendance, Results and Escalated Requests show live data. Schedule, Academic Calendar, Timetable, Faculty Workload and IA Marks Summary are still sample data.</SampleBanner>}
     >
       <div className="dp">{body}</div>
       <Toast message={toast} />

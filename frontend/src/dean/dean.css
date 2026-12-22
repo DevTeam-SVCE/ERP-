@@ -168,3 +168,6 @@ span.good,.good{color:var(--ok)} span.bad,.bad{color:var(--danger-text)}
 
   .pref{grid-template-columns:1fr;gap:4px}
 }
+
+/* remarks box on escalated requests (live) */
+.dp .dp-remarks { width: 100%; margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); font: inherit; }
