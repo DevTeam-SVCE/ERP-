@@ -8,7 +8,7 @@ import { homeFor } from "../accounts";
 import { LabProvider, useLab } from "./LabContext";
 import { Frame, FormModal } from "../components/modals";
 import AppLayout from "../ui/AppLayout";
-import { SampleBanner, Toast } from "../ui/components";
+import { SampleBanner, Toast, sampleOnly } from "../ui/components";
 import { useRouteItems } from "../ui/nav";
 import "./lab.css";
 
@@ -53,7 +53,7 @@ function Modals() {
           { name: "contact", label: "Contact number", value: d.profile.contact, placeholder: "Enter contact number" },
         ]}
         submit="Save profile" onClose={closeModal}
-        onSubmit={(v) => { setProfile(v); toast("Profile updated."); }}
+        onSubmit={(v) => { setProfile(v); toast(sampleOnly("Profile updated.")); }}
       />
     );
   if (type === "logout")
@@ -81,7 +81,7 @@ function Modals() {
         <p className="lb-cap">UPDATE STATUS</p>
         <div className="lb-seg">
           {["Open", "In progress", "Resolved"].map((s) => (
-            <button key={s} className={t.status === s ? "on" : ""} onClick={() => { patchTicket(t.id, { status: s }); toast(`Ticket marked ${s.toLowerCase()}.`); }}>{s}</button>
+            <button key={s} className={t.status === s ? "on" : ""} onClick={() => { patchTicket(t.id, { status: s }); toast(sampleOnly(`Ticket marked ${s.toLowerCase()}.`)); }}>{s}</button>
           ))}
         </div>
       </Frame>
@@ -108,7 +108,7 @@ function Modals() {
         footer={<>
           {close}
           {s.status === "Update reminder" && (
-            <button className="btn btn-primary" onClick={() => { patchSoftware(s.id, { status: "Up to date", checked: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) }); toast("Marked as updated."); closeModal(); }}>Mark as updated</button>
+            <button className="btn btn-primary" onClick={() => { patchSoftware(s.id, { status: "Up to date", checked: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) }); toast(sampleOnly("Marked as updated.")); closeModal(); }}>Mark as updated</button>
           )}
         </>}
       >

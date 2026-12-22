@@ -3,6 +3,7 @@ import { logout as serverLogout, me as fetchMe, restoreSession } from "./account
 import { on } from "./api/client";
 import { clearApiCache } from "./api/live";
 import { seed } from "./data";
+import { sampleOnly } from "./ui/components";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -102,7 +103,7 @@ export function AppProvider({ children }) {
           title: v.name, meta: `${v.roll} · CSE`, status: "Active",
           details: { "Roll number": v.roll, Class: "CSE · 5th Semester", Email: v.email || "—" },
         }, { title: `Student added: ${v.name}`, sub: "Class roster updated", status: "Active" });
-        toast("Student added to the roster.");
+        toast(sampleOnly("Student added to the roster."));
       }),
 
     newRequest: () =>
@@ -116,7 +117,7 @@ export function AppProvider({ children }) {
           title: v.title, meta: `${id} · ${shortDate()}`, status: "Pending",
           details: { Category: v.category, Description: v.description || "—" },
         }, { title: v.title, sub: "Request awaiting teacher review", status: "Pending" });
-        toast("Request submitted.");
+        toast(sampleOnly("Request submitted."));
       }),
 
     submitComplaint: () =>
@@ -130,7 +131,7 @@ export function AppProvider({ children }) {
           title: v.subject, meta: `${v.category} · just now`, status: "Open",
           details: { Category: v.category, "Follow-up": v.followup, Description: v.description || "—" },
         }, { title: v.subject, sub: "Complaint submitted by you", status: "Open" });
-        toast("Complaint submitted.");
+        toast(sampleOnly("Complaint submitted."));
       }),
 
     sendReport: () =>
@@ -142,7 +143,7 @@ export function AppProvider({ children }) {
       ], "Send report", (v) => {
         add("teacher", { title: v.to, sub: v.subject, time: "Just now", status: "Sent" },
           { title: v.subject, sub: `Report sent to ${v.to}`, status: "Sent" });
-        toast(`Report sent to ${v.to}.`);
+        toast(sampleOnly(`Report sent to ${v.to}.`));
       }),
 
     shareAnnouncement: () =>
@@ -156,7 +157,7 @@ export function AppProvider({ children }) {
           title: v.title, sub: clip(v.description || "Class announcement"), time: shortDate(v.date),
           status: v.priority === "Important" ? "Important" : "Posted",
         }, { title: v.title, sub: "Announcement shared with class", status: "Sent" });
-        toast("Announcement published.");
+        toast(sampleOnly("Announcement published."));
       }),
 
     createCollection: () =>
@@ -171,7 +172,7 @@ export function AppProvider({ children }) {
           title: v.title, meta: "0 of 60 responses", status: "Active",
           details: { Question: v.question || "—", "Response type": v.type, Due: v.due ? shortDate(v.due) : "No due date" },
         }, { title: `${v.title} form`, sub: "Information collection · 0 responses", status: "Active" });
-        toast("Collection published.");
+        toast(sampleOnly("Collection published."));
       }),
 
     editProfile: () =>

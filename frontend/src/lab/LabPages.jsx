@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, Calendar, CalendarCheck, Check, ChevronDown, Plu
 import { useLab } from "./LabContext";
 import { PREF_LABELS, downloadCSV } from "./labData";
 import { useApp } from "../store";
+import { sampleOnly } from "../ui/components";
 
 /* ---------- small helpers ---------- */
 const HOT = ["High", "Overdue", "Needs repair", "Update reminder", "New request"];
@@ -482,7 +483,7 @@ export function LabSettings() {
           </ul>
           <div className="lb-row-between pt">
             <button className="btn" onClick={() => all(paused)}>{paused ? "Resume notifications" : "Pause notifications"}</button>
-            <button className="btn btn-primary" onClick={() => toast("Preferences saved.")}>Save preferences</button>
+            <button className="btn btn-primary" onClick={() => toast(sampleOnly("Preferences saved."))}>Save preferences</button>
           </div>
           <p className="muted sm">You can re-enable these reminders at any time.</p>
         </section>

@@ -248,3 +248,6 @@ export function ErrorState({ error, onRetry, title = "Something went wrong." }) 
 
 export const initials = (name = "") =>
   name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, "").replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+
+/** Toast text for an action on a sample screen: says plainly that nothing reached the server. */
+export const sampleOnly = (msg) => `${String(msg).replace(/\.$/, "")}. Sample only: nothing was saved.`;

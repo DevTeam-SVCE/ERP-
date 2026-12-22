@@ -2,6 +2,7 @@ import { useApp } from '../state/AppContext';
 import { Button, Card } from '../components/ui';
 import Head from '../components/Head';
 import { reportCards } from '../data';
+import { sampleOnly } from "../../ui/components";
 
 const DETAIL_FOR = { finance: 'reportFinance', admissions: 'reportAdmissions', placement: 'reportPlacement' };
 
@@ -34,8 +35,8 @@ export default function Reports() {
             <Button size="sm" variant="ghost" onClick={() => openModal('dataRequest')}>＋ Request report</Button>
             <Button size="sm" variant="ghost" onClick={() => openModal('scheduleReport')}>◷ Schedule</Button>
             <Button size="sm" variant="ghost" onClick={() => openModal('shareReport')}>↗ Share</Button>
-            <Button size="sm" variant="ghost" onClick={() => toast('Export started: Institutional performance report (PDF)')}>↓ Export PDF</Button>
-            <Button size="sm" variant="ghost" onClick={() => toast('Export started: Institutional performance report (Excel)')}>↓ Export Excel</Button>
+            <Button size="sm" variant="ghost" onClick={() => toast(sampleOnly('Export started: Institutional performance report (PDF)'))}>↓ Export PDF</Button>
+            <Button size="sm" variant="ghost" onClick={() => toast(sampleOnly('Export started: Institutional performance report (Excel)'))}>↓ Export Excel</Button>
           </div>
         </div>
       </Card>

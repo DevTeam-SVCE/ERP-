@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import { labSeed } from "./labData";
+import { sampleOnly } from "../ui/components";
 
 const Ctx = createContext(null);
 export const useLab = () => useContext(Ctx);
@@ -29,7 +30,7 @@ export function LabProvider({ children }) {
     addAsset: (v) => {
       const n = v.lab.replace("CSE Lab ", "");
       set("assets", (a) => [{ id: `CSE-L${n}-${300 + a.length}`, name: v.name, lab: v.lab, cat: v.cat, status: "Available" }, ...a]);
-      toast("Equipment added to the inventory.");
+      toast(sampleOnly("Equipment added to the inventory."));
     },
     addTicket: (v) => {
       set("tickets", (t) => [{
@@ -37,7 +38,7 @@ export function LabProvider({ children }) {
         priority: v.priority, status: "Open",
       }, ...t]);
       notify("Maintenance Alerts", `${v.issue} · ${v.lab}`, "/lab/maintenance");
-      toast("Issue reported.");
+      toast(sampleOnly("Issue reported."));
     },
     patchTicket: (id, p) => patchIn("tickets", id, p),
     issueLoan: (v) => {
@@ -45,16 +46,16 @@ export function LabProvider({ children }) {
         id: `IR-2026-0${42 + l.filter((x) => Number(x.id.slice(-3)) > 41).length}`, item: v.item, to: v.to,
         on: today(), due: fmt(v.due), status: "Active",
       }, ...l]);
-      toast("Equipment issued.");
+      toast(sampleOnly("Equipment issued."));
     },
     returnLoan: (id) => {
       patchIn("loans", id, { status: "Returned" });
-      toast("Equipment marked as returned.");
+      toast(sampleOnly("Equipment marked as returned."));
     },
     patchSoftware: (id, p) => patchIn("software", id, p),
     decide: (id, status) => {
       patchIn("requests", id, { status });
-      toast(status === "Confirmed" ? "Booking confirmed." : "Request declined.");
+      toast(sampleOnly(status === "Confirmed" ? "Booking confirmed." : "Request declined."));
     },
     addAllocation: (v) => {
       const n = Number(v.students) || 0;
@@ -63,7 +64,7 @@ export function LabProvider({ children }) {
         students: n, seats: `01 – ${String(n).padStart(2, "0")}`, status: "Allocated",
       }]);
       notify("Student Allocation Updates", `${v.exam} allocated to ${v.lab}.`, "/lab/exam");
-      toast("Allocation created.");
+      toast(sampleOnly("Allocation created."));
     },
     markAllRead: () => set("notifications", (n) => n.map((x) => ({ ...x, unread: false }))),
     markRead: (id) => patchIn("notifications", id, { unread: false }),

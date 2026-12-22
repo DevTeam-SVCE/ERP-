@@ -3,6 +3,7 @@ import { useApp } from '../state/AppContext';
 import { Button, Field, Modal, Stat } from '../components/ui';
 import { departments, INSTITUTION, reportSnapshot } from '../data';
 import { reminderAt, TODAY, weekday } from '../utils';
+import { sampleOnly } from "../../ui/components";
 
 /* tiny form helper */
 function useForm(initial) {
@@ -29,7 +30,7 @@ export function ScheduleModal({ mode, id }) {
     if (edit) {
       setSchedules((l) => l.map((s) => (s.id === id ? { ...s, ...v } : s)));
       closeModal();
-      toast('Schedule updated');
+      toast(sampleOnly('Schedule updated'));
     } else {
       setSchedules((l) => [...l, { ...v, id: nextId('s') }]);
       notice('Schedule saved', 'The new principal schedule item has been added to the schedule list in this prototype. Its reminder preference is saved for review.', `Status: ${v.status} • Owner: Principal Office • Date: ${v.date.split('-').reverse().join('/')}`);
@@ -83,7 +84,7 @@ export function MeetingModal({ mode, id }) {
     } else {
       setMeetings((l) => l.map((m) => (m.id === id ? { ...m, ...v } : m)));
       closeModal();
-      toast(mode === 'reschedule' ? 'Meeting rescheduled · participants notified' : 'Meeting updated');
+      toast(sampleOnly(mode === 'reschedule' ? 'Meeting rescheduled · participants notified' : 'Meeting updated'));
     }
   };
 
@@ -246,7 +247,7 @@ export function ReportPreviewModal({ standalone }) {
       footer={
         <>
           {!standalone && <Button className="left" variant="ghost" onClick={() => openModal('reportBuilder', {}, true)}>← Back to edit</Button>}
-          <Button variant="ghost" onClick={() => toast('Export started: Institutional performance report (PDF)')}>Export PDF</Button>
+          <Button variant="ghost" onClick={() => toast(sampleOnly('Export started: Institutional performance report (PDF)'))}>Export PDF</Button>
           <Button onClick={() => notice('Report sent for approval', 'The generated report is submitted to the Principal review queue. Verify the source figures before institutional circulation.', 'Status: Pending approval • Reviewer: Principal')}>Submit for approval</Button>
         </>
       }>
@@ -281,7 +282,7 @@ export function DataRequestModal() {
   };
   return (
     <Modal title="Request institutional data" subtitle="Assign an owner, define what is required and track the due date." onClose={closeModal} size="wide"
-      footer={<><Button variant="ghost" onClick={closeModal}>Cancel</Button><Button variant="ghost" onClick={() => { closeModal(); toast('Request saved as draft'); }}>Save draft</Button><Button onClick={send}>Send request</Button></>}>
+      footer={<><Button variant="ghost" onClick={closeModal}>Cancel</Button><Button variant="ghost" onClick={() => { closeModal(); toast(sampleOnly('Request saved as draft')); }}>Save draft</Button><Button onClick={send}>Send request</Button></>}>
       <div className="form-grid">
         <Field label="Request title" full required><input {...bind('title')} /></Field>
         <Field label="Requested from"><select {...bind('from')}><Opts list={['All Heads of Department', 'Deans', 'Finance Office', 'Examination Cell']} /></select></Field>

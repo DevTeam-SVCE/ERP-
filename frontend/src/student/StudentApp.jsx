@@ -19,16 +19,18 @@ import Fees from './pages/Fees.jsx'
 import Events from './pages/Events.jsx'
 import Facilities from './pages/Facilities.jsx'
 import Documents from './pages/Documents.jsx'
+import { MyRequests } from '../requests/shared.jsx'
 import { ordinal, SampleData, useApi } from './live.jsx'
 
 const pages = {
   dashboard: Dashboard, activity: ActivityLog, schedule: Schedule, attendance: Attendance,
   admission: Admission, academics: Academics, assignments: Assignments, exams: Exams,
   results: Results, fees: Fees, events: Events, facilities: Facilities, documents: Documents,
+  requests: function StudentRequests() { const [m, t] = useToast(2600); return <div className="st-req"><MyRequests toast={t} sub="Leave, certificates and other requests: raise one and follow it to a decision" /><Toast message={m} /></div> },
 }
 
 // Screens that read the backend. Every other screen shows a "Sample data" banner.
-const CONNECTED = new Set(['dashboard', 'attendance', 'results', 'fees', 'schedule', 'academics', 'assignments', 'exams', 'admission'])
+const CONNECTED = new Set(['dashboard', 'attendance', 'results', 'fees', 'schedule', 'academics', 'assignments', 'exams', 'admission', 'requests'])
 
 const TABS = [
   ['dashboard', 'Dashboard', LayoutGrid],
@@ -59,10 +61,10 @@ function Portal({ onSignOut }) {
 
   const submit = (title) => {
     setAssignments((list) => list.map((a) => (a.title === title ? { ...a, status: 'Submitted' } : a)))
-    setToast(`${title} marked as submitted (demo)`)
+    setToast(`${title}: online submission is not connected yet, nothing was saved`)
   }
   // Placeholder for actions that need a backend.
-  const demo = (action) => setToast(`${action}: demo only, connect your backend`)
+  const demo = (action) => setToast(`${action}: not connected to the backend yet, nothing was saved`)
 
   const Current = pages[page] ?? Dashboard
   const current = pages[page] ? page : 'dashboard'

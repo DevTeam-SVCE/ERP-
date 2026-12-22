@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronDown, Plus, X } from "lucide-react";
 import { useApp, metaOf } from "../store";
 import { Badge, Brand } from "./ui";
+import { sampleOnly } from "../ui/components";
 
 export function Frame({ title, sub, children, footer, wide, onClose }) {
   const app = useApp();
@@ -113,7 +114,7 @@ function Meeting({ id }) {
   if (!m) return null;
   const confirm = () => {
     patch("meetings", id, { attending: true, status: m.status === "Completed" ? m.status : "Confirmed" });
-    toast("Attendance confirmed.");
+    toast(sampleOnly("Attendance confirmed."));
   };
   return (
     <Frame title={m.title} sub={`Organised by ${m.organiser}`} wide>

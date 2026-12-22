@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart3, Bell, Briefcase, Building2, CheckSquare, FileText, GraduationCap, Home, ShieldCheck, User, UserPen, Users } from "lucide-react";
 import "./md.css";
 import AppLayout from "../ui/AppLayout";
-import { SampleBanner, SampleTag, Toast, useToast } from "../ui/components";
+import { SampleBanner, SampleTag, Toast, useToast, sampleOnly } from "../ui/components";
 import { Live, NoRecords, inrShort, num, useApi } from "../api/live";
 import { useApp } from "../store";
 import { useTheme } from "../theme";
@@ -957,7 +957,7 @@ export default function MdPortal({ onSignOut }) {
   const complete = (id) => {
     const r = reminders.find((q) => q.id === id);
     setReminders((rs) => rs.map((q) => (q.id === id ? { ...q, s: "completed" } : q)));
-    setToast(`Marked complete · ${r.t}`);
+    setToast(sampleOnly(`Marked complete · ${r.t}`));
   };
 
   const decide = (id, outcome) => {
@@ -969,7 +969,7 @@ export default function MdPortal({ onSignOut }) {
       awaiting: Math.max(0, c.awaiting - 1),
       approved: outcome === "approve" ? c.approved + 1 : c.approved,
     }));
-    setToast(outcome === "approve" ? `Approved · ${item.name}` : `Returned for changes · ${item.name}`);
+    setToast(sampleOnly(outcome === "approve" ? `Approved · ${item.name}` : `Returned for changes · ${item.name}`));
   };
 
   const { user } = useApp();
@@ -1076,13 +1076,13 @@ export default function MdPortal({ onSignOut }) {
       {modal?.k === "review" && (
         <Modal onClose={closeModal}>
           <RecordShell line={modal.name}>
-            <Btn kind="coral" onClick={() => { modal.cb ? modal.cb("approve") : setToast(`Approved · ${modal.name}`); closeModal(); }}>Approve</Btn>
-            <Btn onClick={() => { modal.cb ? modal.cb("return") : setToast(`Returned for changes · ${modal.name}`); closeModal(); }}>Return for changes</Btn>
+            <Btn kind="coral" onClick={() => { modal.cb ? modal.cb("approve") : setToast(sampleOnly(`Approved · ${modal.name}`)); closeModal(); }}>Approve</Btn>
+            <Btn onClick={() => { modal.cb ? modal.cb("return") : setToast(sampleOnly(`Returned for changes · ${modal.name}`)); closeModal(); }}>Return for changes</Btn>
             <Btn onClick={closeModal}>Cancel</Btn>
           </RecordShell>
         </Modal>
       )}
-      {modal?.k === "clarify" && <ClarifyModal name={modal.name} close={closeModal} done={(m) => { setToast(m); closeModal(); }} />}
+      {modal?.k === "clarify" && <ClarifyModal name={modal.name} close={closeModal} done={(m) => { setToast(sampleOnly(m)); closeModal(); }} />}
       {modal?.k === "preview" && (
         <Modal onClose={closeModal}>
           <RecordShell line="This prototype previews the report. Downloading is not available here."><Btn kind="coral" onClick={closeModal}>Done</Btn></RecordShell>
@@ -1091,7 +1091,7 @@ export default function MdPortal({ onSignOut }) {
       {modal?.k === "addReminder" && (
         <AddReminderModal close={closeModal} add={(t) => {
           setReminders((rs) => [{ id: Date.now(), t, d: "Added from your leadership reminders", when: "08 Dec 2026 · 10:00", p: "Medium", s: "active" }, ...rs]);
-          setToast(`Reminder added · ${t}`); closeModal();
+          setToast(sampleOnly(`Reminder added · ${t}`)); closeModal();
         }} />
       )}
       {modal?.k === "programme" && <ProgrammeModal which={modal.which} close={closeModal} />}

@@ -2,7 +2,9 @@
 // were, inside the shared layout. Route names, screens and menu are the old
 // HODPortal navigator's and HODDrawerContent's (unified-frontend/src/portals/hod).
 import { useEffect } from "react";
-import { BarChart3, Calendar, CalendarClock, Flame, History, LayoutGrid, Users } from "lucide-react";
+import { BarChart3, Calendar, CalendarClock, CheckCheck, Flame, History, Inbox, LayoutGrid, Send, Users, Grid3x3 } from "lucide-react";
+import { HodApprovals, HodSections } from "../../academic/HodScreens";
+import { InboxPage, MinePage } from "../../requests/screens";
 import RnPortal from "../RnPortal";
 import { useApp } from "../../store";
 import { legacyUser } from "../legacyUser";
@@ -44,6 +46,10 @@ const SCREENS = [
   { name: "MeetingDetails", path: "schedules/meetings/details", component: MeetingDetailsScreen, title: "Meeting Details" },
   { name: "EditMeeting", path: "schedules/meetings/edit", component: EditMeetingScreen, title: "Edit Meeting" },
   { name: "ActivityLog", path: "activity", component: ActivityLog, title: "Activity Log" },
+  { name: "HodSections", path: "sections", component: HodSections, title: "Sections" },
+  { name: "HodApprovals", path: "approvals", component: HodApprovals, title: "IA & Attendance Approvals" },
+  { name: "HodRequests", path: "requests", component: () => <InboxPage title="Requests" sub="Student and faculty requests waiting for the HOD" />, title: "Requests" },
+  { name: "HodMyRequests", path: "my-requests", component: () => <MinePage />, title: "My Requests" },
 ];
 
 const SECTIONS = [
@@ -57,6 +63,12 @@ const SECTIONS = [
     { name: "MySchedules", label: "My Schedules", icon: Calendar,
       also: ["MeetingManagement", "CreateMeeting", "MeetingDetails", "EditMeeting"] },
     { name: "ActivityLog", label: "Activity Log", icon: History },
+  ] },
+  { title: "Academic workflow", items: [
+    { name: "HodSections", label: "Sections", icon: Grid3x3 },
+    { name: "HodApprovals", label: "IA & Attendance Approvals", icon: CheckCheck },
+    { name: "HodRequests", label: "Requests", icon: Inbox },
+    { name: "HodMyRequests", label: "My Requests", icon: Send },
   ] },
 ];
 

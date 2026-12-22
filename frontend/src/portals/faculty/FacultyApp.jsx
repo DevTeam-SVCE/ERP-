@@ -3,7 +3,9 @@
 // old FacultyPortal navigator's and FacultyDrawerContent's. The new design's
 // Workspaces and Full Timetable stay in the menu, marked "Sample data".
 import { useEffect } from "react";
-import { Award, BarChart3, Briefcase, Calendar, CalendarRange, CheckSquare, ClipboardList, History, LayoutGrid, UserPen } from "lucide-react";
+import { Award, BarChart3, BookOpen, Briefcase, Calendar, CalendarRange, CheckSquare, ClipboardList, History, Inbox, LayoutGrid, School, Send, UserPen } from "lucide-react";
+import { ClassTeacherSection, FacultyClasses } from "../../academic/FacultyScreens";
+import { InboxPage, MinePage } from "../../requests/screens";
 import RnPortal from "../RnPortal";
 import { useApp } from "../../store";
 import { legacyUser } from "../legacyUser";
@@ -49,6 +51,10 @@ const SCREENS = [
   { name: "FacultyAnalytics", path: "analytics", component: FacultyAnalytics, title: "Analytics" },
   { name: "ActivityLog", path: "activity", component: ActivityLog, title: "Activity Log" },
   { name: "MyProfile", path: "profile", component: MyProfile, title: "My Profile" },
+  { name: "FacClasses", path: "classes", component: FacultyClasses, title: "My Classes" },
+  { name: "FacSection", path: "my-section", component: ClassTeacherSection, title: "My Section" },
+  { name: "FacRequests", path: "requests", component: () => <InboxPage title="Requests" sub="Requests waiting for you as class teacher, mentor or lab in-charge" />, title: "Requests" },
+  { name: "FacMyRequests", path: "my-requests", component: () => <MinePage />, title: "My Requests" },
   { name: "Workspaces", path: "workspace", component: sample(Workspace), title: "Workspaces", sample: SAMPLE },
   { name: "WorkspaceDetail", path: "workspace/:kind", component: sample(WorkspaceDetail), title: "Workspace", sample: SAMPLE },
   { name: "FullTimetable", path: "timetable", component: sample(FullTimetable), title: "Full Timetable", sample: SAMPLE },
@@ -66,6 +72,12 @@ const SECTIONS = [
     { name: "FacultyAnalytics", label: "Analytics", icon: BarChart3 },
     { name: "ActivityLog", label: "Activity Log", icon: History },
     { name: "MyProfile", label: "My Profile", icon: UserPen },
+  ] },
+  { title: "Academic workflow", items: [
+    { name: "FacClasses", label: "My Classes", icon: BookOpen },
+    { name: "FacSection", label: "My Section", icon: School },
+    { name: "FacRequests", label: "Requests", icon: Inbox },
+    { name: "FacMyRequests", label: "My Requests", icon: Send },
   ] },
   { title: "Sample data", items: [
     { name: "Workspaces", label: "Workspaces", icon: Briefcase, tag: "Sample data", also: ["WorkspaceDetail", "SampleSchedule"] },
