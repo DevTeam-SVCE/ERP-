@@ -16,9 +16,7 @@ import TransferStudentScreen from "../../rn/screens/admin/TransferStudent/Transf
 import RegistryScreen from "../../rn/screens/admin/Registry/RegistryScreen";
 import AnalyticsScreen from "../../rn/screens/admin/Analytics/AnalyticsScreen";
 import MyProfileScreen from "../../rn/screens/admin/MyProfile/MyProfileScreen";
-import FeeScreen from "../../rn/screens/admin/Fee/FeeScreen";
-import AcademicFeeScreen from "../../rn/screens/admin/Fee/AcademicFeeScreen";
-import FeeStubScreen from "../../rn/screens/admin/Fee/FeeStubScreen";
+import AdminFees from "../../fees/AdminFees";
 import ActivityLogScreen from "../../rn/screens/admin/ActivityLog/ActivityLogScreen";
 import AdminUsersScreen from "../../rn/screens/admin/AdminUsers/AdminUsersScreen";
 import SettingsAndUsersScreen from "../../rn/screens/admin/Settings/SettingsAndUsersScreen";
@@ -55,12 +53,7 @@ export const ADMIN_SCREENS = [
   ["NonTeachingStaffDetails", "registry/staff/details", NonTeachingStaffDetailsScreen, "Staff details"],
   ["TransferStudent", "transfer", TransferStudentScreen, "Transfer student"],
   ["TransferredStudents", "transfer/history", TransferredStudentsScreen, "Transferred students"],
-  ["Fee", "fees", FeeScreen, "Fee management"],
-  ["AcademicFee", "fees/academic", AcademicFeeScreen, "Academic fees"],
-  ["TuitionFee", "fees/tuition", FeeStubScreen, "Tuition fees", { title: "Tuition Fees", icon: "currency-inr", description: "Coming soon." }],
-  ["ExamFee", "fees/exam", FeeStubScreen, "Exam fees", { title: "Exam Fees", icon: "clipboard-text-outline", description: "Coming soon." }],
-  ["TransportFee", "fees/transport", FeeStubScreen, "Transport fees", { title: "Transport Fees", icon: "bus-outline", description: "Coming soon." }],
-  ["HostelFee", "fees/hostel", FeeStubScreen, "Hostel fees", { title: "Hostel Fees", icon: "home-city-outline", description: "Coming soon." }],
+  ["Fee", "fees", AdminFees, "Fee management"],
   ["Analytics", "analytics", AnalyticsScreen, "Analytics"],
   ["ActivityLog", "activity", ActivityLogScreen, "Activity log"],
   ["Settings", "settings", SettingsAndUsersScreen, "Settings"],
@@ -79,7 +72,7 @@ const SECTIONS = [
     { name: "Dashboard", label: "Dashboard", icon: LayoutGrid },
     { name: "Registry", label: "Registry", icon: FolderOpen, also: ["StudentList", "AddStudent", "EditStudent", "StudentDetails", "FacultyList", "AddFaculty", "EditFaculty", "FacultyDetails", "NonTeachingStaffList", "AddNonTeachingStaff", "EditNonTeachingStaff", "NonTeachingStaffDetails"] },
     { name: "TransferStudent", label: "Transfer Student", icon: ArrowLeftRight, also: ["TransferredStudents"] },
-    { name: "Fee", label: "Fee Management", icon: Wallet, also: ["AcademicFee", "TuitionFee", "ExamFee", "TransportFee", "HostelFee"] },
+    { name: "Fee", label: "Fee Management", icon: Wallet },
     { name: "Analytics", label: "Analytics", icon: BarChart3 },
     { name: "ActivityLog", label: "Activity Log", icon: Activity },
     { name: "Settings", label: "Settings", icon: Settings, also: ["AdminUsers", "MyProfile"] },
