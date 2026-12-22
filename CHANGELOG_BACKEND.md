@@ -324,6 +324,9 @@ portal check, CR flag in the summary — each caught.
   class-teacher endpoint: otherwise `400 SECTION_REQUIRED` with the list of
   their sections in `error.details.sections`. Dashboard `classTeacher` is a
   list of per-section summaries.
+- Fix: the class-teacher student list now uses the student portal's
+  attendance bands (≥ minimum OK, ≥ warning Warning, ≥ condonation
+  Condonation, else Shortage); it had the minimum and warning levels swapped.
 - `requestRepository.inboxCount` (pending approvals on dashboards).
 - New `docs/FRONTEND_CHANGES.md`: one checklist of every frontend change so
   far, grouped by portal with the API used; updated after each step.

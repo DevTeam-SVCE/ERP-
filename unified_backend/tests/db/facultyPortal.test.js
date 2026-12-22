@@ -196,6 +196,12 @@ test('faculty portal', { skip: SKIP }, async (t) => {
       assert.equal(r.status, 200);
       const st = r.body.data.find((x) => x.studentId === s2);
       assert.equal(st.attendancePercent, 50, 'absent in 1 of 2 periods');
+      assert.equal(st.attendanceStatus, 'Shortage');
+      // Same band as the student portal: 82% is a warning, not OK.
+      await sql(`UPDATE academic_settings SET min_attendance_percent = 90, attendance_warning_percent = 50, condonation_percent = 40 WHERE academic_year = $1`, [a.section.year]);
+      const w = (await as('ct', 'GET', '/class-teacher/students')).body.data.find((x) => x.studentId === s2);
+      assert.equal(w.attendanceStatus, 'Warning');
+      await sql(`UPDATE academic_settings SET min_attendance_percent = 85, attendance_warning_percent = 80, condonation_percent = 75 WHERE academic_year = $1`, [a.section.year]);
       assert.equal(st.isCR, false);
       assert.ok(!JSON.stringify(r.body.data).includes('@'));
     });

@@ -18,6 +18,7 @@ const { ApiError } = require('../utils/response');
 const repo = require('../repositories/facultyPortalRepository');
 const requestRepo = require('../repositories/requestRepository');
 const notificationRepo = require('../repositories/notificationRepository');
+const { attendanceStatus } = require('./studentPortalService');
 
 const TZ = (config.college && config.college.timezone) || 'Asia/Kolkata';
 const notFound = (what = 'Not found.') => new ApiError(404, what, null, 'NOT_FOUND');
@@ -343,13 +344,8 @@ async function ctSetCrs(principal, { studentIds, sectionId }) {
 async function ctStudents(principal, q = {}) {
   const s = await ctSection(principal, q.sectionId);
   const [rows, settings] = await Promise.all([repo.sectionStudents(s.section_id, s.academic_year), repo.settings(s.academic_year)]);
-  const band = (p) => {
-    if (p == null) return 'No classes yet';
-    if (p >= Number(settings.attendance_warning_percent)) return 'OK';
-    if (p >= Number(settings.min_attendance_percent)) return 'Warning';
-    if (p >= Number(settings.condonation_percent)) return 'Condonation';
-    return 'Shortage';
-  };
+  // Same bands as the student portal.
+  const band = (p) => attendanceStatus(p, settings);
   return rows.map((r) => ({
     studentId: r.library_id, usn: r.usn, name: r.name, status: r.status,
     attendancePercent: num(r.attendance_percent), attendanceStatus: band(num(r.attendance_percent)),

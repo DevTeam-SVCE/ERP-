@@ -354,6 +354,7 @@ async function markNotificationsRead(userId, { ids, all }) {
 }
 
 module.exports = {
+  attendanceStatus,
   dashboard,
   profile,
   timetable,
