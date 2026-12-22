@@ -3,8 +3,9 @@
 // the server returned or says why it cannot; it never falls back to sample
 // data silently.
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Database, Loader, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Loader, RefreshCw } from 'lucide-react'
 import { api } from '../api/client'
+import { SampleBanner, SampleTag as SharedSampleTag } from '../ui/components'
 
 /** GET path (+ query). Returns { loading, error, data, reload }. */
 export function useApi(path, query) {
@@ -48,15 +49,11 @@ export function Live({ q, what, children }) {
   return children(q.data)
 }
 
-/** Banner for a screen or panel that is not connected to the backend yet. */
-export const SampleData = ({ note }) => (
-  <div className="sample-banner" role="note">
-    <Database size={15} /> <b>Sample data</b> <span>{note || 'This is not connected to the backend yet. The values are examples.'}</span>
-  </div>
-)
+/** Banner for a screen or panel that is not connected to the backend yet (shared look: src/ui). */
+export const SampleData = ({ note }) => <SampleBanner>{note || 'This is not connected to the backend yet. The values are examples.'}</SampleBanner>
 
 /** Small label for one panel of sample data inside a connected screen. */
-export const SampleTag = () => <span className="sample-tag" title="Not connected to the backend yet">Sample data</span>
+export const SampleTag = () => <span style={{ marginLeft: 8 }}><SharedSampleTag /></span>
 
 export const inr = (v) => (v == null || v === '' ? '–'
   : `₹${Number(v).toLocaleString('en-IN', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`)
