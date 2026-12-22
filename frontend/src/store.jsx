@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { logout as serverLogout, me as fetchMe, restoreSession } from "./accounts";
 import { on } from "./api/client";
+import { clearApiCache } from "./api/live";
 import { seed } from "./data";
 
 const Ctx = createContext(null);
@@ -64,6 +65,7 @@ export function AppProvider({ children }) {
     setSession({ ready: true, user: u, role: r });
   };
   const logout = async () => {
+    clearApiCache();
     await serverLogout();
     setSession({ ready: true, user: null, role: null });
   };

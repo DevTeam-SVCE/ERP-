@@ -170,4 +170,6 @@ span.good,.good{color:var(--ok)} span.bad,.bad{color:var(--danger-text)}
 }
 
 /* remarks box on escalated requests (live) */
-.dp .dp-remarks { width: 100%; margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); font: inherit; }
+.dp-remarks { width: 100%; margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); font: inherit; }
+.stack-cards{display:grid;gap:20px}
+.stack-cards .card{margin-bottom:0}

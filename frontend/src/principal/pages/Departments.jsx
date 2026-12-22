@@ -13,7 +13,7 @@ export default function Departments() {
   const { deptFilter } = useApp();
   const [filter, setFilter] = useState(FILTERS[0]);
   const [openId, setOpenId] = useState(null);
-  const q = useApi('/principal/departments');
+  const q = useApi('/principal/departments', undefined, { maxAge: 60000 });
 
   return (
     <>

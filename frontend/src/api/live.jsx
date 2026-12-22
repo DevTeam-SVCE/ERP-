@@ -3,27 +3,42 @@
 // is a string with two decimals, percentages may be null). A screen shows what
 // the server returned or says why it cannot; it never falls back to sample data.
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./client";
+import { api, on } from "./client";
+import { Info } from "lucide-react";
 import { ErrorState, LoadingState } from "../ui/components";
 
-/** GET path (+ query); path null = don't load yet. Returns { loading, error, data, reload }. */
-export function useApi(path, query) {
+// Short-lived cache for lists that every page of a portal header asks for
+// (e.g. the principal's departments): shown at once, fetched again only when
+// older than maxAge. Cleared when the session ends, so no other user sees it.
+const cache = new Map();
+on("session-ended", () => cache.clear());
+export const clearApiCache = () => cache.clear();
+
+/** GET path (+ query); path null = don't load yet. Returns { loading, error, data, reload }.
+ *  opts.maxAge (ms): reuse a cached answer younger than this instead of fetching again. */
+export function useApi(path, query, opts) {
   const key = path ? path + (query ? JSON.stringify(query) : "") : null;
-  const [state, setState] = useState({ key, loading: !!path, error: null, data: null });
-  const load = useCallback(() => {
+  const maxAge = opts?.maxAge || 0;
+  const hit = key && maxAge ? cache.get(key) : null;
+  const fresh = hit && Date.now() - hit.at < maxAge;
+  const [state, setState] = useState({ key, loading: !!path && !fresh, error: null, data: fresh ? hit.data : null });
+  const load = useCallback((force) => {
     if (!path) { setState({ key, loading: false, error: null, data: null }); return undefined; }
+    const c = maxAge && cache.get(key);
+    if (force !== true && c && Date.now() - c.at < maxAge) { setState({ key, loading: false, error: null, data: c.data }); return undefined; }
     let alive = true;
     setState((s) => ({ ...s, key, loading: true, error: null }));
     api.get(path, query)
-      .then((data) => alive && setState({ key, loading: false, error: null, data }))
+      .then((data) => { if (maxAge) cache.set(key, { at: Date.now(), data }); if (alive) setState({ key, loading: false, error: null, data }); })
       .catch((error) => alive && setState({ key, loading: false, error, data: null }));
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => load(), [load]);
+  const reload = useCallback(() => load(true), [load]);
   // Until the effect runs for a new path, the state still belongs to the old
   // one: report it as loading so no screen reads data it did not ask for.
-  if (state.key !== key) return { loading: !!path, error: null, data: null, reload: load };
-  return { loading: state.loading, error: state.error, data: state.data, reload: load };
+  if (state.key !== key) return fresh ? { loading: false, error: null, data: hit.data, reload } : { loading: !!path, error: null, data: null, reload };
+  return { loading: state.loading, error: state.error, data: state.data, reload };
 }
 
 const errorTitle = (e) => (e?.status === 403 ? "Your account cannot see this." : e?.status === 404 ? "Not found." : "Could not load this.");
@@ -69,3 +84,6 @@ export const weighted = (rows, field, weight) => {
   }
   return w ? s / w : null;
 };
+
+/** Shown above a live screen when the database has nothing for it yet, so zeros are not read as a fault. */
+export const NoRecords = ({ children }) => <p className="ui-note" role="note"><Info size={18} aria-hidden /> <span>{children}</span></p>;

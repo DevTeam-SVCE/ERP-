@@ -1021,3 +1021,7 @@
     font-size: 21px;
   }
 }
+
+/* "Nothing recorded yet" note on a live screen whose figures are all zero */
+.ui-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--info-bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+.ui-note svg { flex: 0 0 18px; margin-top: 1px; color: var(--info); }

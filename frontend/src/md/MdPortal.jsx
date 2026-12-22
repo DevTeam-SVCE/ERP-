@@ -3,7 +3,7 @@ import { BarChart3, Bell, Briefcase, Building2, CheckSquare, FileText, Graduatio
 import "./md.css";
 import AppLayout from "../ui/AppLayout";
 import { SampleBanner, SampleTag, Toast, useToast } from "../ui/components";
-import { Live, inrShort, num, useApi } from "../api/live";
+import { Live, NoRecords, inrShort, num, useApi } from "../api/live";
 import { useApp } from "../store";
 import { useTheme } from "../theme";
 
@@ -214,8 +214,8 @@ function Donut({ pct, size = 226, stroke = 28, children }) {
   return (
     <div className="donut" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--sand)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--coral)" strokeWidth={stroke}
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth={stroke}
           strokeDasharray={`${(c * pct) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <div className="donut-in">{children}</div>
@@ -399,9 +399,9 @@ function Dashboard({ x }) {
           const h = d.headline || {};
           return (
             <div className="stats3">
-              <button className="card kpi on" onClick={() => x.go("results")}><span>{h.results?.label || d.labels?.passPercent}</span><strong>{showPct(h.results?.passPercent)}</strong><small>{h.results?.appeared ?? 0} students appeared • AY {d.academicYear}</small></button>
-              <button className="card kpi" onClick={() => x.go("admissions")}><span>Seats filled</span><strong>{showPct(h.intake?.fillPercent)}</strong><small>{h.intake?.filled ?? 0} of {h.intake?.sanctioned ?? 0} sanctioned seats</small></button>
-              <button className="card kpi" onClick={() => x.go("fees")}><span>Fee collection</span><strong>{showPct(h.fees?.collectionPercent)}</strong><small>{inrShort(h.fees?.collected)} of {inrShort(h.fees?.demanded)}</small></button>
+              <button className="card kpi on" onClick={() => x.go("results")}><span>{h.results?.label || d.labels?.passPercent}</span><strong>{showPct(h.results?.passPercent)}</strong><small>{h.results?.appeared ? `${h.results.appeared} students appeared • AY ${d.academicYear}` : `No published results for AY ${d.academicYear} yet`}</small></button>
+              <button className="card kpi" onClick={() => x.go("admissions")}><span>Seats filled</span><strong>{showPct(h.intake?.fillPercent)}</strong><small>{h.intake?.sanctioned ? `${h.intake.filled} of ${h.intake.sanctioned} sanctioned seats` : 'No sanctioned intake recorded yet'}</small></button>
+              <button className="card kpi" onClick={() => x.go("fees")}><span>Fee collection</span><strong>{showPct(h.fees?.collectionPercent)}</strong><small>{Number(h.fees?.demanded) ? `${inrShort(h.fees.collected)} of ${inrShort(h.fees.demanded)}` : 'No fee demands recorded yet'}</small></button>
             </div>
           );
         }}
@@ -494,6 +494,7 @@ function Admissions({ x }) {
           const rows = d.rows || [];
           return (
             <>
+              {!t.sanctioned && !t.applications && <NoRecords>No sanctioned intake or applications are recorded for {d.academicYear} yet. Figures appear once admissions are entered.</NoRecords>}
               <Stat4 active={a} setActive={setA} items={[["Applications", num(t.applications)], ["Admitted", num(t.admitted)], ["Seats filled", `${num(t.filled)} / ${num(t.sanctioned)}`], ["Vacant seats", num(t.vacant)]]} />
               <div className="split a">
                 <section className="card">
@@ -535,6 +536,7 @@ function Fees({ x }) {
       <Live q={q} what="Loading fees…">
         {(f) => (
           <>
+            {Number(f.demanded) === 0 && <NoRecords>No fee demands are recorded for {f.academicYear} yet. Figures appear once the accounts office sets up fee structures and raises demands.</NoRecords>}
             <Stat4 active={a} setActive={setA} items={[["Collection rate", showPct(f.collectionPercent)], ["Collected", inrShort(f.collected)], ["Outstanding", inrShort(f.outstanding)], ["Expected fees", inrShort(f.demanded)]]} />
             <div className="split a">
               <section className="card">
@@ -544,7 +546,7 @@ function Fees({ x }) {
                 <div className="fee-body">
                   <Donut pct={f.collectionPercent || 0}><strong>{showPct(f.collectionPercent)}</strong><span>of expected fees</span></Donut>
                   <div className="legend">
-                    {[["Collected", inrShort(f.collected), "var(--coral)"], ["Outstanding", inrShort(f.outstanding), "var(--gray)"], ["Expected fees", inrShort(f.demanded), "var(--ink)"]].map(([l, v, c]) => (
+                    {[["Collected", inrShort(f.collected), "var(--accent)"], ["Outstanding", inrShort(f.outstanding), "var(--muted)"], ["Expected fees", inrShort(f.demanded), "var(--text)"]].map(([l, v, c]) => (
                       <div key={l}><span><i style={{ background: c }} />{l}</span><strong>{v}</strong></div>
                     ))}
                   </div>
@@ -583,6 +585,7 @@ function Results({ x }) {
           const rows = (r.byDepartment || []).filter((d) => d.passPercent != null).map((d) => [d.department, Math.round(d.passPercent * 10) / 10]);
           return (
             <>
+              {!t.appeared && <NoRecords>No results are published for {r.academicYear} yet. Figures appear once the exam results are published.</NoRecords>}
               <Stat4 active={a} setActive={setA} items={[[r.label, showPct(t.passPercent)], ["Students appeared", num(t.appeared)], ["Passed all subjects", num(t.passed)], ["Did not pass all", num((t.appeared || 0) - (t.passed || 0))]]} />
               <div className="split a">
                 <section className="card">
@@ -619,6 +622,7 @@ function Placements({ x }) {
           const max = Math.max(1, ...rows.map((r) => r.studentsPlaced || 0));
           return (
             <>
+              {!t.offers && <NoRecords>No placement offers are recorded for {p.academicYear} yet.</NoRecords>}
               <Stat4 active={a} setActive={setA} items={[["Students placed", num(t.studentsPlaced)], ["Offers", num(t.offers)], ["Highest package", lpa(t.highestLpa)], ["Average package", lpa(t.averageLpa)]]} />
               <div className="split a">
                 <section className="card">

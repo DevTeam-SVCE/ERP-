@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Stat } from '../components/ui';
 import Head from '../components/Head';
-import { Live, fmtDate, inr, inrShort, pct, useApi } from '../../api/live';
+import { Live, NoRecords, fmtDate, inr, inrShort, pct, useApi } from '../../api/live';
 
 // GET /principal/fees?groupBy=department|program|head&departmentId=
 // GET /principal/fees/defaulters?departmentId=&page=&pageSize=  (named, most overdue first)
@@ -13,7 +13,7 @@ export default function Fees() {
   const { deptFilter } = useApp();
   const [groupBy, setGroupBy] = useState('department');
   const [page, setPage] = useState(1);
-  const depts = useApi('/principal/departments');
+  const depts = useApi('/principal/departments', undefined, { maxAge: 60000 });
   const deptId = deptFilter === 'All departments' ? undefined
     : (depts.data?.departments || []).find((d) => d.code === deptFilter)?.departmentId;
   const q = useApi('/principal/fees', { groupBy, ...(deptId ? { departmentId: deptId } : {}) });
@@ -28,6 +28,7 @@ export default function Fees() {
           const rows = f[`by${groupBy[0].toUpperCase()}${groupBy.slice(1)}`] || [];
           return (
             <>
+              {Number(f.demanded) === 0 && <NoRecords>No fee demands are recorded for {f.academicYear} yet. Figures and defaulters appear once the accounts office sets up fee structures and raises demands.</NoRecords>}
               <div className="grid g4">
                 <Stat label="Total fee demand" value={inrShort(f.demanded)} hint={`Academic year ${f.academicYear}`} />
                 <Stat label="Fees collected" value={inrShort(f.collected)} hint={`${pct(f.collectionPercent)} of demand`} />

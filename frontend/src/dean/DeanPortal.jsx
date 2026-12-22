@@ -3,7 +3,7 @@ import { AlertTriangle, BarChart3, CalendarDays, CheckSquare, Clock, FileText, L
 import "./dean.css";
 import AppLayout from "../ui/AppLayout";
 import { SampleBanner, SampleTag, Toast, useToast } from "../ui/components";
-import { Live, fmtDate, num, pct, useApi } from "../api/live";
+import { Live, NoRecords, fmtDate, num, pct, useApi } from "../api/live";
 import { api } from "../api/client";
 import { useApp } from "../store";
 
@@ -359,7 +359,7 @@ function Attendance({ dash }) {
                 <Stat label={`Students below ${min}%`} value={num(d.college?.belowMinStudents)} note="Condonation review may apply" />
               </div>
             </Card>
-            <div className="grid-att">
+            <div className="stack-cards">
               <Card>
                 <h2>Department-wise attendance</h2>
                 <p className="muted">Departments with classes this year</p>
@@ -435,6 +435,7 @@ function Results({ dash }) {
           const passed = rows.reduce((s, x) => s + (x.passed || 0), 0);
           return (
             <>
+              {!appeared && <NoRecords>No results are published yet. The pass rate appears once the exam results are published.</NoRecords>}
               <Card>
                 <div className="stats three">
                   <Stat label={r.label || "Subject pass rate"} value={appeared ? pct((passed / appeared) * 100) : "—"} note="Pass / (pass + fail + absent)" />

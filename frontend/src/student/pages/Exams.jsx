@@ -1,4 +1,4 @@
-import { Bed, Download, Printer } from 'lucide-react'
+import { ClipboardCheck, Download, Printer } from 'lucide-react'
 import { Page, Tabs, Card, Btn, LinkBtn, Table, useApp } from '../components/ui.jsx'
 import { Empty, Live, SampleTag, pct, useApi } from '../live.jsx'
 
@@ -8,7 +8,7 @@ export default function Exams({ tab = 'overview' }) {
   const { demo } = useApp()
   const q = useApi('/student/eligibility')
   return (
-    <Page eyebrow="EXAMINATIONS & HALL TICKET" title="Examinations & Hall Ticket" icon={Bed}>
+    <Page eyebrow="EXAMINATIONS & HALL TICKET" title="Examinations & Hall Ticket" icon={ClipboardCheck}>
       <Tabs base="exams" active={tab} tabs={[['overview', 'Overview'], ['registration', 'Exam Registration'], ['hall-ticket', 'Hall Ticket'], ['fees', 'Exam Fees']]} />
       {tab === 'overview' ? (
         <Live q={q} what="Loading eligibility">
@@ -40,7 +40,7 @@ export default function Exams({ tab = 'overview' }) {
         <>
           <div className="grid split-hall">
             <Card className="center">
-              <span className="round big"><Bed size={48} /></span>
+              <span className="round big"><ClipboardCheck size={48} /></span>
               <h2>SEE Hall Ticket<SampleTag /></h2>
               <p className="muted">Hall tickets are not connected to the backend yet. These details are examples.</p>
             </Card>

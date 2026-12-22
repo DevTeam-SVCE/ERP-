@@ -97,8 +97,8 @@ export default function Dashboard() {
               return (
                 <>
                   <div className="grid g3" style={{ gap: 10, marginTop: 14 }}>
-                    <Stat tint small label={d.labels?.resultsPassPercent || 'Subject pass rate'} value={pct(pass)} hint={`${d.counts?.students ?? '—'} students`} />
-                    <Stat tint small label="Fee collection" value={pct(d.fees?.collectionPercent)} hint={`${inrShort(d.fees?.collected)} received`} />
+                    <Stat tint small label={d.labels?.resultsPassPercent || 'Subject pass rate'} value={pct(pass)} hint={pass == null ? 'No published results yet' : `${d.counts?.students ?? '—'} students`} />
+                    <Stat tint small label="Fee collection" value={pct(d.fees?.collectionPercent)} hint={Number(d.fees?.demanded) ? `${inrShort(d.fees?.collected)} received` : 'No fee demands yet'} />
                     <Stat tint small label="Attendance" value={pct(att)} hint={`Across ${d.counts?.departments ?? depts.length} departments`} />
                   </div>
                   <div className="row between" style={{ marginTop: 16 }}>

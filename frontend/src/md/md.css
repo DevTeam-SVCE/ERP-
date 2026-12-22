@@ -342,6 +342,6 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 }
 
 /* small totals tables on the live pages */
-.mp .mtbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-.mp .mtbl th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.mp .mtbl td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.mtbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.mtbl th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.mtbl td { padding: 6px 8px; border-bottom: 1px solid var(--border); }

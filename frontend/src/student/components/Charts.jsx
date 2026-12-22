@@ -43,7 +43,7 @@ export function TrendChart() {
 }
 
 export const Ring = ({ value, size = 56, label }) => (
-  <div className="ring" style={{ width: size, height: size, background: `conic-gradient(var(--coral) ${value}%, var(--peach) 0)` }}>
+  <div className="ring" style={{ width: size, height: size, background: `conic-gradient(var(--accent) ${value}%, var(--accent-soft) 0)` }}>
     <div>{label && <><b>{value}%</b><span>{label}</span></>}</div>
   </div>
 )

@@ -6,7 +6,7 @@ import { useApi } from '../../api/live';
 // Department codes and the academic year come from GET /principal/departments.
 export default function Head({ title, subtitle, back = false }) {
   const { deptFilter, setDeptFilter, setPage } = useApp();
-  const q = useApi('/principal/departments');
+  const q = useApi('/principal/departments', undefined, { maxAge: 60000 });
   const options = ['All departments', ...(q.data?.departments || []).map((d) => d.code)];
   const info = {
     dateLabel: new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
