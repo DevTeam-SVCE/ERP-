@@ -122,6 +122,18 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | "Fee paid on an expired order" notifications: refund that payment in the Razorpay dashboard (test mode). | notifications | 9 |
 | ☐ | Student form (`StudentRegistry/StudentForm.tsx`) joins two free-text boxes into `academicYear` ("2024-2025", "26-27" …). Send `YYYY-YY` (e.g. `2026-27`) — required before the academic-year proposal's CHECK is applied. | `POST/PUT /students` | 9 |
 
+## Dean portal (new — no screens exist yet)
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | Dean login (`portal: "dean"`) and a dean portal shell. A faculty member who is dean logs in to the dean portal for these screens. | `POST /auth/login` | 1, 10 |
+| ☐ | Dashboard: college figures, department table, workflow bottlenecks (who it waits on, days), request counts. | `GET /dean/dashboard` | 10 |
+| ☐ | Department → sections → section drill-down (subjects, students with approved CIE and academic eligibility). | `GET /dean/departments/:id/academics`, `GET /dean/sections/:id/academics` | 10 |
+| ☐ | Workflow list with status / kind / department filters. | `GET /dean/workflows` | 10 |
+| ☐ | Eligibility screen: label it **"academic eligibility (fees not included)"** — the dean never sees fee status. | `GET /dean/eligibility` | 10 |
+| ☐ | Results pass % by department / semester / subject. | `GET /dean/results` | 10 |
+| ☐ | Requests inbox (academic requests escalated to the dean). | `GET /requests/inbox` | 2, 10 |
+
 ## HOD portal
 
 | ✓ | What | API | Step |

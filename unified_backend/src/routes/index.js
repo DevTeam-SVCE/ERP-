@@ -59,6 +59,7 @@ const facultyPortalRoutes = require('./facultyPortal.routes');
 const hodPortalRoutes = require('./hodPortal.routes');
 const labPortalRoutes = require('./labPortal.routes');
 const feeRoutes = require('./fee.routes');
+const deanPortalRoutes = require('./deanPortal.routes');
 
 // ── Mount Routes ─────────────────────────────────────────────────────────────
 // Every mount names its access rule (deny by default, BACKEND_PLAN §2.4).
@@ -144,6 +145,8 @@ router.use('/faculty-portal', access({ roles: ['faculty'] }), facultyPortalRoute
 router.use('/hod-portal', access({ roles: ['hod'] }), hodPortalRoutes);
 // Lab technician portal: assigned labs only
 router.use('/lab', access({ roles: ['lab_technician'] }), labPortalRoutes);
+// Dean portal: college-wide academics, read-only, no fee data
+router.use('/dean', access({ roles: ['dean'] }), deanPortalRoutes);
 // Fees: Razorpay webhook first (public, signature-checked), then own fees /
 // linked child / admin (per-route rules inside)
 router.use('/fees/webhooks', access.public(), feeRoutes.webhookRouter);

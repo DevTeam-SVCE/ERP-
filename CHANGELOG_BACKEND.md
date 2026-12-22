@@ -480,6 +480,24 @@ rules, Enrolled-only demands) — each caught.
   failing orders; second runner refused; idle when off),
   dataQuality.test.js; 11 more mutation checks, each caught.
 
+### Step 10 — dean portal
+
+- `/api/dean` (`docs/api/dean.md`): dashboard (college and per-department
+  attendance, below-minimum counts, IA / attendance approvals, CIE progress,
+  academic eligibility, last pass %, workflow bottlenecks with who / how
+  long, request counts); department and section academics; workflows
+  (filters); eligibility (counts + list); results pass % (published only,
+  latest attempt).
+- Dean-portal sessions only; read-only; college-wide.
+- **No fee data (Q3):** eligibility on an academic basis — fee reasons
+  removed and the result recomputed without them; no amounts anywhere; no
+  fee API. Per-student marks are approved CIE only.
+- No migration. Tests: `tests/db/deanPortal.test.js` (7 cases, including a
+  student blocked only by fees who shows as Eligible to the dean while
+  exam_feed says Not Eligible, and a no-fee-words check on every response).
+  Mutation checks: portal check, fee reason shown, raw result, unapproved
+  CIE, unpublished results, status filter, threshold — each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -532,7 +532,7 @@ async function facultyUser(db, facultyId) {
 }
 
 module.exports = {
-  ROSTER, COORDINATOR_ROLES, DAYS,
+  ROSTER, COORDINATOR_ROLES, DAYS, SECTION_LABEL,
   department, currentYear, settings, counts,
   deptSection, sections, sectionSubjects, sectionAttendance, classTeacherOf, activeCrs,
   approvals, approvalCounts, workflow, reviewMarks, reviewAttendance, workflowHistory, hodDecide, reopen,
