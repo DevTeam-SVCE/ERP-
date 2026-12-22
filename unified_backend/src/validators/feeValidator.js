@@ -58,6 +58,7 @@ module.exports = {
   refund: [
     body('paymentId').isInt({ min: 1 }).toInt(), amount(body('amount')),
     body('reason').isString().trim().isLength({ min: 5, max: 1000 }), optId('demandId'),
+    body('excess').optional().isBoolean().toBoolean(),
   ],
   collection: [year(query('academicYear')), query('groupBy').optional().isIn(['department', 'program', 'head'])],
 };

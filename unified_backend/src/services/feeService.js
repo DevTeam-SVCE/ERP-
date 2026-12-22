@@ -22,9 +22,14 @@
  * never dropped), an authorised one is left to settle. The reconciliation job
  * (runReconciliation, every PAYMENTS_RECONCILE_INTERVAL_MINUTES) does this for
  * every order pending longer than 15 minutes; one runner at a time (advisory
- * lock), each order under FOR UPDATE SKIP LOCKED. A payment that still
- * reaches an expired order is flagged (audit FEE_LATE_PAYMENT, admins and
- * payer notified) for a refund.
+ * lock), each order under FOR UPDATE SKIP LOCKED.
+ *
+ * Money that still reaches an expired order (applyLatePayment): if the
+ * order's fees are still owed it is recorded as its own completed payment,
+ * applied up to what is owed, and receipted; only an excess is flagged for a
+ * refund (audit FEE_LATE_PAYMENT_EXCESS, admins and payer notified; the admin
+ * refunds it with `excess: true`). If nothing is owed any more, the whole
+ * amount is flagged for a refund (audit FEE_LATE_PAYMENT).
  *
  * Never stored or returned: card / UPI / bank details, keys, signatures. The
  * gateway payment id is returned shortened.
@@ -245,6 +250,55 @@ async function flagLatePayment(db, payment, gatewayPaymentId, via) {
   }
 }
 
+/**
+ * Money captured on an expired order. Still owed → record it as a new
+ * completed payment, allocate up to what is owed (the order's demands),
+ * receipt, flag any excess. Nothing owed → flag the whole amount for a
+ * refund. Idempotent on the gateway payment id; the caller holds the expired
+ * order's row lock.
+ */
+async function applyLatePayment(db, expired, gatewayPaymentId, amountPaise, via) {
+  const existing = await repo.paymentByGatewayPayment(db, gatewayPaymentId);
+  if (existing) {
+    return {
+      applied: true, payment: existing, receipt: await repo.receiptOfPayment(db, existing.payment_id), alreadyDone: true,
+      excess: await repo.unallocatedRefundable(db, existing.payment_id),
+    };
+  }
+  if (paise(await repo.owedOnOrder(db, expired.payment_id)) <= 0) {
+    await flagLatePayment(db, expired, gatewayPaymentId, via);
+    return { applied: false };
+  }
+  const payment = await repo.insertLateOnlinePayment(db, {
+    libraryId: expired.student_id, amount: rupees(amountPaise), gatewayPaymentId, academicYear: expired.academic_year,
+    paymentDate: todayIso(), orderId: expired.gateway_order_id,
+  });
+  const r = await allocateAndReceipt(db, payment, await repo.orderLines(db, expired.payment_id), null);
+  const reference = shortRef(gatewayPaymentId);
+  await audit(db, null, 'FEE_LATE_PAYMENT_APPLIED', payment.payment_id, {
+    expiredPaymentId: Number(expired.payment_id), orderId: expired.gateway_order_id, studentId: expired.student_id,
+    amount: payment.amount_paid, applied: rupees(amountPaise - paise(r.unallocated)), excess: r.unallocated,
+    receiptNumber: r.receipt.receipt_number, reference, via,
+  });
+  if (paise(r.unallocated) > 0) {
+    await audit(db, null, 'FEE_LATE_PAYMENT_EXCESS', payment.payment_id, {
+      orderId: expired.gateway_order_id, studentId: expired.student_id, excess: r.unallocated, reference, via,
+    });
+    const head = await repo.studentHead(expired.student_id);
+    for (const u of await repo.adminUsers()) {
+      await facultyRepo.notify(db, u, 'Excess fee payment to refund',
+        `₹${r.unallocated} of payment ${reference} for ${head.name} (${expired.student_id}) is more than was owed `
+        + `(it reached expired order ${expired.gateway_order_id}). Refund the excess: payment ${payment.payment_id}.`);
+    }
+    const payers = [await repo.studentUser(expired.student_id), ...(await repo.parentUsers(expired.student_id))];
+    for (const u of new Set(payers.filter((x) => x != null).map(String))) {
+      await facultyRepo.notify(db, u, 'Part of your payment will be refunded',
+        `Receipt ${r.receipt.receipt_number}: ₹${r.unallocated} was more than the fee owed and will be refunded.`);
+    }
+  }
+  return { applied: true, payment, receipt: r.receipt, alreadyDone: false, excess: r.unallocated };
+}
+
 /** Allocate a completed payment to demand lines (capped at what is outstanding) and issue the receipt. */
 async function allocateAndReceipt(db, payment, lines, actorUserId) {
   let left = paise(payment.amount_paid);
@@ -300,11 +354,13 @@ async function verifyOrder(principal, orderId, { razorpayPaymentId, razorpaySign
   const r = await tx(principal.userId, async (db) => {
     const locked = await repo.paymentByOrder(db, orderId, { lock: true, ttlMinutes: ttlMinutes() });
     if (locked.status === 'failed') {
-      // Expired earlier. If Razorpay took the money anyway, flag it for a refund.
+      // Expired earlier. If Razorpay took the money anyway: apply it while the
+      // fee is still owed, otherwise flag it for a refund.
       const items = await gateway.orderPayments(orderId).catch(() => []);
-      const paid = items.find((p) => p.id === razorpayPaymentId && p.status === 'captured');
-      if (paid) await flagLatePayment(db, locked, paid.id, 'checkout');
-      return { expired: true, late: !!paid };
+      const paid = items.find((p) => p.id === razorpayPaymentId && p.status === 'captured' && (p.currency || 'INR') === 'INR');
+      if (!paid) return { expired: true };
+      const late = await applyLatePayment(db, locked, paid.id, paid.amount, 'checkout');
+      return late.applied ? late : { expired: true, late: true };
     }
     if (locked.status === 'pending' && locked.expired) {
       const s = await settleWithGateway(db, locked, principal.userId, 'checkout');
@@ -324,9 +380,10 @@ async function verifyOrder(principal, orderId, { razorpayPaymentId, razorpaySign
   return receiptResult(r);
 }
 
-const receiptResult = ({ payment, receipt, alreadyDone }) => ({
+const receiptResult = ({ payment, receipt, alreadyDone, excess }) => ({
   paymentId: Number(payment.payment_id), status: payment.status, amount: payment.amount_paid,
   receiptNumber: receipt && receipt.receipt_number, receipt: receipt && receipt.snapshot, alreadyRecorded: !!alreadyDone,
+  ...(excess !== undefined ? { lateAfterExpiry: true, excessToRefund: excess } : {}),
 });
 
 // ── Webhook ───────────────────────────────────────────────────────────────────
@@ -402,8 +459,8 @@ async function applyEvent(db, type, payEntity, refundEntity, orderId) {
       throw conflict(`Amount ${payEntity.amount} paise does not match order ${orderId}.`, 'AMOUNT_MISMATCH');
     }
     if (payment.status === 'failed') {
-      await flagLatePayment(db, payment, payEntity.id, 'webhook');
-      return 'paid after the order expired: refund needed';
+      const late = await applyLatePayment(db, payment, payEntity.id, payEntity.amount, 'webhook');
+      return late.applied ? null : 'paid after the order expired and nothing is owed: refund needed';
     }
     // Captured before the job expired it: the money was taken, so it counts.
     await completeOnline(db, payment, payEntity.id, null, 'webhook');
@@ -618,11 +675,19 @@ async function addAdjustment(principal, body) {
  * (test mode); others are recorded as processed. When the payment went to
  * more than one demand, demandId says which.
  */
-async function refund(principal, { paymentId, amount, reason, demandId }) {
+async function refund(principal, { paymentId, amount, reason, demandId, excess }) {
   const prep = await tx(principal.userId, async (db) => {
     const p = await repo.paymentForUpdate(db, paymentId);
     if (!p) throw notFound('Payment not found.');
-    const allocated = await repo.allocations(db, paymentId);
+    if (excess) {
+      // The part that paid no demand (e.g. a late payment above what was owed).
+      if (demandId != null) throw badRequest('Give either excess or demandId.', 'VALIDATION_ERROR', { field: 'demandId' });
+      const left = await repo.unallocatedRefundable(db, paymentId);
+      if (paise(amount) > paise(left)) {
+        throw badRequest(`Only ${left} of this payment is unallocated.`, 'AMOUNT_EXCEEDS_EXCESS', { unallocated: left });
+      }
+    }
+    const allocated = excess ? [] : await repo.allocations(db, paymentId);
     let target = demandId != null ? Number(demandId) : null;
     if (target == null && allocated.length === 1) target = Number(allocated[0].demand_id);
     if (target == null && allocated.length > 1) {
@@ -640,7 +705,7 @@ async function refund(principal, { paymentId, amount, reason, demandId }) {
     });
     if (!online) await repo.markRefundedIfFull(db, paymentId);
     await audit(db, principal.userId, 'FEE_REFUND', r.refund_id, {
-      paymentId: Number(paymentId), demandId: target, amount, reason, mode: p.payment_mode,
+      paymentId: Number(paymentId), demandId: target, amount, reason, mode: p.payment_mode, excess: !!excess,
     });
     return { refund: r, payment: p, online };
   });

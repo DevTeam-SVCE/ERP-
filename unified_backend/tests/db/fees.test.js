@@ -376,14 +376,16 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
       const age = (orderId, interval) => sql(
         `UPDATE fee_payments SET created_at = NOW() - $2::interval WHERE gateway_order_id = $1`, [orderId, interval]);
 
-      await t.test('expiry: an expired order cannot be paid; late money is flagged; new order at the current amount', async () => {
+      await t.test('expiry: an expired order cannot be paid; late money is applied while owed, excess refunded', async () => {
         const s2Acad = await demandOf(S2, 'Academic');
         const o = (await as(s2)('POST', '/orders', { demandIds: [s2Acad] })).body.data;
+        const o3 = (await as(s2)('POST', '/orders', { demandIds: [s2Acad] })).body.data;   // a second, abandoned order
         assert.equal(o.amount, '45000.00');
         const created = new Date((await payment(o.orderId)).created_at).getTime();
         assert.equal(new Date(o.expiresAt).getTime() - created, 24 * 3600 * 1000, 'expires 24 h after creation');
 
         await age(o.orderId, '25 hours');
+        await age(o3.orderId, '25 hours');
         const payId = 'pay_TESTPAY0005';
         const v = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
         assert.equal(v.status, 409, v.text);
@@ -391,27 +393,65 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
         const p = await payment(o.orderId);
         assert.deepEqual([p.status, p.remarks], ['failed', 'Expired: not paid in time']);
         assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_ORDER_EXPIRED' AND record_id = $1`, [String(p.payment_id)]));
+        assert.equal((await as(s2)('POST', `/orders/${o3.orderId}/verify`, { razorpayPaymentId: 'pay_TESTPAY0007', razorpaySignature: sign(o3.orderId, 'pay_TESTPAY0007') })).status, 409);
 
-        // Razorpay captures it anyway (late): flagged once, never applied.
+        // Meanwhile 40000 is paid at the counter: 5000 still owed.
+        const counter = await A('POST', '/payments/offline', { studentId: S2, amount: '40000', mode: 'Cash', paidOn: '2026-09-01', allocations: [{ demandId: s2Acad, amount: '40000' }] });
+        assert.equal(counter.status, 201, counter.text);
+
+        // Razorpay captures the 45000 anyway (late): 5000 applied with a receipt, 40000 flagged for refund.
         orderPays[o.orderId] = [{ id: payId, status: 'captured', amount: 4500000, currency: 'INR' }];
         const late = await hook(captured(o.orderId, payId, 4500000), { id: 'evt_TEST_late' });
         assert.equal(late.status, 200);
-        assert.equal(late.body.data.applied, false);
-        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1 AND new_value->>'via' = 'webhook'`,
-          [String(p.payment_id)]), 'flagged by the webhook itself');
+        assert.equal(late.body.data.applied, true);
+        const lp = await one('SELECT * FROM fee_payments WHERE gateway_payment_id = $1', [payId]);
+        assert.deepEqual([lp.status, lp.amount_paid, lp.gateway_order_id], ['completed', '45000.00', null]);
+        assert.ok(lp.receipt_number, 'receipt issued');
+        assert.equal((await one('SELECT status FROM fee_payments WHERE payment_id = $1', [p.payment_id])).status, 'failed', 'the expired order stays expired');
+        assert.deepEqual(await one('SELECT paid_amount, status FROM student_fee_demands WHERE demand_id = $1', [s2Acad]), { paid_amount: '45000.00', status: 'paid' });
+        const ap = await one(`SELECT new_value FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT_APPLIED' AND record_id = $1`, [String(lp.payment_id)]);
+        assert.deepEqual([ap.new_value.applied, ap.new_value.excess, ap.new_value.via], ['5000.00', '40000.00', 'webhook']);
+        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT_EXCESS' AND record_id = $1 AND new_value->>'excess' = '40000.00'`, [String(lp.payment_id)]));
+        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM notifications WHERE user_id = $1 AND title = 'Excess fee payment to refund'`, [a.admin.userId])).n, 1);
+        assert.ok(await one(`SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'Part of your payment will be refunded'`, [a.studentNoUsn.userId]));
+
+        // Checkout's verify of the same payment: the same receipt, once.
         const again = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
-        assert.equal(again.status, 409);
-        assert.match(again.body.error.message, /refunded/);
-        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1`, [String(p.payment_id)])).n, 1);
+        assert.equal(again.status, 200, again.text);
+        assert.deepEqual([again.body.data.receiptNumber, again.body.data.alreadyRecorded, again.body.data.excessToRefund], [lp.receipt_number, true, '40000.00']);
+        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT_APPLIED'`)).n, 1);
+
+        // The admin refunds the excess only; never more than the unallocated part.
+        const tooMuch = await A('POST', '/refunds', { paymentId: Number(lp.payment_id), amount: '40000.01', reason: 'Excess late payment', excess: true });
+        assert.equal(tooMuch.status, 400);
+        assert.equal(tooMuch.body.error.code, 'AMOUNT_EXCEEDS_EXCESS');
+        const rf = await A('POST', '/refunds', { paymentId: Number(lp.payment_id), amount: '40000', reason: 'Excess late payment', excess: true });
+        assert.equal(rf.status, 201, rf.text);
+        assert.equal(rf.body.data.demandId, null);
+        assert.equal((await one('SELECT paid_amount FROM student_fee_demands WHERE demand_id = $1', [s2Acad])).paid_amount, '45000.00', 'the fee stays paid');
+        assert.equal((await A('POST', '/refunds', { paymentId: Number(lp.payment_id), amount: '1', reason: 'One more rupee', excess: true })).status, 400);
+
+        // Nothing owed any more: money on the other expired order is flagged for a full refund, never applied.
+        const pay3 = 'pay_TESTPAY0008';
+        orderPays[o3.orderId] = [{ id: pay3, status: 'captured', amount: 4500000, currency: 'INR' }];
+        const late3 = await hook(captured(o3.orderId, pay3, 4500000), { id: 'evt_TEST_late3' });
+        assert.equal(late3.status, 200);
+        assert.equal(late3.body.data.applied, false);
+        const p3 = await payment(o3.orderId);
+        assert.ok(await one(`SELECT 1 FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1 AND new_value->>'via' = 'webhook'`, [String(p3.payment_id)]));
+        assert.equal(await one('SELECT 1 FROM fee_payments WHERE gateway_payment_id = $1', [pay3]), undefined, 'not recorded as a payment');
+        const v3 = await as(s2)('POST', `/orders/${o3.orderId}/verify`, { razorpayPaymentId: pay3, razorpaySignature: sign(o3.orderId, pay3) });
+        assert.equal(v3.status, 409);
+        assert.match(v3.body.error.message, /refunded/);
+        assert.equal((await one(`SELECT COUNT(*)::int AS n FROM audit_logs WHERE action = 'FEE_LATE_PAYMENT' AND record_id = $1`, [String(p3.payment_id)])).n, 1);
         assert.equal((await one(`SELECT COUNT(*)::int AS n FROM notifications WHERE user_id = $1 AND title = 'Fee paid on an expired order'`, [a.admin.userId])).n, 1);
         assert.ok(await one(`SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'Payment after the order expired'`, [a.studentNoUsn.userId]));
-        assert.equal((await one('SELECT paid_amount FROM student_fee_demands WHERE demand_id = $1', [s2Acad])).paid_amount, '0.00');
 
         // A new order is priced at what is owed now (a late fee was added meanwhile).
         assert.equal((await A('POST', '/adjustments', { demandId: s2Acad, kind: 'late_fee', amount: 500, reason: 'Paid after due date' })).status, 201);
         const o2 = await as(s2)('POST', '/orders', { demandIds: [s2Acad] });
         assert.equal(o2.status, 201);
-        assert.equal(o2.body.data.amount, '45500.00');
+        assert.equal(o2.body.data.amount, '500.00');
       });
 
       await t.test('expired but captured in time: completed, not dropped', async () => {
@@ -419,7 +459,7 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
         const o = (await as(s2)('POST', '/orders', { demandIds: [s2Acad] })).body.data;
         await age(o.orderId, '25 hours');
         const payId = 'pay_TESTPAY0006';
-        orderPays[o.orderId] = [{ id: payId, status: 'captured', amount: 4550000, currency: 'INR' }];
+        orderPays[o.orderId] = [{ id: payId, status: 'captured', amount: 50000, currency: 'INR' }];
         const v = await as(s2)('POST', `/orders/${o.orderId}/verify`, { razorpayPaymentId: payId, razorpaySignature: sign(o.orderId, payId) });
         assert.equal(v.status, 200, v.text);
         assert.equal(v.body.data.status, 'completed');
@@ -461,7 +501,7 @@ test('fees and Razorpay test mode', { skip: SKIP }, async (t) => {
         }
 
         const r1 = await fees.runReconciliation();
-        // Older orders from earlier tests are pending too (S2's 45000 / 45500 ones, 25 h / fresh): count only ours.
+        // Older orders from earlier tests are pending too (S2's 45000 / 500 ones, 25 h / fresh): count only ours.
         assert.equal(await status(paidNow), 'completed');
         assert.equal(await status(stale), 'failed');
         assert.equal(await status(young), 'pending');

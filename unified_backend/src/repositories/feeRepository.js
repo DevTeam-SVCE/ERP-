@@ -476,8 +476,53 @@ async function parentUsers(libraryId) {
   return rows.map((r) => r.user_id);
 }
 
+/** A payment recorded for this gateway payment id (late payments are stored once). */
+async function paymentByGatewayPayment(db, gatewayPaymentId) {
+  const { rows } = await db.query('SELECT * FROM fee_payments WHERE gateway = $1 AND gateway_payment_id = $2',
+    [ONLINE_GATEWAY, gatewayPaymentId]);
+  return rows[0] || null;
+}
+
+/** Still owed on the demands of an (expired) order. */
+async function owedOnOrder(db, paymentId) {
+  const { rows } = await db.query(
+    `SELECT COALESCE(SUM(LEAST(l.amount, d.balance)) FILTER (WHERE d.status IN ('pending', 'partially_paid') AND d.balance > 0), 0)::numeric(12,2) AS owed
+       FROM fee_order_lines l JOIN v_student_fee_dues d ON d.demand_id = l.demand_id
+      WHERE l.payment_id = $1`,
+    [paymentId],
+  );
+  return rows[0].owed;
+}
+
+/** Money that reached an expired order, recorded as its own completed online payment. */
+async function insertLateOnlinePayment(db, { libraryId, amount, gatewayPaymentId, academicYear, paymentDate, orderId }) {
+  const { rows } = await db.query(
+    `INSERT INTO fee_payments (student_id, amount_paid, payment_date, payment_mode, status, gateway, gateway_payment_id,
+                               currency, academic_year, remarks, paid_at)
+     VALUES ($1, $2, $3::date, 'Online', 'completed', $4, $5, 'INR', $6, $7, NOW())
+     RETURNING *`,
+    [libraryId, amount, paymentDate, ONLINE_GATEWAY, gatewayPaymentId, academicYear,
+      `Late payment on expired order ${orderId}`],
+  );
+  return rows[0];
+}
+
+/** Part of a payment that paid no demand and has not been refunded yet. */
+async function unallocatedRefundable(db, paymentId) {
+  const { rows } = await db.query(
+    `SELECT (p.amount_paid
+             - COALESCE((SELECT SUM(a.amount) FROM fee_payment_allocations a WHERE a.payment_id = p.payment_id), 0)
+             - COALESCE((SELECT SUM(r.amount) FROM fee_refunds r
+                          WHERE r.payment_id = p.payment_id AND r.demand_id IS NULL AND r.status <> 'failed'), 0))::numeric(12,2) AS left
+       FROM fee_payments p WHERE p.payment_id = $1`,
+    [paymentId],
+  );
+  return rows[0] ? rows[0].left : '0.00';
+}
+
 module.exports = {
-  ONLINE_GATEWAY, EXPIRED_REMARK, stalePendingOrders, lateFlagged, lockPendingOrder, expireOrder, adminUsers,
+  ONLINE_GATEWAY, EXPIRED_REMARK, stalePendingOrders, paymentByGatewayPayment, owedOnOrder, insertLateOnlinePayment,
+  unallocatedRefundable, lateFlagged, lockPendingOrder, expireOrder, adminUsers,
   studentHead, dues, payments,
   demandsOf, createPendingOnline, addOrderLine, paymentByOrder, paymentForUpdate, orderLines, completePayment,
   demandForUpdate, allocate, allocations,

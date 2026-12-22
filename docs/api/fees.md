@@ -97,10 +97,25 @@ after it was created (`expiresAt`) and can no longer be paid: verify answers
 owed then. Before expiring an order the server asks Razorpay about it: a
 payment already **captured** for the order's amount is completed (money
 taken is never dropped); one only **authorised** keeps the order pending
-until it settles. Money that still reaches an expired order (webhook or
-checkout) is not applied: it is recorded once (audit `FEE_LATE_PAYMENT`),
-admins are notified to refund it in Razorpay, and the student / parents are
-told to pay on a new order.
+until it settles.
+
+**Money that still reaches an expired order** (webhook or checkout verify):
+
+- **The order's fees are still owed** (in part or in full): the money is
+  recorded as its own completed online payment (remark "Late payment on
+  expired order …"; the expired order stays expired), applied to the
+  order's demands **up to what is owed now**, and receipted. Verify answers
+  200 with the receipt plus `lateAfterExpiry: true` and `excessToRefund`.
+  Audit `FEE_LATE_PAYMENT_APPLIED` (applied, excess). If more arrived than
+  was owed, the excess is shown on the receipt as `unallocated`, recorded
+  once (audit `FEE_LATE_PAYMENT_EXCESS`), admins are notified ("Excess fee
+  payment to refund") and the payer is told it will be refunded. The admin
+  refunds it with `POST /fees/refunds { paymentId, amount, reason, excess: true }`.
+- **Nothing is owed any more:** not applied; recorded once (audit
+  `FEE_LATE_PAYMENT`), admins are notified to refund it in Razorpay, the
+  payer is told so; verify answers 409 `ORDER_EXPIRED`.
+
+Both cases are idempotent on the Razorpay payment id.
 
 **Reconciliation job.** Every `PAYMENTS_RECONCILE_INTERVAL_MINUTES` (default
 10, 0 = off) orders pending for 15+ minutes are checked with Razorpay
@@ -153,7 +168,7 @@ Student and linked parents are notified when a payment completes.
 | GET | `/fees/students/:studentId` | student header + the statement |
 | POST | `/fees/payments/offline` | ✎ `{ studentId, amount, mode: Cash|Cheque|DD|NEFT|RTGS|UPI|Card|Other, paidOn (not future), reference?, remarks?, allocations?: [{ demandId, amount }] }` → receipt. Without `allocations`: the student's open demands, oldest due first. Never more than is owed (**400 `AMOUNT_EXCEEDS_DUE`**); allocations must add up to `amount`; a demand that is not open for this student → **409 `NOTHING_DUE`** |
 | POST | `/fees/adjustments` | ✎ `{ demandId, kind: concession|waiver|late_fee|late_fee_waiver, amount, reason (≥ 5) }` |
-| POST | `/fees/refunds` | ✎ `{ paymentId, amount, reason (≥ 5), demandId? }` — online payments through Razorpay (test), others recorded as processed. `demandId` required when the payment paid several demands (**400 `DEMAND_REQUIRED`** lists them); a payment fully refunded becomes `refunded` |
+| POST | `/fees/refunds` | ✎ `{ paymentId, amount, reason (≥ 5), demandId?, excess? }` — online payments through Razorpay (test), others recorded as processed. `demandId` required when the payment paid several demands (**400 `DEMAND_REQUIRED`** lists them); `excess: true` refunds the part that paid no demand (late payment above what was owed; more than that → **400 `AMOUNT_EXCEEDS_EXCESS`**), the fee stays paid; a payment fully refunded becomes `refunded` |
 | GET | `/fees/reports/collection?academicYear=&groupBy=department|program|head` | totals per group: students, demanded, collected, outstanding, overdue — no names |
 
 Ledger errors surface as **409 `FINANCIAL_RECORD_IMMUTABLE`** with the

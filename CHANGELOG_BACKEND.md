@@ -512,6 +512,21 @@ rules, Enrolled-only demands) — each caught.
 - No migration. Tests: `tests/db/principalPortal.test.js` (7 cases);
   12 mutation checks, each caught.
 
+### Follow-up — late payments after expiry applied while owed
+
+- Money captured on an expired order is applied when the order's fees are
+  still owed: recorded as its own completed online payment, allocated up to
+  what is owed now, receipted (audit `FEE_LATE_PAYMENT_APPLIED`). Only an
+  excess is flagged for a refund (audit `FEE_LATE_PAYMENT_EXCESS`, admins and
+  payer notified). Nothing owed → the full-refund flag as before.
+- Verify answers 200 with `lateAfterExpiry` / `excessToRefund` in that case.
+- `POST /fees/refunds` takes `excess: true` to refund the unallocated part
+  only (400 `AMOUNT_EXCEEDS_EXCESS`).
+- No migration (the expired order stays `failed`; the ledger's status rules
+  are unchanged). Tests: fees expiry case rewritten (applied with excess,
+  idempotent verify, excess refund limits, nothing-owed refund); 7 mutation
+  checks caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,
