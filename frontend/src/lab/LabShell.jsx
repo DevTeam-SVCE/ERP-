@@ -10,21 +10,23 @@ import { Frame, FormModal } from "../components/modals";
 import AppLayout from "../ui/AppLayout";
 import { SampleBanner, Toast, sampleOnly } from "../ui/components";
 import { useRouteItems } from "../ui/nav";
+import { useApi } from "../api/live";
 import "./lab.css";
 
+const S = "Sample";
 const TABS = [
   { to: "/lab", label: "Dashboard", icon: LayoutGrid, end: true },
-  { to: "/lab/exam", label: "Exam Student Allocation", short: "Exam Allocation", icon: Users },
-  { to: "/lab/software", label: "Software List & Updates", short: "Software", icon: Monitor },
-  { to: "/lab/schedule", label: "Lab Schedule", short: "Schedule", icon: BookOpen },
+  { to: "/lab/inventory", label: "Equipment & Stock", short: "Equipment", icon: Archive },
+  { to: "/lab/maintenance", label: "Issues", icon: Wrench },
+  { to: "/lab/schedule", label: "Lab Schedule", short: "Schedule", icon: BookOpen, tag: S },
 ];
 const MORE = [
-  { to: "/lab/booking", label: "Lab Slot Booking", icon: CalendarCheck },
-  { to: "/lab/inventory", label: "Equipment Inventory", icon: Archive },
-  { to: "/lab/maintenance", label: "Maintenance", icon: Wrench },
-  { to: "/lab/issue-return", label: "Issue & Return", icon: BookOpen },
-  { to: "/lab/reports", label: "Reports & Insights", icon: FileText },
-  { to: "/lab/settings", label: "Settings", icon: Settings },
+  { to: "/lab/exam", label: "Exam Student Allocation", icon: Users, tag: S },
+  { to: "/lab/software", label: "Software List & Updates", icon: Monitor, tag: S },
+  { to: "/lab/booking", label: "Lab Slot Booking", icon: CalendarCheck, tag: S },
+  { to: "/lab/issue-return", label: "Issue & Return", icon: BookOpen, tag: S },
+  { to: "/lab/reports", label: "Reports & Insights", icon: FileText, tag: S },
+  { to: "/lab/settings", label: "Settings", icon: Settings, tag: S },
 ];
 
 function Modals() {
@@ -147,7 +149,15 @@ export default function LabShell() {
 }
 
 function LabLayout() {
-  const { toastMsg, d, markAllRead, markRead, openModal } = useLab();
+  const { toastMsg, d, markAllRead, markRead, openModal, setProfile } = useLab();
+  const { user } = useApp();
+  // Header name and footer come from the session and the lab API, not the sample seed.
+  const live = useApi("/lab/dashboard", undefined, { maxAge: 15000 }).data;
+  const ay = useApi("/settings/academic-year", undefined, { maxAge: 300000 }).data;
+  useEffect(() => {
+    if (!user) return;
+    setProfile({ name: live?.technician?.name || user.name || user.username, empId: live?.technician?.employeeId || "", email: user.email || "", dept: live?.labs?.[0]?.department || "" });
+  }, [user, live]); // setProfile is a new function each render: not a dependency
   const { pathname } = useLocation();
   const nav = useNavigate();
   const tabs = useRouteItems(TABS);
@@ -194,8 +204,8 @@ function LabLayout() {
         ],
       }}
       onLogout={() => openModal("logout")}
-      banner={<SampleBanner>The Lab Technician portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
-      footer={<><span>SVCE Bengaluru · Computer Science and Engineering</span><span>Academic year 2026–27</span></>}
+      banner={<SampleBanner>Dashboard, Equipment &amp; Stock and Issues show live data for your lab. Pages marked Sample are not connected to the backend yet.</SampleBanner>}
+      footer={<><span>SVCE Bengaluru{live?.labs?.length ? ` · ${live.labs.map((l) => l.labCode).join(", ")}` : ""}</span><span>{ay?.academicYear ? `Academic year ${ay.academicYear}` : ""}</span></>}
     >
       <Outlet />
       <Modals />

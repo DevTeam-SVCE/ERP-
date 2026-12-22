@@ -3,7 +3,7 @@
 // old FacultyPortal navigator's and FacultyDrawerContent's. The new design's
 // Workspaces and Full Timetable stay in the menu, marked "Sample data".
 import { useEffect } from "react";
-import { Award, BarChart3, BookOpen, Briefcase, Calendar, CalendarRange, CheckSquare, ClipboardList, History, Inbox, LayoutGrid, School, Send, UserPen } from "lucide-react";
+import { Award, BarChart3, Briefcase, Calendar, CalendarRange, CheckSquare, ClipboardList, History, Inbox, LayoutGrid, School, Send, UserPen } from "lucide-react";
 import { ClassTeacherSection, FacultyClasses } from "../../academic/FacultyScreens";
 import { FacultyToday } from "../../academic/Overview";
 import { InboxPage, MinePage } from "../../requests/screens";
@@ -19,7 +19,6 @@ import Dashboard from "../../rn/screens/faculty/Dashboard";
 import MyProfile from "../../rn/screens/faculty/MyProfile";
 import Assignments from "../../rn/screens/faculty/Assignments";
 import Attendance from "../../rn/screens/faculty/Attendance";
-import IAMarks from "../../rn/screens/faculty/IAMarks";
 import Meetings from "../../rn/screens/faculty/Meetings";
 import SchedulesAndMeetings from "../../rn/screens/faculty/SchedulesAndMeetings";
 import FacultyMeetingDetails from "../../rn/screens/faculty/meeting/MeetingDetailsScreen";
@@ -43,7 +42,8 @@ const SCREENS = [
   { name: "FacultyDashboard", path: "dashboard", component: (p) => <><FacultyToday /><Dashboard {...p} /></>, title: "Dashboard" },
   { name: "Assignments", path: "assignments", component: Assignments, title: "Assignments" },
   { name: "Attendance", path: "attendance", component: Attendance, title: "Attendance" },
-  { name: "IAMarks", path: "ia-marks", component: IAMarks, title: "IA Marks" },
+  // One IA screen: marks sheet + sending to the class teacher (the old RN IA Marks screen had no workflow).
+  { name: "IAMarks", path: "ia-marks", component: FacultyClasses, title: "IA Marks" },
   { name: "MySchedules", path: "schedules", component: SchedulesAndMeetings, title: "My Schedules" },
   { name: "Meetings", path: "schedules/meetings", component: Meetings, title: "Meetings" },
   { name: "FacultyMeetingDetails", path: "schedules/meetings/details", component: FacultyMeetingDetails, title: "Meeting Details" },
@@ -52,7 +52,6 @@ const SCREENS = [
   { name: "FacultyAnalytics", path: "analytics", component: FacultyAnalytics, title: "Analytics" },
   { name: "ActivityLog", path: "activity", component: ActivityLog, title: "Activity Log" },
   { name: "MyProfile", path: "profile", component: MyProfile, title: "My Profile" },
-  { name: "FacClasses", path: "classes", component: FacultyClasses, title: "My Classes" },
   { name: "FacSection", path: "my-section", component: ClassTeacherSection, title: "My Section" },
   { name: "FacRequests", path: "requests", component: () => <InboxPage title="Requests" sub="Requests waiting for you as class teacher, mentor or lab in-charge" />, title: "Requests" },
   { name: "FacMyRequests", path: "my-requests", component: () => <MinePage />, title: "My Requests" },
@@ -67,7 +66,7 @@ const SECTIONS = [
     { name: "FacultyDashboard", label: "Dashboard", icon: LayoutGrid },
     { name: "Assignments", label: "Assignments", icon: ClipboardList },
     { name: "Attendance", label: "Attendance", icon: CheckSquare },
-    { name: "IAMarks", label: "IA Marks", icon: Award },
+    { name: "IAMarks", label: "IA Marks & Submission", icon: Award },
     { name: "MySchedules", label: "My Schedules", icon: Calendar,
       also: ["Meetings", "FacultyMeetingDetails", "FacultyCreateMeeting", "FacultyEditMeeting"] },
     { name: "FacultyAnalytics", label: "Analytics", icon: BarChart3 },
@@ -75,7 +74,6 @@ const SECTIONS = [
     { name: "MyProfile", label: "My Profile", icon: UserPen },
   ] },
   { title: "Academic workflow", items: [
-    { name: "FacClasses", label: "My Classes", icon: BookOpen },
     { name: "FacSection", label: "My Section", icon: School },
     { name: "FacRequests", label: "Requests", icon: Inbox },
     { name: "FacMyRequests", label: "My Requests", icon: Send },

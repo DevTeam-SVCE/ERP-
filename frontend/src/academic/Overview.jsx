@@ -48,13 +48,13 @@ export function FacultyToday() {
   const q = useApi("/faculty-portal/dashboard", undefined, { maxAge: 30000 });
   const d = q.data;
   if (!d) return null;
-  const returned = d.classes.filter((c) => c.iaStatus === "returned_to_subject_teacher" || c.attendanceStatus === "returned_to_subject_teacher").length;
-  const toSend = d.classes.filter((c) => ["draft", "reopened", "open", "returned_to_subject_teacher"].includes(c.iaStatus)).length;
+  const returned = d.classes.filter((c) => c.iaStatus === "returned_to_faculty" || c.attendanceStatus === "returned_to_faculty").length;
+  const toSend = d.classes.filter((c) => ["draft", "reopened", "returned_to_faculty"].includes(c.iaStatus)).length;
   const below = d.classes.reduce((n, c) => n + (c.belowMinCount || 0), 0);
   return (
     <Strip title="Needs your attention">
-      <Tile icon={ClipboardList} label="IA marks to send" value={toSend} note={returned ? `${returned} returned to you` : `${d.classes.length} class${d.classes.length === 1 ? "" : "es"} this year`} tone={returned ? "danger" : toSend ? "warn" : undefined} to="/faculty/classes" />
-      <Tile icon={AlertTriangle} label="Students below minimum" value={below} note="Attendance, across your classes" tone={below ? "danger" : undefined} to="/faculty/classes" />
+      <Tile icon={ClipboardList} label="IA marks to send" value={toSend} note={returned ? `${returned} returned to you` : `${d.classes.length} class${d.classes.length === 1 ? "" : "es"} this year`} tone={returned ? "danger" : toSend ? "warn" : undefined} to="/faculty/ia-marks" />
+      <Tile icon={AlertTriangle} label="Students below minimum" value={below} note="Attendance, across your classes" tone={below ? "danger" : undefined} to="/faculty/ia-marks" />
       <Tile icon={Inbox} label="Requests waiting" value={d.pendingApprovals} note="As class teacher, mentor or lab in-charge" tone={d.pendingApprovals ? "warn" : undefined} to="/faculty/requests" />
       {d.classTeacher
         ? <Tile icon={Users} label="My section" value={d.classTeacher.map((c) => c.section || c.label).join(", ")} note="You are class teacher" to="/faculty/my-section" />

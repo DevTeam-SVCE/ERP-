@@ -9,8 +9,9 @@ import LoginPage from "./LoginPage";
 import Shell from "./components/Shell";
 import LabShell from "./lab/LabShell";
 import {
-  Booking, ExamAllocation, Inventory, IssueReturn, LabDashboard, LabProfile, LabSettings, Maintenance, Reports, Schedule, Software,
+  Booking, ExamAllocation, IssueReturn, LabProfile, LabSettings, Reports, Schedule, Software,
 } from "./lab/LabPages";
+import { LabLiveDashboard, LabLiveInventory, LabLiveIssues } from "./lab/LivePages";
 import { AccountSettings, Help, ListPage, LoggedOut, NotificationPrefs, Profile } from "./pages";
 import { CrAnnouncements, CrDashboard, CrRequests, CrTimetable } from "./cr/LivePages";
 
@@ -104,13 +105,13 @@ export default function App() {
 
         {/* Lab Technician portal */}
         <Route path="/lab" element={<Scoped><LabShell /></Scoped>}>
-          <Route index element={<LabDashboard />} />
+          <Route index element={<LabLiveDashboard />} />
           <Route path="exam" element={<ExamAllocation />} />
           <Route path="software" element={<Software />} />
           <Route path="schedule" element={<Schedule />} />
           <Route path="booking" element={<Booking />} />
-          <Route path="inventory" element={<Inventory />} />
-          <Route path="maintenance" element={<Maintenance />} />
+          <Route path="inventory" element={<LabLiveInventory />} />
+          <Route path="maintenance" element={<LabLiveIssues />} />
           <Route path="issue-return" element={<IssueReturn />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<LabSettings />} />

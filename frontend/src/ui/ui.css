@@ -1075,3 +1075,5 @@
 .ov-warn .ov-ic { background: var(--warn-bg); color: var(--warn); }
 .ov-danger { border-left-color: var(--danger); }
 .ov-danger .ov-ic { background: var(--danger-bg); color: var(--danger-text); }
+.lab-live-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+@media (max-width: 900px) { .lab-live-grid { grid-template-columns: 1fr; } }

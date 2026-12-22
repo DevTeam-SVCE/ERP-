@@ -8,7 +8,9 @@ import { Live, NoRecords, fmtDate, useApi } from "../api/live";
 import { Button, Card, Modal, PageHead, StatCard, Table, Textarea, Toast, useToast } from "../ui/components";
 import { WfBadge, errText, pctText } from "./common";
 
-const canSubmit = (s) => ["draft", "returned_to_subject_teacher", "reopened", "open"].includes(s || "draft");
+const canSubmit = (s) => ["draft", "returned_to_faculty", "reopened"].includes(s || "draft");
+// A class teacher can send a subject back while it is with them, or after the HOD returned the section.
+const canReturn = (s) => ["submitted_to_class_teacher", "returned_to_class_teacher"].includes(s);
 
 function MarksSheet({ cls, onClose, onSaved }) {
   const q = useApi(`/faculty-portal/classes/${cls.classId}/marks`);
@@ -38,6 +40,11 @@ function MarksSheet({ cls, onClose, onSaved }) {
         {(m) => (
           <div className="ac-stack">
             {locked && <NoRecords>These marks are locked: they were submitted or approved. Ask the class teacher to return them to change anything.</NoRecords>}
+            {(() => {
+              const need = ["ia1", "ia2", "ia3"].slice(0, m.settings.iaTestsCounted);
+              const miss = m.students.filter((s) => need.some((k) => val(s, k) === "")).length;
+              return !m.locked && miss > 0 ? <NoRecords>{miss} student{miss === 1 ? " has" : "s have"} {need.map((k) => k.toUpperCase()).join(" / ")} missing. Enter 0 for an absent student: IA can only be sent when every student has these marks.</NoRecords> : null;
+            })()}
             <p className="ui-muted rq-small">Each IA test is out of {max}; the best {m.settings.iaTestsCounted} count, scaled to {m.settings.iaScaledMax}. CIE is out of {m.settings.cieMax}, minimum {m.settings.minCie}.</p>
             <Table rowKey={(s) => s.studentId} rows={m.students}
               columns={[
@@ -69,14 +76,14 @@ export function FacultyClasses() {
   };
   return (
     <div className="ui-page-pad rq">
-      <PageHead title="My Classes" sub="Enter IA marks and send IA and attendance to the class teacher for each subject you teach" />
+      <PageHead title="IA Marks & Submission" sub="For each subject you teach: enter IA marks, then send IA and attendance to the class teacher" />
       <Live q={q} what="Loading your classes…">
         {(d) => (
           <>
             <div className="rq-stats">
               <StatCard label="Classes" value={d.classes.length} note={`AY ${d.academicYear}`} />
               <StatCard label="Students below minimum" value={d.classes.reduce((n, c) => n + (c.belowMinCount || 0), 0)} note="Attendance, across your classes" />
-              <StatCard label="Returned to you" value={d.classes.filter((c) => c.iaStatus === "returned_to_subject_teacher" || c.attendanceStatus === "returned_to_subject_teacher").length} tone="warn" />
+              <StatCard label="Returned to you" value={d.classes.filter((c) => c.iaStatus === "returned_to_faculty" || c.attendanceStatus === "returned_to_faculty").length} tone="warn" />
             </div>
             <Card title="Classes">
               <Table rowKey={(c) => c.classId} rows={d.classes} empty="You have no classes this year."
@@ -164,7 +171,12 @@ export function ClassTeacherSection() {
                   <div key={k} className="ui-card ui-stat">
                     <span className="ui-stat-label">{k === "IA" ? "IA marks" : "Attendance"} · {d.section.label}</span>
                     <span><WfBadge s={w.status} /></span>
-                    <span className="ui-stat-note">{w.canForward ? "Every subject is in. Ready for the HOD." : "Waiting for subject teachers."}</span>
+                    <span className="ui-stat-note">{
+                      w.status === "submitted_to_hod" ? `Sent to the HOD${w.submittedToHodAt ? ` on ${fmtDate(w.submittedToHodAt)}` : ""}.`
+                        : w.status === "approved" ? `Approved by the HOD${w.decidedAt ? ` on ${fmtDate(w.decidedAt)}` : ""}. Locked.`
+                        : w.canForward ? (w.status === "returned_to_class_teacher" ? `Returned by the HOD: “${w.remarks || "see history"}”. Fix or return a subject, then send again.` : "Every subject is in. Ready for the HOD.")
+                        : "Waiting for subject teachers."
+                    }</span>
                     {w.canForward && <Button size="sm" variant="primary" icon={Send} disabled={busy} onClick={() => post("/faculty-portal/class-teacher/forward", { kind: k, sectionId: d.section.sectionId }, `${k === "IA" ? "IA marks" : "Attendance"} sent to the HOD.`)}>Send to HOD</Button>}
                   </div>
                 );
@@ -180,8 +192,8 @@ export function ClassTeacherSection() {
                   { key: "att", label: "Attendance", render: (s) => <WfBadge s={s.attendance.status} /> },
                   { key: "ret", label: "", render: (s) => (
                     <span className="ac-actions">
-                      {s.ia.status === "submitted_to_class_teacher" && <Button size="sm" icon={Undo2} onClick={() => setRet({ s, kind: "IA" })}>Return IA</Button>}
-                      {s.attendance.status === "submitted_to_class_teacher" && <Button size="sm" icon={Undo2} onClick={() => setRet({ s, kind: "ATTENDANCE" })}>Return attendance</Button>}
+                      {canReturn(s.ia.status) && <Button size="sm" icon={Undo2} onClick={() => setRet({ s, kind: "IA" })}>Return IA</Button>}
+                      {canReturn(s.attendance.status) && <Button size="sm" icon={Undo2} onClick={() => setRet({ s, kind: "ATTENDANCE" })}>Return attendance</Button>}
                     </span>
                   ) },
                 ]} />
