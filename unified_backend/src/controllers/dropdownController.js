@@ -8,7 +8,7 @@ const getByType = asyncHandler(async (req, res) => {
 });
 
 const getSectionsBySemester = asyncHandler(async (req, res) => {
-  const sections = await dropdownService.getSectionsBySemester(req.params.semesterId);
+  const sections = await dropdownService.getSectionsBySemester(req.params.semesterId, req.query.departmentId);
   success(res, sections);
 });
 

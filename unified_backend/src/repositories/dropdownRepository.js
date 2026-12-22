@@ -63,13 +63,13 @@ async function findActive(type) {
 /**
  * Get sections filtered by semester ID
  */
-async function findSectionsBySemester(semesterId) {
+async function findSectionsBySemester(semesterId, departmentId = null) {
   const result = await query(
     `SELECT sec.section_id AS id, sec.section_name AS name
      FROM sections sec
-     WHERE sec.semester_id = $1
+     WHERE sec.semester_id = $1 AND ($2::bigint IS NULL OR sec.department_id = $2)
      ORDER BY sec.section_name ASC`,
-    [semesterId]
+    [semesterId, departmentId || null]
   );
   return result.rows;
 }

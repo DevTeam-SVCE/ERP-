@@ -148,6 +148,27 @@ async function searchByName(name, departmentCode, limit = 10) {
   return result.rows;
 }
 
+/**
+ * A student's section must belong to the student's department (z_039 also
+ * enforces it). db: anything with query() — the pool or a transaction client.
+ */
+async function assertSectionInDepartment(db, sectionId, departmentId) {
+  if (sectionId == null || departmentId == null) return;
+  const { rows } = await db.query(
+    `SELECT s.section_id, s.section_name, s.department_id, d.department_code,
+            (SELECT department_code FROM departments WHERE department_id = $2) AS student_department
+       FROM sections s LEFT JOIN departments d ON d.department_id = s.department_id WHERE s.section_id = $1`,
+    [sectionId, departmentId],
+  );
+  const s = rows[0];
+  if (!s) throw new ApiError(400, 'Section not found.', { field: 'sectionId' }, 'SECTION_NOT_FOUND');
+  if (Number(s.department_id) !== Number(departmentId)) {
+    throw new ApiError(400, `Section ${s.section_name} belongs to ${s.department_code}, not to ${s.student_department || 'the student\'s department'}.`,
+      { field: 'sectionId', sectionId: Number(s.section_id), sectionDepartment: s.department_code, departmentId: Number(departmentId) },
+      'SECTION_DEPARTMENT_MISMATCH');
+  }
+}
+
 async function create(data) {
   const semResult = await query(
     'SELECT semester_id FROM semesters WHERE semester_number = $1',
@@ -158,6 +179,7 @@ async function create(data) {
 
   if (!data.libraryId) throw new Error('libraryId is required to create a student.');
   const academicYear = standardYear(data.academicYear);
+  await assertSectionInDepartment({ query }, data.sectionId, data.departmentId);
 
   await query(
     `INSERT INTO students
@@ -195,6 +217,18 @@ function assertLibraryIdUnchanged(currentLibraryId, sent) {
 
 async function update(libraryId, data) {
   assertLibraryIdUnchanged(libraryId, data.libraryId);
+  if (data.sectionId !== undefined || data.departmentId !== undefined) {
+    // Checked only when the section or the department changes: unrelated
+    // updates to older (mismatched) rows keep working.
+    const { rows: [cur] } = await query('SELECT section_id, department_id FROM students WHERE library_id = $1', [libraryId]);
+    if (cur) {
+      const sectionId = data.sectionId !== undefined ? data.sectionId : cur.section_id;
+      const departmentId = data.departmentId !== undefined ? data.departmentId : cur.department_id;
+      if (Number(sectionId) !== Number(cur.section_id) || Number(departmentId) !== Number(cur.department_id)) {
+        await assertSectionInDepartment({ query }, sectionId, departmentId);
+      }
+    }
+  }
   const fields = [];
   const params = [];
   let idx = 1;
@@ -317,6 +351,7 @@ async function getStudentsBySectionId(sectionId) {
 }
 
 module.exports = {
+  assertSectionInDepartment,
   assertLibraryIdUnchanged,
   findAll,
   findById,

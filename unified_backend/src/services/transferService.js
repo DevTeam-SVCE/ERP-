@@ -1,5 +1,5 @@
 
-const { getClient } = require('../config/db');
+const { getClient, query } = require('../config/db');
 const studentRepository = require('../repositories/studentRepository');
 const transferRepository = require('../repositories/transferRepository');
 const auditRepository = require('../repositories/audit.repository');
@@ -52,6 +52,14 @@ async function transferStudent(payload, performedBy) {
     throw new ApiError(
       400,
       'Transfer cannot be completed: no changes detected. The target academic placement is identical to the current placement.',
+    );
+  }
+
+  // The target section must belong to the target department (z_039).
+  if (!isSameSection || !isSameDepartment) {
+    await studentRepository.assertSectionInDepartment(
+      { query },
+      payload.newSectionId, payload.newDepartmentId,
     );
   }
 

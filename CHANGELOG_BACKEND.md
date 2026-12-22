@@ -635,6 +635,20 @@ rules, Enrolled-only demands) — each caught.
   - No other validator reuses or modifies another list's chains (checked).
   - Test: `tests/db/studentValidation.test.js` (each required field missing
     or empty → 400 naming it).
+- **z_039 — a student's section must belong to the student's department.**
+  - Checked on create, import (sections are looked up within the
+    department), transfer, and on update only when `sectionId` or
+    `departmentId` changes. Unrelated updates to older mismatched rows still
+    work.
+  - A trigger enforces it in the database (SQLSTATE `ESEC1` → 400
+    `SECTION_DEPARTMENT_MISMATCH`). A section with students cannot move to
+    another department.
+  - Existing rows are not checked or changed.
+  - `GET /dropdown/sections/:semesterId?departmentId=` filters by department.
+  - `StudentForm.tsx` uses it (frontend change approved by the project owner).
+  - Tests: `tests/db/sectionDepartment.test.js` (8); 5 mutation checks caught.
+  - The sections migration for departments without sections waits for the
+    programs decision (semester count).
 - **Production config guard** (`src/config/productionCheck.js`,
   `docs/CONFIGURATION.md`):
   - With `NODE_ENV=production` the server refuses to start while

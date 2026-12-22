@@ -1,16 +1,19 @@
 const express = require('express');
-const { param } = require('express-validator');
+const { param, query } = require('express-validator');
 const dropdownController = require('../controllers/dropdownController');
 const { validate } = require('../middleware/validate');
 
 const router = express.Router();
 
-// Get sections filtered by semester (must come before /:type route)
+// Get sections filtered by semester, and by department with ?departmentId=
+// (the student form sends both: a student's section must be in their
+// department, z_039). Must come before the /:type route.
 router.get(
   '/sections/:semesterId',
   validate([
     param('semesterId').isInt({ min: 1, max: 8 })
       .withMessage('Semester ID must be between 1 and 8'),
+    query('departmentId').optional().isInt({ min: 1 }).withMessage('Department ID must be a positive integer').toInt(),
   ]),
   dropdownController.getSectionsBySemester,
 );

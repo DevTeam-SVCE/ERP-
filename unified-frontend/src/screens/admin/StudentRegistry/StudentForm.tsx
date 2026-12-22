@@ -7,7 +7,7 @@ import CustomInput from '../../../components/Input/CustomInput';
 import CustomDropdown from '../../../components/Dropdown/CustomDropdown';
 import CustomButton from '../../../components/Button/CustomButton';
 import InfoCard from '../../../components/Card/InfoCard';
-import { useDropdown, useSectionsBySemester } from '../../../hooks/admin/useDropdowns';
+import { useDropdown, useSectionsByDepartmentAndSemester } from '../../../hooks/admin/useDropdowns';
 import { useTheme } from '../../../context/admin/ThemeContext';
 import { spacing, typography, radius } from '../../../theme';
 
@@ -71,8 +71,10 @@ const StudentForm = ({
     control, handleSubmit, reset, formState: { errors }, setValue, watch,
   } = useForm({ defaultValues: initialValues || DEFAULTS });
 
-  // Watch semester to filter sections
+  // Watch department and semester to filter sections (a student's section must
+  // belong to the student's department — backend SECTION_DEPARTMENT_MISMATCH).
   const selectedSemester = useWatch({ control, name: 'semester' });
+  const selectedDepartment = useWatch({ control, name: 'departmentId' });
   
   // Watch academic year from/to to combine them
   const academicYearFrom = watch('academicYearFrom');
@@ -117,8 +119,32 @@ const StudentForm = ({
   const { data: genders = [] } = useDropdown('gender');
   const { data: semesters = [] } = useDropdown('semester');
 
-  // sections filtered by selected semester (semester id = semester number 1-8)
-  const { data: sections = [], isLoading: loadingSections } = useSectionsBySemester(selectedSemester);
+  // sections of the selected department in the selected semester (semester id = semester number 1-8)
+  const {
+    data: departmentSections = [], isLoading: loadingSections, isFetched: sectionsFetched,
+  } = useSectionsByDepartmentAndSemester(selectedDepartment, selectedSemester);
+
+  // Editing an older record whose saved section is in another department: keep
+  // that section selectable while department and semester are unchanged, so
+  // unrelated edits still save (the backend checks only when they change).
+  const savedSectionId = initialValues?.sectionId;
+  const placementUnchanged = !!initialValues
+    && String(selectedDepartment) === String(initialValues.departmentId)
+    && String(selectedSemester) === String(initialValues.semester);
+  const keepSavedSection = placementUnchanged && savedSectionId != null && savedSectionId !== ''
+    && !departmentSections.some((s) => String(s.id) === String(savedSectionId));
+  const sections = keepSavedSection
+    ? [...departmentSections, { id: savedSectionId, name: `${initialValues.sectionName || 'Saved section'} (saved — another department)` }]
+    : departmentSections;
+  const noSections = !!selectedDepartment && !!selectedSemester && sectionsFetched && !loadingSections
+    && departmentSections.length === 0 && !keepSavedSection;
+
+  // Clear a chosen section that is not in the list any more (department or semester changed).
+  const selectedSection = watch('sectionId');
+  useEffect(() => {
+    if (!sectionsFetched || loadingSections || selectedSection === undefined || selectedSection === null || selectedSection === '') return;
+    if (!sections.some((s) => String(s.id) === String(selectedSection))) setValue('sectionId', undefined);
+  }, [sections, sectionsFetched, loadingSections, selectedSection, setValue]);
 
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -338,12 +364,12 @@ const StudentForm = ({
               rules={{ required: 'Section is required' }}
               render={({ field }) => (
                 <CustomDropdown
-                  label="Section"
+                  label={selectedDepartment && selectedSemester ? 'Section' : 'Section (choose department and semester first)'}
                   value={field.value}
                   options={sections}
-                  loading={loadingSections}
+                  loading={loadingSections && !!selectedDepartment && !!selectedSemester}
                   onSelect={field.onChange}
-                  error={errors.sectionId?.message}
+                  error={noSections ? 'No sections for this department' : errors.sectionId?.message}
                 />
               )}
             />

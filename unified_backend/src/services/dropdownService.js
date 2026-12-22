@@ -16,8 +16,8 @@ async function getDropdown(type) {
   return rows;
 }
 
-async function getSectionsBySemester(semesterId) {
-  const sections = await dropdownRepository.findSectionsBySemester(semesterId);
+async function getSectionsBySemester(semesterId, departmentId = null) {
+  const sections = await dropdownRepository.findSectionsBySemester(semesterId, departmentId);
   return sections;
 }
 

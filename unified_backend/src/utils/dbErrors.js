@@ -10,6 +10,7 @@
  *   EPR03  not permitted (wrong actor, read-only cache, guarded table)→ 403
  *   ELIM1  limit exceeded (e.g. max CRs per section)                  → 409
  *   EVAL1  invalid value (marks above max, missing remarks …)         → 400
+ *   ESEC1  student's section is not in the student's department (z_039) → 400
  *
  * The DB message is written for users ("IA marks of class 3 are locked …")
  * and never contains secrets, so it is passed through as the message.
@@ -22,6 +23,7 @@ const CUSTOM = {
   EPR03: { status: 403, code: 'NOT_PERMITTED' },
   ELIM1: { status: 409, code: 'LIMIT_EXCEEDED' },
   EVAL1: { status: 400, code: 'INVALID_VALUE' },
+  ESEC1: { status: 400, code: 'SECTION_DEPARTMENT_MISMATCH' },
 };
 
 const STANDARD = {
