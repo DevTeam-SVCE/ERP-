@@ -346,6 +346,37 @@ any lab issue, any consumable request, partial attendance, future date,
 missing portal check, re-deciding a consumable, CR list truncated — each
 caught.
 
+### Step 7 — HOD portal
+
+- `/api/hod-portal` (`docs/api/hod.md`): dashboard (counts, attendance,
+  CIE, approvals, requests pending / overdue, escalated lab issues, fees,
+  eligibility); sections and section detail; approvals (list, full review,
+  approve / return, reopen) through `fn_wf_hod_decide` / `fn_wf_reopen`;
+  department faculty; appointments (class teacher, CRs, coordinator roles);
+  department timetable with section and teacher clash checks; fees summary
+  and named defaulters (Q3); labs and escalated issues.
+- Access: role `hod` on a HOD-portal session; scope = the department
+  (sections.department_id, faculty.department_id,
+  laboratories.department_id), anything else 404. A HOD of several
+  departments must send `departmentId` (`400 DEPARTMENT_REQUIRED`).
+- CR setting is shared with the class teacher (`setSectionCrs`);
+  `requestRepository.inboxCounts` gives pending and overdue counts.
+- Notifications on every change (class teachers old and new, coordinator,
+  lab reporter and in-charge); every change audited. No migration.
+
+Tests: `tests/db/hodPortal.test.js` (11 cases: session matrix incl. the
+HOD's own faculty session, department boundary both ways for a teacher from
+another department, review / return / approve / lock / student sees Final /
+reopen, attendance review, class teacher appointment and role hand-over, CR
+limit, coordinator roles, timetable clashes and department-only slots, named
+defaulters per department, escalated lab issues, two-department HOD).
+Mutation checks: any section, approvals of all departments, any faculty,
+any class / slot in the timetable, no teacher clash, college-wide
+defaulters, any lab issue, defaulting a multi-department HOD, any
+departmentId, missing portal check — each caught. Deciding a section that
+is not waiting is also refused by the database function (409), so removing
+the service check changes nothing.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -68,6 +68,20 @@ introduced it. API details are in `docs/api/*.md`.
 | ☐ | Parent concern / leave for a child: the generic request form with `aboutStudentId`. | `POST /requests` | 2, 5 |
 | ☐ | Fees and online payment. | `/parent/children/:studentId/fees`, `/fees/orders` | 9 (not built yet) |
 
+## HOD portal
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | HOD screens need a **HOD-portal** session (`POST /auth/login {portal: "hod"}` or `switch-portal`); the same person's faculty session gets 403 here (and uses `/faculty-portal` for their own classes). | `/hod-portal/*` | 7 |
+| ☐ | **HOD of several departments:** show a department picker and send `?departmentId=` on every call; without it → `400 DEPARTMENT_REQUIRED` with `error.details.departments`. Optional `?year=` everywhere. | `/hod-portal/*` | 7 |
+| ☐ | Approvals: list (`view=waiting|all`), the review screen (every subject, every student, history), approve / return (remarks required) and reopen (reason ≥ 10 characters). Replace any screen that approved IA / attendance through older routes. | `/hod-portal/approvals[/:sectionId/:kind[/decision|/reopen]]` | 7 |
+| ☐ | Sections list and section detail (subjects incl. teachers from other departments, CIE summary, low-attendance list). | `GET /hod-portal/sections[/:sectionId]` | 7 |
+| ☐ | Appointments: class teacher (department faculty only), CRs (full list), coordinator roles (full set). | `PUT /hod-portal/sections/:id/class-teacher`, `/crs`, `PUT /hod-portal/faculty/:id/coordinator-roles` | 7 |
+| ☐ | Timetable: move from the legacy `/hod/academic/timetable` to the HOD portal; show `409 TIMETABLE_CLASH` messages (section or teacher already busy). | `GET/POST/PUT/DELETE /hod-portal/timetable` | 7 |
+| ☐ | Fees: department summary and named defaulters (filters: section, overdue only; paged). | `GET /hod-portal/fees` | 7 |
+| ☐ | Labs: escalated issues — resolve / close (notes required) or send back to the in-charge. | `GET /hod-portal/labs`, `POST /hod-portal/labs/issues/:id/status` | 7 |
+| ☐ | Department requests stay in the common inbox. | `GET /requests/inbox` | 2 |
+
 ## Faculty portal
 
 | ✓ | What | API | Step |

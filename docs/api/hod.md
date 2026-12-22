@@ -1,25 +1,37 @@
 # HOD portal — `/api/hod-portal`
 
-Access for every endpoint: role `hod`; scope = the HOD's department. A section
+Access for every endpoint: role `hod` on a **HOD-portal** session (the same
+person's faculty session → 403); scope = the HOD's department. A section
 belongs to the department in `sections.department_id` — an ECE teacher's CSE
-class is the **CSE** HOD's business. Records outside the department → `404`.
+class is the **CSE** HOD's business. Faculty belong by `faculty.department_id`,
+labs by `laboratories.department_id`. Records outside the department → `404`.
+Built in Phase 3 step 7; every change is audited. Frontend follow-ups:
+[FRONTEND_CHANGES.md](../FRONTEND_CHANGES.md).
+
+Every endpoint takes `?year=YYYY-YY` (default: the department's latest year
+with classes) and `?departmentId=`. `departmentId` is needed only by someone
+who is HOD of several departments; without it they get `400
+DEPARTMENT_REQUIRED` with `error.details.departments` (same pattern as a class
+teacher of several sections).
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/hod-portal/dashboard` | one call |
 | GET | `/hod-portal/sections` | per section: students, class teacher, attendance %, IA / attendance workflow status |
 | GET | `/hod-portal/sections/:sectionId` | subjects, faculty, attendance, CIE distribution, low-attendance list |
-| GET | `/hod-portal/approvals` | sections waiting for the HOD (`submitted_to_hod`), kind IA / ATTENDANCE |
-| GET | `/hod-portal/approvals/:sectionId/:kind` | the full section list (every subject, every student) to review |
-| POST | `/hod-portal/approvals/:sectionId/:kind/decision` | ✎ `{ decision: "approve" | "return", remarks }` — remarks required for return; approve locks (DB) |
-| POST | `/hod-portal/approvals/:sectionId/:kind/reopen` | ✎ `{ reason }` (≥ 10 chars) |
-| GET | `/hod-portal/faculty` | department faculty: load, classes, roles |
-| PUT | `/hod-portal/sections/:sectionId/class-teacher` | ✎ `{ facultyId }` (one per section and year) |
-| PUT | `/hod-portal/sections/:sectionId/crs` | ✎ appoint / revoke CRs (max 2) |
-| PUT | `/hod-portal/faculty/:facultyId/coordinator-roles` | ✎ |
-| GET · POST · PUT | `/hod-portal/timetable` | ✎ department timetable |
-| GET | `/hod-portal/fees` | department dues summary + defaulters (Q3) |
-| GET | `/hod-portal/labs` | department labs, escalated issues |
+| GET | `/hod-portal/approvals?view=waiting|all` | sections waiting for the HOD (`submitted_to_hod`); `all` adds returned / approved / reopened |
+| GET | `/hod-portal/approvals/:sectionId/:kind` | the full section list to review: scheme, subjects, every student (IA: marks per subject code; ATTENDANCE: conducted / attended / % / band per subject), workflow history |
+| POST | `/hod-portal/approvals/:sectionId/:kind/decision` | ✎ `{ decision: "approve" | "return", remarks }` — remarks required for return; only while `submitted_to_hod` (409 otherwise); approve locks and (ATTENDANCE) freezes the summary (DB) |
+| POST | `/hod-portal/approvals/:sectionId/:kind/reopen` | ✎ `{ reason }` (≥ 10 chars); approved sections only (409) |
+| GET | `/hod-portal/faculty` | department faculty: classes, periods / week, subjects taught, class teacher of, mentees, coordinator roles |
+| PUT | `/hod-portal/sections/:sectionId/class-teacher` | ✎ `{ facultyId }` — an active faculty member of the department (400 otherwise); replaces the current one (both notified); `changed: false` when already theirs |
+| PUT | `/hod-portal/sections/:sectionId/crs` | ✎ `{ studentIds }` — the full list, same rules as the class teacher's endpoint (409 `LIMIT_EXCEEDED`) |
+| PUT | `/hod-portal/faculty/:facultyId/coordinator-roles` | ✎ `{ roles: [timetable_coordinator | exam_coordinator | cultural_coordinator | placement_coordinator] }` — the full set for this department; roles follow at once |
+| GET | `/hod-portal/timetable?sectionId=` | the section's slots |
+| POST · PUT · DELETE | `/hod-portal/timetable` · `/hod-portal/timetable/:timetableId` | ✎ `{ classId, dayOfWeek, period 1..8, roomNumber? }` (PUT: any of them) — classes of the department only; **409 `TIMETABLE_CLASH`** when the section or the teacher already has a class then |
+| GET | `/hod-portal/fees?sectionId=&overdueOnly=&page=&pageSize=` | department dues summary + named defaulters (Q3: own department only); no contact details |
+| GET | `/hod-portal/labs` | department labs (in-charge, open / escalated issues, pending consumables) and the escalated issues |
+| POST | `/hod-portal/labs/issues/:issueId/status` | ✎ escalated issues only (409 otherwise): `{ status: resolved | closed | in_progress, notes }` — `in_progress` sends it back to the in-charge; reporter and in-charge notified |
 | — | requests | `GET /requests/inbox` returns the HOD-level requests of the department |
 
 ## GET /hod-portal/dashboard
@@ -38,6 +50,7 @@ class is the **CSE** HOD's business. Records outside the department → `404`.
       "returned": 1, "approved": 3
     },
     "requests": { "pending": 4, "overdue": 1 },
+    "unreadNotifications": 3,
     "labs": { "escalatedIssues": 1 },
     "fees": { "currency": "INR", "outstanding": "1840000.00", "studentsWithDues": 58 },
     "eligibility": { "eligible": 0, "condonation": 0, "notEligible": 0, "marksPending": 412 }

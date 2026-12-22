@@ -312,7 +312,15 @@ async function ctForward(principal, { kind, remarks, sectionId }) {
 
 /** Sets the section's CRs to exactly `studentIds` (0 … max_crs_per_section). */
 async function ctSetCrs(principal, { studentIds, sectionId }) {
-  const s = await ctSection(principal, sectionId);
+  return setSectionCrs(principal, await ctSection(principal, sectionId), studentIds);
+}
+
+/**
+ * Sets a section's CRs to exactly `studentIds` (shared by the class teacher
+ * and the HOD; the caller has already checked the section is theirs).
+ * `s` needs section_id and academic_year.
+ */
+async function setSectionCrs(principal, s, studentIds) {
   const ids = [...new Set(studentIds)];
   const settings = await repo.settings(s.academic_year);
   if (ids.length > Number(settings.max_crs_per_section)) {
@@ -557,7 +565,7 @@ async function dashboard(principal) {
 module.exports = {
   dashboard, listClasses, roster, attendanceDay, saveAttendance, marks, saveMarks,
   assignments, createAssignment, updateAssignment, gradeAssignment, submit,
-  ctOverview, ctReturn, ctForward, ctSetCrs, ctStudents,
+  ctOverview, ctReturn, ctForward, ctSetCrs, ctStudents, setSectionCrs, sectionLabel,
   mentees, mentee, addMeeting, addRisk, updateRisk,
   labs, setIssueStatus, escalateIssue, decideConsumable,
 };

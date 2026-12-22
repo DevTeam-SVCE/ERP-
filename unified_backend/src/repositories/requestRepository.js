@@ -511,8 +511,16 @@ async function sectionRequestCounts(db, sectionId) {
 
 /** Requests waiting for this user's decision (same rule as the inbox). */
 async function inboxCount(db, userId) {
-  const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM requests r WHERE ${currentApproverSql('$1')}`, [userId]);
-  return rows[0].n;
+  return (await inboxCounts(db, userId)).pending;
+}
+
+/** { pending, overdue } — overdue: past escalate_after. */
+async function inboxCounts(db, userId) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS pending, COUNT(*) FILTER (WHERE r.escalate_after < NOW())::int AS overdue
+       FROM requests r WHERE ${currentApproverSql('$1')}`, [userId],
+  );
+  return rows[0];
 }
 
 async function listInbox(db, { userId }, { page, pageSize, view, category }) {
@@ -581,6 +589,7 @@ module.exports = {
   listMine,
   listForSection,
   inboxCount,
+  inboxCounts,
   sectionRequestCounts,
   listInbox,
   notify,
