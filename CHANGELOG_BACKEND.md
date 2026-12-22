@@ -635,6 +635,21 @@ rules, Enrolled-only demands) — each caught.
   - No other validator reuses or modifies another list's chains (checked).
   - Test: `tests/db/studentValidation.test.js` (each required field missing
     or empty → 400 naming it).
+- **Production config guard** (`src/config/productionCheck.js`,
+  `docs/CONFIGURATION.md`):
+  - With `NODE_ENV=production` the server refuses to start while
+    `JWT_SECRET` (≥ 32 chars), `PG_PASSWORD`, the DB connection settings or
+    (once a key id is set) the Razorpay secrets are missing or a
+    default / placeholder.
+  - In production a JWT secret is no longer generated: before, a missing
+    secret was silently generated, so every session ended on restart.
+  - It warns on `CORS_ORIGIN=*` and a localhost `BASE_URL`.
+  - Messages never contain values.
+  - `.env.example` uses placeholders only. Its `DATABASE_URL` had a real
+    password in it; that is removed from the file but stays in git history
+    (commit `a8a4404`), so rotate it if it is used anywhere.
+  - Tests: `tests/unit/productionConfig.test.js` (8, including real process
+    starts); 6 mutation checks caught.
 - **library_id cannot change on update** (decision 2026-12-22):
   - A different `libraryId` answers 400 `LIBRARY_ID_IMMUTABLE`; the same
     value (after trimming) is accepted.

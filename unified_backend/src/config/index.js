@@ -12,6 +12,12 @@
  *   The write happens ONLY on a normal server start (server.js is the entry
  *   point and NODE_ENV is not 'test'). Scripts, tests and tools that load this
  *   config get an in-memory secret and never touch .env.
+ *
+ * Production (NODE_ENV=production): nothing is generated or written. The
+ * process exits before anything else runs when a secret is missing or still
+ * a default (JWT_SECRET, PG_PASSWORD, Razorpay secrets once a key id is set)
+ * or the database connection is incomplete — see config/productionCheck.js
+ * and docs/CONFIGURATION.md. Messages name the setting, never the value.
  */
 
 const fs     = require('fs');
@@ -19,7 +25,15 @@ const path   = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
 
-// ─── JWT Secret auto-generation ───────────────────────────────────────────────
+// ─── Production guard (before any default is applied) ─────────────────────────
+if ((process.env.NODE_ENV || 'development') === 'production') {
+  const { productionConfigProblems, describe } = require('./productionCheck');
+  const findings = productionConfigProblems(process.env);
+  if (findings.errors.length || findings.warnings.length) console.error(describe(findings));
+  if (findings.errors.length) process.exit(1);
+}
+
+// ─── JWT Secret auto-generation (development only) ────────────────────────────
 const PLACEHOLDER = 'change-this-to-a-long-random-secret';
 const ENV_PATH    = path.resolve(__dirname, '..', '..', '.env');
 
@@ -154,17 +168,5 @@ const config = {
     enableFileLogging: process.env.ENABLE_FILE_LOGS === 'true',
   },
 };
-
-// ─── Production guard ─────────────────────────────────────────────────────────
-// JWT_SECRET is always present now (auto-generated above), so only check DB vars.
-if (config.env === 'production') {
-  const requiredEnvVars = ['PG_HOST', 'PG_DATABASE', 'PG_USER', 'PG_PASSWORD'];
-  const missingVars = requiredEnvVars.filter(v => !process.env[v]);
-
-  if (missingVars.length > 0) {
-    console.error('❌ Missing required environment variables:', missingVars.join(', '));
-    process.exit(1);
-  }
-}
 
 module.exports = config;
