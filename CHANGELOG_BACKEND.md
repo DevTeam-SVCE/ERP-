@@ -622,6 +622,20 @@ rules, Enrolled-only demands) — each caught.
   that no response carries a hash / token and that no temporary password
   reaches the audit log). 14 mutation checks caught.
 
+### Follow-ups after step 13
+
+- **Student validation** (`validators/studentValidator.js`):
+  - **The bug:** `updateStudentRules` called `.optional()` on the create
+    chains. express-validator changes chains in place, so every required
+    create field became optional. A create without `libraryId` answered 500,
+    and one without `name` etc. reached the database.
+  - **The fix:** rules are now built fresh per use (`studentFieldRules({ create })`).
+    The `libraryId` filter in the old update rules never matched; the update
+    rules still accept and validate `libraryId` when it is sent, as before.
+  - No other validator reuses or modifies another list's chains (checked).
+  - Test: `tests/db/studentValidation.test.js` (each required field missing
+    or empty → 400 naming it).
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

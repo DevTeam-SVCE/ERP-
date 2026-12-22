@@ -12,54 +12,59 @@ const { normaliseAcademicYear } = require('../utils/academicYear');
 
 const ACADEMIC_YEAR_MESSAGE = 'Academic year must look like 2026-27 (2026-2027, 2026/27 and 26-27 are accepted)';
 
-const createStudentRules = [
-  body('name')
-    .trim().notEmpty().withMessage('Name is required')
-    .isLength({ max: 150 }).withMessage('Name must be 150 characters or fewer'),
-  body('phone')
-    .optional({ checkFalsy: true }).trim()
-    .matches(/^[0-9+\-\s]{7,20}$/).withMessage('Phone number is invalid'),
-  body('gender')
-    .notEmpty().withMessage('Gender is required')
-    .isIn(['Male', 'Female', 'Other']).withMessage('Gender must be Male, Female, or Other'),
-  // libraryId is now the PK — required on create
-  body('libraryId')
+/**
+ * Field rules built fresh for each use. express-validator chains are mutable:
+ * calling .optional() on a shared chain changes it everywhere it is used
+ * (that once made every required create field optional). Never reuse or
+ * modify a chain from another rule list — call this instead.
+ *   create: every required field must be present and non-empty.
+ *   update: a field may be left out (partial update); a field that is sent
+ *           is validated the same way.
+ */
+function studentFieldRules({ create }) {
+  const req = (name, message) => (create
+    ? body(name).notEmpty().withMessage(message)
+    : body(name).optional().notEmpty().withMessage(message));
+  const rules = [
+    req('name', 'Name is required').bail().trim().notEmpty().withMessage('Name is required')
+      .isLength({ max: 150 }).withMessage('Name must be 150 characters or fewer'),
+    body('phone')
+      .optional({ checkFalsy: true }).trim()
+      .matches(/^[0-9+\-\s]{7,20}$/).withMessage('Phone number is invalid'),
+    req('gender', 'Gender is required').bail()
+      .isIn(['Male', 'Female', 'Other']).withMessage('Gender must be Male, Female, or Other'),
+    body('usn')
+      .optional({ checkFalsy: true }).trim()
+      .isLength({ max: 50 }).withMessage('USN must be 50 characters or fewer'),
+    req('academicYear', 'Academic year is required').bail().trim().notEmpty().withMessage('Academic year is required')
+      .isLength({ max: 20 }).withMessage('Academic year must be 20 characters or fewer')
+      .custom((v) => normaliseAcademicYear(v) !== null).withMessage(ACADEMIC_YEAR_MESSAGE)
+      .customSanitizer((v) => normaliseAcademicYear(v) || v),
+    req('programId', 'Program is required').bail()
+      .isInt({ min: 1 }).withMessage('Program must be a valid id'),
+    req('departmentId', 'Department is required').bail()
+      .isInt({ min: 1 }).withMessage('Department must be a valid id'),
+    req('semester', 'Semester is required').bail()
+      .isInt({ min: 1, max: 8 }).withMessage('Semester must be between 1 and 8'),
+    req('sectionId', 'Section is required').bail()
+      .isInt({ min: 1 }).withMessage('Section must be a valid id'),
+  ];
+  // libraryId is the PK: required on create; on update optional (the repository
+  // still accepts a change of library_id, as before) but validated when sent.
+  rules.splice(3, 0, req('libraryId', 'Library ID is required').bail()
     .trim().notEmpty().withMessage('Library ID is required')
-    .isLength({ min: 1, max: 50 }).withMessage('Library ID must be 1–50 characters'),
-  body('usn')
-    .optional({ checkFalsy: true }).trim()
-    .isLength({ max: 50 }).withMessage('USN must be 50 characters or fewer'),
-  body('academicYear')
-    .trim().notEmpty().withMessage('Academic year is required')
-    .isLength({ max: 20 }).withMessage('Academic year must be 20 characters or fewer')
-    .custom((v) => normaliseAcademicYear(v) !== null).withMessage(ACADEMIC_YEAR_MESSAGE)
-    .customSanitizer((v) => normaliseAcademicYear(v) || v),
-  body('programId')
-    .notEmpty().withMessage('Program is required')
-    .isInt({ min: 1 }).withMessage('Program must be a valid id'),
-  body('departmentId')
-    .notEmpty().withMessage('Department is required')
-    .isInt({ min: 1 }).withMessage('Department must be a valid id'),
-  body('semester')
-    .notEmpty().withMessage('Semester is required')
-    .isInt({ min: 1, max: 8 }).withMessage('Semester must be between 1 and 8'),
-  body('sectionId')
-    .notEmpty().withMessage('Section is required')
-    .isInt({ min: 1 }).withMessage('Section must be a valid id'),
-];
+    .isLength({ min: 1, max: 50 }).withMessage('Library ID must be 1–50 characters'));
+  return rules;
+}
+
+const createStudentRules = studentFieldRules({ create: true });
 
 const updateStudentRules = [
   // :id is a library_id string — validate as non-empty string, not integer
   param('id')
     .trim().notEmpty().withMessage('Student library ID is required')
     .isLength({ min: 1, max: 50 }).withMessage('Invalid student library ID'),
-  ...createStudentRules
-    .filter(rule => {
-      // libraryId can remain optional on update (can't change PK via update)
-      const str = rule.toString();
-      return !str.includes("'libraryId'") && !str.includes('"libraryId"');
-    })
-    .map(rule => rule.optional({ checkFalsy: false })),
+  ...studentFieldRules({ create: false }),
 ];
 
 // :id is a library_id string — validate as non-empty, max 50 chars
@@ -85,6 +90,7 @@ const listStudentsRules = [
 ];
 
 module.exports = {
+  studentFieldRules,
   createStudentRules,
   updateStudentRules,
   idParamRule,
