@@ -8,8 +8,8 @@ import { api, ApiError, refresh, setAccessToken } from "./api/client";
 // "cr" is not a backend portal: a class representative logs in to the
 // student portal and must hold the server role "cr".
 export const LOGIN_PORTALS = [
-  { value: "student", label: "Student", hint: "USN (or library ID while you have no USN)" },
-  { value: "cr", label: "Class Representative", hint: "USN (or library ID while you have no USN)" },
+  { value: "student", label: "Student", hint: "USN or library ID" },
+  { value: "cr", label: "Class Representative", hint: "USN or library ID" },
   { value: "faculty", label: "Faculty", hint: "Username or college email" },
   { value: "lab", label: "Lab Technician", hint: "Username or college email" },
   { value: "principal", label: "Principal", hint: "Username or college email" },

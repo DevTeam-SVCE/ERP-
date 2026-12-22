@@ -35,6 +35,13 @@ const emit = (event, payload) => (listeners.get(event) || []).forEach((fn) => fn
 
 export const setAccessToken = (t) => { accessToken = t || null; };
 export const hasAccessToken = () => !!accessToken;
+/** For the moved Admin / HOD / Faculty screens' axios clients (src/rn/api/sharedSession.ts). */
+export const getAccessToken = () => accessToken;
+/** End the session from outside this client (the app goes to the login screen). */
+export function endSession(reason = "unauthenticated") {
+  setAccessToken(null);
+  emit("session-ended", { reason });
+}
 
 async function parse(res) {
   const requestId = res.headers.get("X-Request-Id");

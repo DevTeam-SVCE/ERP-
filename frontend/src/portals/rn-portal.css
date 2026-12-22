@@ -1,0 +1,22 @@
+/* Host for the moved React Native screens (portals/RnPortal.jsx). Colours: theme tokens only. */
+.rn-host {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 140px);
+  font-family: "Inter Variable", system-ui, sans-serif;
+}
+.rn-host > * { flex: 1; }
+.rn-sample { margin-bottom: 12px; }
+/* react-native-web text inherits Inter */
+.rn-host [dir] { font-family: inherit; }
+/* <select> / date inputs from src/rn-web */
+.rn-select {
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}

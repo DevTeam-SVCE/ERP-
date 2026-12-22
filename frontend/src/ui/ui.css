@@ -474,6 +474,18 @@
   padding: 14px 10px 24px;
   color: var(--on-nav);
   background: var(--nav);
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-hover) var(--nav);
+}
+.ui-sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+.ui-sidebar::-webkit-scrollbar-track {
+  background: var(--nav);
+}
+.ui-sidebar::-webkit-scrollbar-thumb {
+  background: var(--nav-hover);
+  border-radius: 8px;
 }
 .ui-side-group + .ui-side-group {
   margin-top: 14px;
@@ -499,6 +511,11 @@
   background: none;
   border: 0;
   border-radius: 9px;
+}
+.ui-side-item > svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
 }
 .ui-side-item:hover:not(:disabled):not(.active) {
   background: var(--nav-hover);

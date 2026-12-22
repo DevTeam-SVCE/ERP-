@@ -29,6 +29,8 @@ export function setTheme(next) {
   listeners.forEach((l) => l());
 }
 
+export const getTheme = () => current;
+
 export const toggleTheme = () => setTheme(current === "dark" ? "light" : "dark");
 
 const subscribe = (l) => {

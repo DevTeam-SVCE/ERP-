@@ -8,10 +8,6 @@ import { LoadingState } from "./ui/components";
 import LoginPage from "./LoginPage";
 import Shell from "./components/Shell";
 import LabShell from "./lab/LabShell";
-import FacShell from "./faculty/FacShell";
-import { FacDashboard, FullTimetable, Schedule as FacSchedule, Workspace as FacWorkspace, WorkspaceDetail } from "./faculty/FacPages1";
-import { ActivityLog, Attendance as FacAttendance, IaMarks } from "./faculty/FacPages2";
-import { AssignmentDetails, AssignmentEdit, AssignmentNew, Assignments, ChangePassword, EditProfile } from "./faculty/FacPages3";
 import {
   Booking, ExamAllocation, Inventory, IssueReturn, LabDashboard, LabProfile, LabSettings, Maintenance, Reports, Schedule, Software,
 } from "./lab/LabPages";
@@ -21,8 +17,9 @@ const MdPortal = lazy(() => import("./md/MdPortal"));
 const DeanPortal = lazy(() => import("./dean/DeanPortal"));
 const StudentPortal = lazy(() => import("./student/StudentApp"));
 const PrincipalPortal = lazy(() => import("./principal/PrincipalApp"));
-const AdminHome = lazy(() => import("./home/AdminHome"));
-const HodHome = lazy(() => import("./home/HodHome"));
+const AdminApp = lazy(() => import("./portals/admin/AdminApp"));
+const HodApp = lazy(() => import("./portals/hod/HodApp"));
+const FacultyApp = lazy(() => import("./portals/faculty/FacultyApp"));
 
 function LoginRoute() {
   const { role, login, session } = useApp();
@@ -65,7 +62,7 @@ function AuthGate({ children }) {
 // Wrapper that scopes the CR / Lab / Login styles (see scope-css.js).
 const Scoped = ({ children }) => <div className="erp">{children}</div>;
 
-// MD, Dean, Student, Principal, Admin and HOD render without the .erp wrapper (their styles are scoped their own way).
+// MD, Dean, Student, Principal, Admin, HOD and Faculty render without the .erp wrapper (their styles are scoped their own way).
 function ExternalPortal({ need, Portal }) {
   const { role, logout } = useApp();
   const nav = useNavigate();
@@ -98,27 +95,11 @@ export default function App() {
         {/* Principal portal */}
         <Route path="/principal/*" element={<ExternalPortal need="principal" Portal={PrincipalPortal} />} />
 
-        {/* Admin and HOD: home page only until their screens move over (phase 3) */}
-        <Route path="/admin/*" element={<ExternalPortal need="admin" Portal={AdminHome} />} />
-        <Route path="/hod/*" element={<ExternalPortal need="hod" Portal={HodHome} />} />
+        {/* Admin, HOD, Faculty: the unified-frontend screens (src/rn) in the shared layout */}
+        <Route path="/admin/*" element={<ExternalPortal need="admin" Portal={AdminApp} />} />
+        <Route path="/hod/*" element={<ExternalPortal need="hod" Portal={HodApp} />} />
+        <Route path="/faculty/*" element={<ExternalPortal need="faculty" Portal={FacultyApp} />} />
 
-        {/* Faculty portal */}
-        <Route path="/faculty" element={<Scoped><FacShell /></Scoped>}>
-          <Route index element={<FacDashboard />} />
-          <Route path="workspace" element={<FacWorkspace />} />
-          <Route path="workspace/:kind" element={<WorkspaceDetail />} />
-          <Route path="schedule" element={<FacSchedule />} />
-          <Route path="timetable" element={<FullTimetable />} />
-          <Route path="attendance" element={<FacAttendance />} />
-          <Route path="ia-marks" element={<IaMarks />} />
-          <Route path="activity" element={<ActivityLog />} />
-          <Route path="assignments" element={<Assignments />} />
-          <Route path="assignments/new" element={<AssignmentNew />} />
-          <Route path="assignments/:id" element={<AssignmentDetails />} />
-          <Route path="assignments/:id/edit" element={<AssignmentEdit />} />
-          <Route path="profile" element={<EditProfile />} />
-          <Route path="password" element={<ChangePassword />} />
-        </Route>
 
         {/* Lab Technician portal */}
         <Route path="/lab" element={<Scoped><LabShell /></Scoped>}>
