@@ -115,6 +115,7 @@ test('dean portal', { skip: SKIP }, async (t) => {
     await t.test('dashboard: college and per department, academic only', async () => {
       const r = await get(`/dashboard?academicYear=${S.year}`);
       assert.equal(r.status, 200, r.text);
+      assert.equal(r.body.data.labels.subjectPassRate, 'Subject pass rate');
       assert.ok(!NO_FEE.test(r.text), `no fee data in the dean dashboard: ${(r.text.match(new RegExp(`.{0,40}(${NO_FEE.source}).{0,40}`, 'i')) || [])[0]}`);
       const d = r.body.data;
       const jt = d.departments.find((x) => x.code === 'TJT');
@@ -126,7 +127,7 @@ test('dean portal', { skip: SKIP }, async (t) => {
       assert.equal(jt.ciePercentApproved, 100);
       assert.equal(jt.belowMinCie, 1);
       assert.deepEqual(jt.academicEligibility, { eligible: 1, condonation: 0, notEligible: 1, notEligibleNonAcademicHold: 1, marksPending: 0 });
-      assert.deepEqual(d.labels, { academicEligibility: 'Academic eligibility', nonAcademicHold: 'Not Eligible – non-academic hold' });
+      assert.deepEqual(d.labels, { academicEligibility: 'Academic eligibility', nonAcademicHold: 'Not Eligible – non-academic hold', subjectPassRate: 'Subject pass rate' });
       assert.equal(jt.lastResultsPassPercent, 50, 'published only: 1 of 2');
       const ju = d.departments.find((x) => x.code === 'TJU');
       assert.equal(ju.waitingOnHod, 1);
@@ -209,6 +210,7 @@ test('dean portal', { skip: SKIP }, async (t) => {
     await t.test('results: published only, pass %', async () => {
       const r = (await get(`/results?academicYear=2025-26&departmentId=${S.departmentId}`)).body.data;
       assert.deepEqual(r.rows, [{ department: 'TJT', appeared: 2, passed: 1, passPercent: 50 }]);
+      assert.equal(r.label, 'Subject pass rate');
       const bySubject = (await get(`/results?academicYear=2025-26&departmentId=${S.departmentId}&groupBy=subject`)).body.data;
       assert.equal(bySubject.rows.length, 1);
       assert.equal((await get('/results?groupBy=student')).status, 400);

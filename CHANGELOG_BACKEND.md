@@ -635,6 +635,9 @@ rules, Enrolled-only demands) — each caught.
   - No other validator reuses or modifies another list's chains (checked).
   - Test: `tests/db/studentValidation.test.js` (each required field missing
     or empty → 400 naming it).
+- **Results labels:** MD pass percentages are labelled "Students who passed
+  all subjects"; principal and dean ones "Subject pass rate" (`labels` /
+  `label` fields; no key renamed).
 
 ### TODO
 

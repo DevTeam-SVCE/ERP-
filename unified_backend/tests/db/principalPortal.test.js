@@ -130,6 +130,7 @@ test('principal portal', { skip: SKIP }, async (t) => {
       const r = await get(`/dashboard?academicYear=${S.year}`);
       assert.equal(r.status, 200, r.text);
       const d = r.body.data;
+      assert.equal(d.labels.resultsPassPercent, 'Subject pass rate');
       assert.ok(d.counts.students >= 6 && d.counts.departments >= 2);
       const jt = d.departments.find((x) => x.code === 'TJT');
       assert.equal(jt.students, 3);
@@ -157,6 +158,7 @@ test('principal portal', { skip: SKIP }, async (t) => {
       assert.ok(['TJT', 'TJU'].every((c) => list.some((x) => x.code === c)));
       const r = await get(`/departments/${S.departmentId}?academicYear=${S.year}`);
       assert.equal(r.status, 200, r.text);
+      assert.equal(r.body.data.labels.resultsPassPercent, 'Subject pass rate');
       assert.equal(r.body.data.department.code, 'TJT');
       assert.deepEqual(r.body.data.sections.map((x) => [x.sectionId, x.eligible, x.eligibilityTotal, x.feesOutstanding]),
         [[Number(S.sectionId), 1, 3, '1234.00']]);

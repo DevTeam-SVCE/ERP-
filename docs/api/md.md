@@ -23,8 +23,10 @@ classes). Money is a string with two decimals.
 Definitions:
 - **Results**: published results only; latest attempt per student × subject
   (SEE, backlog, supplementary); a student passes the year when every such
-  subject is a pass (`basis: "students passing every subject"`).
-  (The dean / principal `results` count subject attempts instead.)
+  subject is a pass (`basis: "students passing every subject"`). Display
+  label: **"Students who passed all subjects"** (`labels.passPercent` on the
+  dashboard, `headline.results.label`, `label` on `/md/results`).
+  (The dean / principal count subject attempts instead: "Subject pass rate".)
 - **Placements**: offers not revoked, internships excluded;
   `studentsPlaced` = distinct students with an offered / accepted / joined
   job; average over those offers. Same rules as the principal portal.
@@ -42,7 +44,7 @@ Definitions:
       "intake": { "sanctioned": 720, "filled": 684, "fillPercent": 95.0, "applications": 1200, "admitted": 690 },
       "fees": { "currency": "INR", "demanded": "48200000.00", "collected": "39150000.00", "outstanding": "9050000.00",
                 "overdue": "1200000.00", "collectionPercent": 81.2 },
-      "results": { "basis": "students passing every subject", "appeared": 2210, "passed": 1798, "passPercent": 81.4 },
+      "results": { "label": "Students who passed all subjects", "basis": "students passing every subject", "appeared": 2210, "passed": 1798, "passPercent": 81.4 },
       "placements": { "offers": 214, "studentsPlaced": 188, "highestLpa": 24.0, "averageLpa": 6.8 }
     },
     "trend": [

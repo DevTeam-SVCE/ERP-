@@ -27,6 +27,9 @@ const pct = (part, whole) => (whole > 0 ? Math.round((1000 * part) / whole) / 10
 const notFound = (what) => new ApiError(404, what, null, 'NOT_FOUND');
 const page = (q) => ({ page: q.page || 1, pageSize: q.pageSize || 50 });
 
+/** Display labels: the principal's pass percentages count subject attempts. */
+const LABELS = { resultsPassPercent: 'Subject pass rate' };
+
 async function context(q) {
   const year = q.academicYear || (await deanRepo.collegeYear());
   const s = await hodRepo.settings(year);
@@ -99,6 +102,7 @@ async function dashboard(principal, q) {
   ]);
   return {
     academicYear: c.year,
+    labels: LABELS,
     counts,
     departments,
     fees: feeTotals(c.year, fees, 'head'),
@@ -111,7 +115,7 @@ async function dashboard(principal, q) {
 
 async function listDepartments(q) {
   const c = await context(q);
-  return { academicYear: c.year, departments: await departmentsFor(c) };
+  return { academicYear: c.year, labels: LABELS, departments: await departmentsFor(c) };
 }
 
 async function departmentDetail(departmentId, q) {
@@ -126,6 +130,7 @@ async function departmentDetail(departmentId, q) {
   const ex = new Map(extras.map((e) => [String(e.section_id), e]));
   return {
     academicYear: c.year,
+    labels: LABELS,
     department: dept,
     fees: feeTotals(c.year, fees, 'head'),
     sections: sections.map((s) => {

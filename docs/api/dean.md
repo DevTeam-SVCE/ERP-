@@ -46,7 +46,7 @@ exam_feed); unapproved marks are visible only as per-subject progress
   "success": true,
   "data": {
     "academicYear": "2026-27",
-    "labels": { "academicEligibility": "Academic eligibility", "nonAcademicHold": "Not Eligible – non-academic hold" },
+    "labels": { "academicEligibility": "Academic eligibility", "nonAcademicHold": "Not Eligible – non-academic hold", "subjectPassRate": "Subject pass rate" },
     "thresholds": { "minAttendance": 85, "minCie": 20 },
     "college": { "attendancePercent": 85.7, "belowMinStudents": 214, "ciePercentApproved": 46.0, "belowMinCie": 63,
                  "sectionsWaitingOnHod": 5 },
@@ -70,3 +70,7 @@ exam_feed); unapproved marks are visible only as per-subject progress
 `belowMinStudents`: overall attendance in the year's classes below the
 minimum. `ciePercentApproved`: subjects whose IA is approved at both levels.
 `lastResultsPassPercent`: latest year with published results.
+
+Pass percentages (`lastResultsPassPercent`, `/dean/results`) count subject
+attempts; display label **"Subject pass rate"** (`labels.subjectPassRate`;
+`label` on `/dean/results`).

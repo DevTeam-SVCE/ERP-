@@ -147,14 +147,14 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 |---|---|---|---|
 | ☐ | MD login (`portal: "md"`) and an MD portal shell with a year picker (`YYYY-YY`). | `POST /auth/login` | 1, 12 |
 | ☐ | Dashboard: headline tiles (intake, fees, results, placements), five-year trend chart, department table. Show `null` percentages as "—". Totals only: no drill-down to students exists. | `GET /md/dashboard` | 12 |
-| ☐ | Admissions (by program / branch / quota), fees (by department / head), results (by department; label "students passing every subject"), placements (by department). | `GET /md/admissions`, `/md/fees`, `/md/results`, `/md/placements` | 12 |
+| ☐ | Admissions (by program / branch / quota), fees (by department / head), results (by department; title every MD pass % **"Students who passed all subjects"** — `labels.passPercent`, `headline.results.label`, `label`), placements (by department). | `GET /md/admissions`, `/md/fees`, `/md/results`, `/md/placements` | 12 |
 
 ## Principal portal (new — no screens exist yet)
 
 | ✓ | What | API | Step |
 |---|---|---|---|
 | ☐ | Principal login (`portal: "principal"`) and a principal portal shell. | `POST /auth/login` | 1, 11 |
-| ☐ | Dashboard: college counts, department table (attendance, CIE, official eligibility, pass %, fees outstanding / overdue, open requests), fees by head, requests waiting, lab escalations count, placements. | `GET /principal/dashboard` | 11 |
+| ☐ | Dashboard: college counts, department table (attendance, CIE, official eligibility, pass % titled **"Subject pass rate"** (`labels.resultsPassPercent`, also on `/principal/departments…`), fees outstanding / overdue, open requests), fees by head, requests waiting, lab escalations count, placements. | `GET /principal/dashboard` | 11 |
 | ☐ | Department list and drill-down (per-section rows, department fees). | `GET /principal/departments`, `GET /principal/departments/:id` | 11 |
 | ☐ | Fees report with group-by switch (department / program / head) and department filter. | `GET /principal/fees` | 11 |
 | ☐ | Named defaulters list (college-wide), filters: department, minimum overdue; paginated. | `GET /principal/fees/defaulters` | 11 |
@@ -170,7 +170,7 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Department → sections → section drill-down (subjects, students with approved CIE and academic eligibility). | `GET /dean/departments/:id/academics`, `GET /dean/sections/:id/academics` | 10 |
 | ☐ | Workflow list with status / kind / department filters. | `GET /dean/workflows` | 10 |
 | ☐ | Eligibility everywhere in the dean portal: title **"Academic eligibility"** (use `labels.academicEligibility`). Show the result as given, including **"Not Eligible – non-academic hold"** (own colour, never shown as eligible); don't mention fees. Counts include `notEligibleNonAcademicHold`. Field names: `academicEligibility`. | `GET /dean/eligibility`, `/dean/dashboard`, `/dean/departments/:id/academics`, `/dean/sections/:id/academics` | 10+ |
-| ☐ | Results pass % by department / semester / subject. | `GET /dean/results` | 10 |
+| ☐ | Results pass % by department / semester / subject, titled **"Subject pass rate"** (`label`; dashboard `labels.subjectPassRate`). | `GET /dean/results` | 10, 13+ |
 | ☐ | Requests inbox (academic requests escalated to the dean). | `GET /requests/inbox` | 2, 10 |
 
 ## HOD portal

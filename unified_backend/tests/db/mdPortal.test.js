@@ -127,7 +127,7 @@ test('MD portal: totals only', { skip: SKIP }, async (t) => {
       const d = await ok(`/dashboard?academicYear=${YEAR}`);
       assert.deepEqual(d.headline.intake, { sanctioned: 5, filled: 2, fillPercent: 40, applications: 1, admitted: 1 });
       assert.deepEqual(d.headline.fees, { currency: 'INR', demanded: '3000.00', collected: '1500.00', outstanding: '1500.00', overdue: '0.00', collectionPercent: 50 });
-      assert.deepEqual(d.headline.results, { basis: 'students passing every subject', appeared: 2, passed: 1, passPercent: 50 });
+      assert.deepEqual(d.headline.results, { label: 'Students who passed all subjects', basis: 'students passing every subject', appeared: 2, passed: 1, passPercent: 50 });
       assert.deepEqual(d.headline.placements, { offers: 3, studentsPlaced: 2, highestLpa: 12, averageLpa: 8.33 });
       assert.equal(d.trend.length, 5);
       assert.equal(d.trend[4].academicYear, YEAR);
@@ -148,9 +148,12 @@ test('MD portal: totals only', { skip: SKIP }, async (t) => {
       assert.deepEqual(f.byDepartment.map((x) => x.department), [JT]);
       const r = await ok(`/results?academicYear=${YEAR}`);
       assert.deepEqual(r.byDepartment, [{ department: JT, appeared: 2, passed: 1, passPercent: 50 }]);
+      assert.equal(r.label, 'Students who passed all subjects');
       const p = await ok(`/placements?academicYear=${YEAR}`);
       assert.deepEqual(p.byDepartment.find((x) => x.department === JT), { department: JT, offers: 2, studentsPlaced: 1, highestLpa: 12, averageLpa: 10 });
-      await ok('/dashboard');   // default year
+      const dash = await ok('/dashboard');   // default year
+      assert.equal(dash.labels.passPercent, 'Students who passed all subjects');
+      assert.equal(dash.headline.results.label, 'Students who passed all subjects');
       const old = await ok(`/dashboard?academicYear=${prev}`);
       assert.equal(old.academicYear, prev);
       assert.deepEqual([old.headline.results.appeared, old.headline.results.passed, old.headline.fees.demanded], [1, 1, '0.00']);

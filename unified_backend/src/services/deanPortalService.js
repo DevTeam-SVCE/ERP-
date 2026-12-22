@@ -27,7 +27,7 @@ const RESULTS = {
   [repo.NON_ACADEMIC_HOLD]: 'notEligibleNonAcademicHold', 'Marks pending': 'marksPending',
 };
 const emptyElig = () => ({ eligible: 0, condonation: 0, notEligible: 0, notEligibleNonAcademicHold: 0, marksPending: 0 });
-const LABELS = { academicEligibility: 'Academic eligibility', nonAcademicHold: repo.NON_ACADEMIC_HOLD };
+const LABELS = { academicEligibility: 'Academic eligibility', nonAcademicHold: repo.NON_ACADEMIC_HOLD, subjectPassRate: 'Subject pass rate' };
 
 const page = (q) => ({ page: q.page || 1, pageSize: q.pageSize || 50 });
 const meta = (rows, p) => ({ ...p, total: rows.length ? Number(rows[0].total) : 0 });
@@ -190,7 +190,7 @@ async function results(q) {
   const groupBy = q.groupBy || 'department';
   const rows = await repo.results({ year: q.academicYear, departmentId: q.departmentId, groupBy });
   return {
-    academicYear: q.academicYear || null, groupBy,
+    academicYear: q.academicYear || null, groupBy, label: LABELS.subjectPassRate,
     rows: rows.map((r) => ({ [groupBy]: r.grp, appeared: r.appeared, passed: r.passed, passPercent: num(r.pass_percent) })),
   };
 }

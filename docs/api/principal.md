@@ -28,6 +28,7 @@ latest year with classes); money is a string with two decimals.
   "success": true,
   "data": {
     "academicYear": "2026-27",
+    "labels": { "resultsPassPercent": "Subject pass rate" },
     "counts": { "students": 2380, "faculty": 164, "staff": 72, "departments": 8 },
     "departments": [
       { "departmentId": 1, "code": "CSE", "name": "Computer Science", "students": 412, "faculty": 28, "sections": 8,
@@ -52,7 +53,8 @@ latest year with classes); money is a string with two decimals.
 
 - `eligibilityPercent`: eligible / all students in exam_feed; `null` while
   every result is still "Marks pending".
-- `resultsPassPercent`: latest year with published results (pass / pass +
+- `resultsPassPercent` (display label **"Subject pass rate"**, `labels` on the
+  dashboard, `/departments` and `/departments/:id`): latest year with published results (pass / pass +
   fail + absent, latest attempt).
 - `openRequests`: open requests currently scoped to the department.
 - `placements` (year of `academicYear`): `offers` = not revoked, internships

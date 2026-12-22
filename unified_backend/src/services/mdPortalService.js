@@ -10,6 +10,9 @@
 
 const { ApiError } = require('../utils/response');
 const repo = require('../repositories/mdPortalRepository');
+
+/** Display label for every MD pass percentage (students basis, not subject attempts). */
+const RESULTS_LABEL = 'Students who passed all subjects';
 const deanRepo = require('../repositories/deanPortalRepository');
 const feeRepo = require('../repositories/feeRepository');
 const { ROSTER } = require('../repositories/hodPortalRepository');
@@ -83,11 +86,12 @@ async function dashboard(q) {
   const byCode = (rows, code) => rows.find((x) => (x.department_code ?? x.grp) === code);
   return {
     academicYear: year,
+    labels: { passPercent: RESULTS_LABEL },
     headline: {
       intake: { sanctioned: now.sanctioned, filled: now.filled, fillPercent: pct(now.filled, now.sanctioned),
         applications: now.applications, admitted: now.admitted },
       fees: feeTotals(feesBy[year]),
-      results: { basis: 'students passing every subject', appeared: r.appeared, passed: r.passed, passPercent: pct(r.passed, r.appeared) },
+      results: { label: RESULTS_LABEL, basis: 'students passing every subject', appeared: r.appeared, passed: r.passed, passPercent: pct(r.passed, r.appeared) },
       placements: placementsOf(year),
     },
     trend: years.map((y) => {
@@ -144,7 +148,7 @@ async function results(q) {
   const rows = await repo.results([year]);
   const t = sumBy(rows, year, ['appeared', 'passed']);
   return {
-    academicYear: year, basis: 'students passing every subject',
+    academicYear: year, label: RESULTS_LABEL, basis: 'students passing every subject',
     totals: { appeared: t.appeared, passed: t.passed, passPercent: pct(t.passed, t.appeared) },
     byDepartment: rows.map((x) => ({ department: x.department_code, appeared: x.appeared, passed: x.passed, passPercent: pct(x.passed, x.appeared) }))
       .sort((a, b) => String(a.department).localeCompare(String(b.department))),
