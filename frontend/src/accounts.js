@@ -15,10 +15,12 @@ export const LOGIN_PORTALS = [
   { value: "principal", label: "Principal", hint: "Username or college email" },
   { value: "dean", label: "Dean", hint: "Username or college email" },
   { value: "md", label: "Managing Director", hint: "Username or college email" },
+  { value: "hod", label: "HOD", hint: "Username or college email" },
+  { value: "admin", label: "Admin", hint: "Admin username" },
 ];
 
 // Where each frontend role lands after login.
-export const HOME = { cr: "/", lab: "/lab", md: "/md", dean: "/dean", faculty: "/faculty", student: "/student", principal: "/principal" };
+export const HOME = { cr: "/", lab: "/lab", md: "/md", dean: "/dean", faculty: "/faculty", student: "/student", principal: "/principal", hod: "/hod", admin: "/admin" };
 export const homeFor = (role) => HOME[role] || "/login";
 
 /** Frontend role from the server's user: the session's portal (plus "cr" when chosen and held). */

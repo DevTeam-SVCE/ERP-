@@ -21,6 +21,8 @@ const MdPortal = lazy(() => import("./md/MdPortal"));
 const DeanPortal = lazy(() => import("./dean/DeanPortal"));
 const StudentPortal = lazy(() => import("./student/StudentApp"));
 const PrincipalPortal = lazy(() => import("./principal/PrincipalApp"));
+const AdminHome = lazy(() => import("./home/AdminHome"));
+const HodHome = lazy(() => import("./home/HodHome"));
 
 function LoginRoute() {
   const { role, login, session } = useApp();
@@ -63,7 +65,7 @@ function AuthGate({ children }) {
 // Wrapper that scopes the CR / Lab / Login styles (see scope-css.js).
 const Scoped = ({ children }) => <div className="erp">{children}</div>;
 
-// MD, Dean, Student and Principal portals bring their own styles, so they render without the wrapper.
+// MD, Dean, Student, Principal, Admin and HOD render without the .erp wrapper (their styles are scoped their own way).
 function ExternalPortal({ need, Portal }) {
   const { role, logout } = useApp();
   const nav = useNavigate();
@@ -95,6 +97,10 @@ export default function App() {
 
         {/* Principal portal */}
         <Route path="/principal/*" element={<ExternalPortal need="principal" Portal={PrincipalPortal} />} />
+
+        {/* Admin and HOD: home page only until their screens move over (phase 3) */}
+        <Route path="/admin/*" element={<ExternalPortal need="admin" Portal={AdminHome} />} />
+        <Route path="/hod/*" element={<ExternalPortal need="hod" Portal={HodHome} />} />
 
         {/* Faculty portal */}
         <Route path="/faculty" element={<Scoped><FacShell /></Scoped>}>
