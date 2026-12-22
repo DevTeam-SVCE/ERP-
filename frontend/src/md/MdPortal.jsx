@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import { BarChart3, Bell, Briefcase, Building2, CheckSquare, FileText, GraduationCap, Home, ShieldCheck, User, UserPen, Users } from "lucide-react";
 import "./md.css";
 import AppLayout from "../ui/AppLayout";
-import { SampleBanner, Toast, useToast } from "../ui/components";
+import { SampleBanner, SampleTag, Toast, useToast } from "../ui/components";
+import { Live, inrShort, num, useApi } from "../api/live";
+import { useApp } from "../store";
 import { useTheme } from "../theme";
 
 // lucide icons for the shared menu (the page bodies keep their own Ico set)
@@ -13,7 +15,6 @@ import mdPhoto from "./assets/md.jpg";
 /* =====================================================================
    DATA
    ===================================================================== */
-const MD_NAME = "Dr. Shashidhar Muniyappa";
 
 const UPDATES = [
   {
@@ -56,7 +57,6 @@ const WEEK = [
 
 const FUNNEL = [["Applications", 1240], ["Offers issued", 980], ["Confirmed seats", 742], ["Enrolled students", 712]];
 const PASS = [["CSE", 96.2], ["ECE", 93.4], ["ISE", 94.1], ["AI & DS", 91.8], ["Mechanical", 87.2], ["Civil", 84.6]];
-const PLACE = [["CSE", 91], ["ECE", 83], ["ISE", 86], ["AI & DS", 84], ["Mechanical", 66], ["Civil", 58]];
 
 const PROGRAMME_REPORTS = {
   Admissions: {
@@ -223,30 +223,6 @@ function Donut({ pct, size = 226, stroke = 28, children }) {
   );
 }
 
-function DotPlot({ compact }) {
-  const x = (v) => `${((v - 80) / 20) * 100}%`;
-  const rowH = compact ? 36 : 37.5;
-  return (
-    <div className={`dotplot ${compact ? "compact" : ""}`} style={{ height: rowH * 6 + 34 }}>
-      <div className="dp-plot" style={{ height: rowH * 6 }}>
-        {[80, 85, 90, 95, 100].map((t) => <i key={t} className="vl" style={{ left: x(t) }} />)}
-        {PASS.map((_, i) => <i key={i} className="hl" style={{ top: rowH * i + rowH / 2 }} />)}
-        <i className="inst" style={{ left: x(92.6) }} />
-        {PASS.map(([n, v], i) => (
-          <b key={n} className={`dot ${v < 90 ? "hot" : ""}`} style={{ left: x(v), top: rowH * i + rowH / 2 }} />
-        ))}
-        <div className="dp-axis">{[80, 85, 90, 95, 100].map((t) => <span key={t} style={{ left: x(t) }}>{t}%</span>)}</div>
-      </div>
-      {PASS.map(([n, v], i) => (
-        <React.Fragment key={n}>
-          <span className="dp-label" style={{ top: rowH * i + rowH / 2 }}>{n}</span>
-          <span className="dp-val" style={{ top: rowH * i + rowH / 2 }}>{v}%</span>
-        </React.Fragment>
-      ))}
-    </div>
-  );
-}
-
 /* =====================================================================
    MODALS
    ===================================================================== */
@@ -318,7 +294,7 @@ function ProgrammeModal({ which, close }) {
   );
 }
 
-function EditProfile({ theme, close, save }) {
+function EditProfile({ theme, close, save, name }) {
   const [t, setT] = useState(theme);
   return (
     <Modal onClose={close} className="edit">
@@ -326,10 +302,10 @@ function EditProfile({ theme, close, save }) {
         <div><h2>Edit profile</h2><p className="m-sub small">Review your official account details and personalize this workspace.</p></div>
         <button className="sq" onClick={close} aria-label="Close"><Ico n="close" /></button>
       </div>
-      <div className="id-card"><img src={mdPhoto} alt="" /><div><strong>{MD_NAME}</strong><span>Managing Director · SVCE-MD-001</span></div></div>
+      <div className="id-card"><img src={mdPhoto} alt="" /><div><strong>{name}</strong><span>Managing Director</span></div></div>
       <div className="row-between"><h3>Official details</h3><small className="muted">Read-only</small></div>
       <div className="form-grid">
-        <label>NAME<input readOnly value={MD_NAME} /></label>
+        <label>NAME<input readOnly value={name} /></label>
         <label>OFFICIAL EMAIL<input readOnly value="md.office@svce.ac.in" /></label>
         <label className="span2">OFFICE<input readOnly value="SVCE Main Office · Bengaluru" /></label>
       </div>
@@ -358,6 +334,47 @@ function Seg({ value, onChange }) {
 /* =====================================================================
    PAGES
    ===================================================================== */
+/* =====================================================================
+   LIVE DATA (GET /md/*): Dashboard figures, Admissions, Fees, Results and
+   Placements. Totals only, as the MD API gives them. The weekly schedule,
+   updates, approvals, reminders, oversight, compliance and reports stay
+   sample data (no endpoint).
+   ===================================================================== */
+const showPct = (v) => (v == null ? "—" : `${Math.round(v * 10) / 10}%`);
+const lpa = (v) => (v == null ? "—" : `₹${v} LPA`);
+
+function DotPlot({ rows, inst, compact }) {
+  if (!rows.length) return <p className="muted s13">No published results yet.</p>;
+  const lo = Math.max(0, Math.floor(Math.min(...rows.map((r) => r[1]), inst ?? 100) / 10) * 10 - 10);
+  const span = 100 - lo || 100;
+  const ticks = [0, 1, 2, 3, 4].map((i) => Math.round(lo + (span * i) / 4));
+  const xx = (v) => `${((v - lo) / span) * 100}%`;
+  const rowH = compact ? 36 : 37.5;
+  return (
+    <div className={`dotplot ${compact ? "compact" : ""}`} style={{ height: rowH * rows.length + 34 }}>
+      <div className="dp-plot" style={{ height: rowH * rows.length }}>
+        {ticks.map((t) => <i key={t} className="vl" style={{ left: xx(t) }} />)}
+        {rows.map((_, i) => <i key={i} className="hl" style={{ top: rowH * i + rowH / 2 }} />)}
+        {inst != null && <i className="inst" style={{ left: xx(inst) }} />}
+        {rows.map(([n, v], i) => (
+          <b key={n} className={`dot ${inst != null && v < inst ? "hot" : ""}`} style={{ left: xx(v), top: rowH * i + rowH / 2 }} />
+        ))}
+        <div className="dp-axis">{ticks.map((t) => <span key={t} style={{ left: xx(t) }}>{t}%</span>)}</div>
+      </div>
+      {rows.map(([n, v], i) => (
+        <React.Fragment key={n}>
+          <span className="dp-label" style={{ top: rowH * i + rowH / 2 }}>{n}</span>
+          <span className="dp-val" style={{ top: rowH * i + rowH / 2 }}>{v}%</span>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+function YearNote({ q }) {
+  return q.data ? <p className="muted s13">Academic year {q.data.academicYear} • totals only</p> : null;
+}
+
 function Dashboard({ x }) {
   const [slide, setSlide] = useState(0);
   const [day, setDay] = useState(0);
@@ -366,26 +383,34 @@ function Dashboard({ x }) {
     return () => clearInterval(t);
   }, []);
   const u = UPDATES[slide];
+  const q = x.md.dash;
   return (
     <>
-      <Title title={`Welcome back, ${MD_NAME}`} sub="Your institution overview, performance and priorities." />
+      <Title title={`Welcome back, ${x.name}`} sub="Your institution overview, performance and priorities." />
       <section className="banner">
-        <div className="eyebrow c">INSTITUTIONAL UPDATE</div>
+        <div className="eyebrow c">INSTITUTIONAL UPDATE <SampleTag /></div>
         <strong>{u.banner}</strong>
         <div className="dots">{UPDATES.map((_, i) => <button key={i} className={i === slide ? "on" : ""} onClick={() => setSlide(i)} aria-label={`Update ${i + 1}`} />)}</div>
         <button className="btn white view" onClick={() => x.setModal({ k: "update", u })}>View update</button>
       </section>
 
-      <div className="stats3">
-        <button className="card kpi on" onClick={() => x.go("results")}><span>Academic performance</span><strong>86.4%</strong><small>+2.1 pts vs previous term</small></button>
-        <button className="card kpi" onClick={() => x.go("oversight")}><span>Student attendance</span><strong>91.2%</strong><small>Across 4,820 students</small></button>
-        <button className="card kpi" onClick={() => x.go("fees")}><span>Fee collection</span><strong>86.1%</strong><small>₹4.82 Cr of ₹5.60 Cr</small></button>
-      </div>
+      <Live q={q} what="Loading institution figures…">
+        {(d) => {
+          const h = d.headline || {};
+          return (
+            <div className="stats3">
+              <button className="card kpi on" onClick={() => x.go("results")}><span>{h.results?.label || d.labels?.passPercent}</span><strong>{showPct(h.results?.passPercent)}</strong><small>{h.results?.appeared ?? 0} students appeared • AY {d.academicYear}</small></button>
+              <button className="card kpi" onClick={() => x.go("admissions")}><span>Seats filled</span><strong>{showPct(h.intake?.fillPercent)}</strong><small>{h.intake?.filled ?? 0} of {h.intake?.sanctioned ?? 0} sanctioned seats</small></button>
+              <button className="card kpi" onClick={() => x.go("fees")}><span>Fee collection</span><strong>{showPct(h.fees?.collectionPercent)}</strong><small>{inrShort(h.fees?.collected)} of {inrShort(h.fees?.demanded)}</small></button>
+            </div>
+          );
+        }}
+      </Live>
 
       <div className="dash-grid">
         <section className="card">
-          <div className="row-between"><h2>Weekly leadership schedule</h2><strong className="range">24–29 NOV 2026</strong></div>
-          <p className="muted s13">Key leadership meetings and institutional commitments this week</p>
+          <div className="row-between"><h2>Weekly leadership schedule <SampleTag /></h2></div>
+          <p className="muted s13">Not connected to the backend yet</p>
           <div className="week">
             {WEEK.map((w, i) => (
               <button key={w.d} className={`day ${day === i ? "on" : ""}`} onClick={() => setDay(i)}>{w.d}</button>
@@ -399,24 +424,43 @@ function Dashboard({ x }) {
               );
             }))}
           </div>
-          <p className="muted s13">12 leadership touchpoints · 4 open focus blocks</p>
         </section>
 
         <section className="card">
           <h2>Institutional analytics</h2>
-          <p className="muted s12">A concise view of performance across the college</p>
-          <div className="eyebrow mt">LEADERSHIP BRIEF</div>
-          {[["Admissions", "Review the next offer round.", "1,240 applications", "admissions"], ["Results", "Focus support on Mechanical and Civil.", "92.6% pass rate", "results"], ["Placements", "Expand outreach for core programmes.", "78.4% placement rate", "placements"]].map(([h, t, v, to], i) => (
-            <button key={h} className={`brief ${i === 0 ? "on" : ""}`} onClick={() => x.go(to)}>
-              <span><strong>{h}</strong><em>{t}</em></span>
-              <b>{v}</b><Ico n="chevR" s={18} />
-            </button>
-          ))}
+          <p className="muted s12">Five-year trend and this year's headline figures</p>
+          <Live q={q} what="Loading…">
+            {(d) => {
+              const h = d.headline || {};
+              return (
+                <>
+                  <div className="eyebrow mt">LEADERSHIP BRIEF</div>
+                  {[["Admissions", `${h.intake?.applications ?? 0} applications • ${h.intake?.admitted ?? 0} admitted`, showPct(h.intake?.fillPercent), "admissions"],
+                    ["Results", h.results?.label || "Students who passed all subjects", showPct(h.results?.passPercent), "results"],
+                    ["Placements", `${h.placements?.offers ?? 0} offers • highest ${lpa(h.placements?.highestLpa)}`, `${h.placements?.studentsPlaced ?? 0} placed`, "placements"]].map(([hd, t, v, to], i) => (
+                    <button key={hd} className={`brief ${i === 0 ? "on" : ""}`} onClick={() => x.go(to)}>
+                      <span><strong>{hd}</strong><em>{t}</em></span>
+                      <b>{v}</b><Ico n="chevR" s={18} />
+                    </button>
+                  ))}
+                  <div className="eyebrow mt">FIVE-YEAR TREND</div>
+                  <table className="mtbl">
+                    <thead><tr><th>Year</th><th>Seats filled</th><th>Fee collection</th><th>Passed all subjects</th><th>Placed</th></tr></thead>
+                    <tbody>
+                      {(d.trend || []).map((t) => (
+                        <tr key={t.academicYear}><td>{t.academicYear}</td><td>{showPct(t.fillPercent)}</td><td>{showPct(t.collectionPercent)}</td><td>{showPct(t.passPercent)}</td><td>{t.studentsPlaced}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              );
+            }}
+          </Live>
         </section>
       </div>
 
       <div className="desk">
-        <div><h2>MD review desk</h2><p className="s14">Decisions, follow-ups and institutional readiness.</p></div>
+        <div><h2>MD review desk <SampleTag /></h2><p className="s14">Decisions, follow-ups and institutional readiness.</p></div>
         <div className="desk-btns">
           <Btn kind="coral" onClick={() => x.go("approvals")}>Review {x.pending} decisions</Btn>
           <Btn onClick={() => x.go("reminders")}>Manage reminders</Btn>
@@ -430,7 +474,7 @@ function Dashboard({ x }) {
 function Actions({ x, prog, review, extra }) {
   return (
     <div className="actions">
-      <Btn kind="coral" onClick={() => x.setModal({ k: "programme", which: prog })}>View programme report</Btn>
+      <Btn kind="coral" onClick={() => x.setModal({ k: "programme", which: prog })}>View programme report <SampleTag /></Btn>
       <Btn onClick={() => x.openReview(review[1])}>{review[0]}</Btn>
       <Btn onClick={() => x.setModal({ k: "preview" })}>Preview summary</Btn>
     </div>
@@ -439,30 +483,43 @@ function Actions({ x, prog, review, extra }) {
 
 function Admissions({ x }) {
   const [a, setA] = useState(0);
+  const q = x.md.adm;
   return (
     <>
-      <Title title="Admissions" sub="Institution-wide applications, seat utilisation and enrolment pipeline." />
-      <Stat4 active={a} setActive={setA} items={[["Applications", "1,240"], ["Offers issued", "980"], ["Confirmed seats", "742"], ["Enrolled students", "712"]]} />
-      <div className="split a">
-        <section className="card">
-          <div className="eyebrow">01 / INTAKE PIPELINE</div>
-          <h2 className="h-lg">Admissions funnel</h2>
-          <p className="muted s14">Where applications convert into confirmed seats and enrolments</p>
-          <div className="funnel">
-            {FUNNEL.map(([l, v], i) => (
-              <div key={l} className="f-row">
-                <span>{l}</span>
-                <div className="f-track"><i className={i === 2 ? "hot" : ""} style={{ width: `${(v / 1240) * 100}%` }} /></div>
-                <strong>{v.toLocaleString("en-IN")}</strong>
+      <Title title="Admissions" sub="Sanctioned intake, seats filled and applications." />
+      <YearNote q={q} />
+      <Live q={q} what="Loading admissions…">
+        {(d) => {
+          const t = d.totals || {};
+          const rows = d.rows || [];
+          return (
+            <>
+              <Stat4 active={a} setActive={setA} items={[["Applications", num(t.applications)], ["Admitted", num(t.admitted)], ["Seats filled", `${num(t.filled)} / ${num(t.sanctioned)}`], ["Vacant seats", num(t.vacant)]]} />
+              <div className="split a">
+                <section className="card">
+                  <div className="eyebrow">01 / INTAKE</div>
+                  <h2 className="h-lg">Seats filled by program, branch and quota</h2>
+                  <p className="muted s14">Filled = students admitted that year in the program, branch and quota</p>
+                  {rows.length ? (
+                    <div className="funnel">
+                      {rows.map((r) => (
+                        <div key={`${r.program}-${r.department}-${r.quota}`} className="f-row">
+                          <span>{r.department} • {r.quota}</span>
+                          <div className="f-track"><i className={r.fillPercent != null && r.fillPercent < 80 ? "hot" : ""} style={{ width: `${Math.min(100, r.fillPercent || 0)}%` }} /></div>
+                          <strong>{r.filled} / {r.sanctioned}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="muted s13">No sanctioned intake recorded for this year.</p>}
+                </section>
+                <WatchCard eyebrow="MD WATCH / SEAT ALLOCATION" big={showPct(t.fillPercent)} line="Seats filled of sanctioned intake"
+                  head="Intake this year" text="Filled seats against the sanctioned intake, from the admission records."
+                  rows={[["Sanctioned seats", num(t.sanctioned)], ["Seats filled", num(t.filled)], ["Vacant seats", num(t.vacant)]]} />
               </div>
-            ))}
-          </div>
-          <hr /><p className="muted s13">Conversion = confirmed seats ÷ offers issued.</p>
-        </section>
-        <WatchCard eyebrow="MD WATCH / SEAT ALLOCATION" big="75.8%" line="Offer-to-confirmation conversion · +4.2 pts"
-          head="Review capacity before the next offer round" text="Demand is strongest in CSE and ECE. Review capacity allocation before committing to the next intake round."
-          rows={[["Seats remaining", "218"], ["Applications vs last cycle", "+14%"], ["Enrolled students", "712"]]} />
-      </div>
+            </>
+          );
+        }}
+      </Live>
       <Actions x={x} prog="Admissions" review={["Review seat capacity", "Seat capacity"]} />
     </>
   );
@@ -470,29 +527,44 @@ function Admissions({ x }) {
 
 function Fees({ x }) {
   const [a, setA] = useState(0);
+  const q = x.md.fees;
   return (
     <>
-      <Title title="Fees" sub="Collection performance, outstanding dues and finance approvals." />
-      <Stat4 active={a} setActive={setA} items={[["Collection rate", "86.1%"], ["Collected", "₹4.82 Cr"], ["Outstanding", "₹78.4 L"], ["Expected fees", "₹5.60 Cr"]]} />
-      <div className="split a">
-        <section className="card">
-          <div className="eyebrow">02 / FINANCIAL HEALTH</div>
-          <h2 className="h-lg">Fee realisation</h2>
-          <p className="muted s14">Collections against expected fees</p>
-          <div className="fee-body">
-            <Donut pct={86.1}><strong>86.1%</strong><span>of expected fees</span></Donut>
-            <div className="legend">
-              {[["Collected", "₹4.82 Cr", "var(--coral)"], ["Outstanding", "₹78.4 L", "var(--gray)"], ["Expected fees", "₹5.60 Cr", "var(--ink)"]].map(([l, v, c]) => (
-                <div key={l}><span><i style={{ background: c }} />{l}</span><strong>{v}</strong></div>
-              ))}
+      <Title title="Fees" sub="Collection performance and outstanding dues, by department and fee head." />
+      <YearNote q={q} />
+      <Live q={q} what="Loading fees…">
+        {(f) => (
+          <>
+            <Stat4 active={a} setActive={setA} items={[["Collection rate", showPct(f.collectionPercent)], ["Collected", inrShort(f.collected)], ["Outstanding", inrShort(f.outstanding)], ["Expected fees", inrShort(f.demanded)]]} />
+            <div className="split a">
+              <section className="card">
+                <div className="eyebrow">02 / FINANCIAL HEALTH</div>
+                <h2 className="h-lg">Fee realisation</h2>
+                <p className="muted s14">Collections against expected fees</p>
+                <div className="fee-body">
+                  <Donut pct={f.collectionPercent || 0}><strong>{showPct(f.collectionPercent)}</strong><span>of expected fees</span></Donut>
+                  <div className="legend">
+                    {[["Collected", inrShort(f.collected), "var(--coral)"], ["Outstanding", inrShort(f.outstanding), "var(--gray)"], ["Expected fees", inrShort(f.demanded), "var(--ink)"]].map(([l, v, c]) => (
+                      <div key={l}><span><i style={{ background: c }} />{l}</span><strong>{v}</strong></div>
+                    ))}
+                  </div>
+                </div>
+                <hr />
+                <table className="mtbl">
+                  <thead><tr><th>Department</th><th>Expected</th><th>Collected</th><th>Outstanding</th><th>Collection</th></tr></thead>
+                  <tbody>
+                    {(f.byDepartment || []).map((r) => <tr key={r.department}><td>{r.department}</td><td>{inrShort(r.demanded)}</td><td>{inrShort(r.collected)}</td><td>{inrShort(r.outstanding)}</td><td>{showPct(r.collectionPercent)}</td></tr>)}
+                    {!(f.byDepartment || []).length && <tr><td colSpan="5" className="muted">No fees recorded for this year.</td></tr>}
+                  </tbody>
+                </table>
+              </section>
+              <WatchCard eyebrow="MD WATCH / CASH FLOW" big={inrShort(f.outstanding)} line={`Outstanding dues • ${inrShort(f.overdue)} overdue`}
+                head="By fee head" text="Expected and collected amounts per fee head."
+                rows={(f.byHead || []).length ? f.byHead.map((r) => [r.head, `${inrShort(r.collected)} / ${inrShort(r.demanded)}`]) : [["No fee heads yet", "—"]]} />
             </div>
-          </div>
-          <hr /><p className="muted s13">Collection rate is up 3.8 percentage points versus the prior cycle.</p>
-        </section>
-        <WatchCard eyebrow="MD WATCH / CASH FLOW" big="₹78.4 L" line="Outstanding dues · 1,898 accounts"
-          head="Follow up on ageing balances" text="Collections are ahead of the previous cycle. Prioritise ageing dues and pending concessions."
-          rows={[["Approved scholarships", "₹24.6 L"], ["Finance approvals pending", "5"]]} />
-      </div>
+          </>
+        )}
+      </Live>
       <Actions x={x} prog="Fees" review={["Review outstanding dues", "Outstanding dues"]} />
     </>
   );
@@ -500,22 +572,34 @@ function Fees({ x }) {
 
 function Results({ x }) {
   const [a, setA] = useState(0);
+  const q = x.md.res;
   return (
     <>
-      <Title title="Results" sub="Academic outcomes, semester comparisons and programme-level pass trends." />
-      <Stat4 active={a} setActive={setA} items={[["Institutional pass rate", "92.6%"], ["Students appeared", "4,820"], ["Distinctions", "1,128"], ["Backlogs", "356"]]} />
-      <div className="split a">
-        <section className="card">
-          <div className="eyebrow">03 / ACADEMIC OUTCOMES</div>
-          <h2 className="h-lg">Programme pass rates</h2>
-          <p className="muted s14">Current results by programme, compared with the institutional pass rate</p>
-          <DotPlot />
-          <p className="muted s13 mt">Vertical line: institutional rate · 92.6%</p>
-        </section>
-        <WatchCard eyebrow="MD WATCH / ACADEMIC SUPPORT" big="92.6%" line="Institutional pass rate · +2.4 pts"
-          head="Target support in Mechanical and Civil" text="Five of six programmes improved. Prioritise support for the two lowest pass rates and track backlog recovery."
-          rows={[["Students appeared", "4,820"], ["Distinctions", "1,128"], ["Institutional backlogs", "356"]]} />
-      </div>
+      <Title title="Results" sub="Published results: students who passed every subject, by department." />
+      <YearNote q={q} />
+      <Live q={q} what="Loading results…">
+        {(r) => {
+          const t = r.totals || {};
+          const rows = (r.byDepartment || []).filter((d) => d.passPercent != null).map((d) => [d.department, Math.round(d.passPercent * 10) / 10]);
+          return (
+            <>
+              <Stat4 active={a} setActive={setA} items={[[r.label, showPct(t.passPercent)], ["Students appeared", num(t.appeared)], ["Passed all subjects", num(t.passed)], ["Did not pass all", num((t.appeared || 0) - (t.passed || 0))]]} />
+              <div className="split a">
+                <section className="card">
+                  <div className="eyebrow">03 / ACADEMIC OUTCOMES</div>
+                  <h2 className="h-lg">{r.label} by department</h2>
+                  <p className="muted s14">Latest attempt per student and subject</p>
+                  <DotPlot rows={rows} inst={t.passPercent} />
+                  {t.passPercent != null && <p className="muted s13 mt">Vertical line: institution • {showPct(t.passPercent)}</p>}
+                </section>
+                <WatchCard eyebrow="MD WATCH / ACADEMIC SUPPORT" big={showPct(t.passPercent)} line={r.label}
+                  head="How this is counted" text="A student passes the year when every subject (SEE, backlog or supplementary, latest attempt) is a pass."
+                  rows={[["Students appeared", num(t.appeared)], ["Passed all subjects", num(t.passed)]]} />
+              </div>
+            </>
+          );
+        }}
+      </Live>
       <Actions x={x} prog="Results" review={["Review backlogs", "Backlogs"]} />
     </>
   );
@@ -523,33 +607,44 @@ function Results({ x }) {
 
 function Placements({ x }) {
   const [a, setA] = useState(0);
+  const q = x.md.place;
   return (
     <>
-      <Title title="Placements" sub="Institution-wide placement outcomes, recruitment progress and package overview." />
-      <Stat4 active={a} setActive={setA} items={[["Placement rate", "78.4%"], ["Students placed", "1,160"], ["Offers received", "1,386"], ["Highest package", "₹18.5 LPA"]]} />
-      <div className="split a">
-        <section className="card">
-          <div className="eyebrow">04 / CAREER OUTCOMES</div>
-          <h2 className="h-lg">Placement coverage</h2>
-          <p className="muted s14">Share of eligible students placed by programme</p>
-          <div className="pl">
-            <div className="pl-axis">{[0, 25, 50, 75, 100].map((t) => <span key={t} style={{ left: `${t}%` }}>{t}%</span>)}</div>
-            {PLACE.map(([n, v]) => (
-              <div key={n} className="pl-row">
-                <span>{n}</span>
-                <div className="pl-track"><i className={v < 70 ? "hot" : ""} style={{ width: `${v}%` }} /></div>
-                <strong>{v}%</strong>
+      <Title title="Placements" sub="Offers, students placed and packages, by department." />
+      <YearNote q={q} />
+      <Live q={q} what="Loading placements…">
+        {(p) => {
+          const t = p.totals || {};
+          const rows = p.byDepartment || [];
+          const max = Math.max(1, ...rows.map((r) => r.studentsPlaced || 0));
+          return (
+            <>
+              <Stat4 active={a} setActive={setA} items={[["Students placed", num(t.studentsPlaced)], ["Offers", num(t.offers)], ["Highest package", lpa(t.highestLpa)], ["Average package", lpa(t.averageLpa)]]} />
+              <div className="split a">
+                <section className="card">
+                  <div className="eyebrow">04 / CAREER OUTCOMES</div>
+                  <h2 className="h-lg">Students placed by department</h2>
+                  <p className="muted s14">Distinct students with a job offer (internships excluded)</p>
+                  {rows.length ? (
+                    <div className="pl">
+                      {rows.map((r) => (
+                        <div key={r.department} className="pl-row">
+                          <span>{r.department}</span>
+                          <div className="pl-track"><i style={{ width: `${((r.studentsPlaced || 0) / max) * 100}%` }} /></div>
+                          <strong>{r.studentsPlaced}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="muted s13">No placement offers recorded for this year.</p>}
+                </section>
+                <WatchCard eyebrow="MD WATCH / EMPLOYER ENGAGEMENT" big={num(t.studentsPlaced)} line={`${num(t.offers)} offers this year`}
+                  head="Packages" text="Highest and average package over the offers that placed students."
+                  rows={[["Highest package", lpa(t.highestLpa)], ["Average package", lpa(t.averageLpa)]]} />
               </div>
-            ))}
-          </div>
-          <div className="pl-legend">
-            <span><i className="c gray" />Placed</span><span><i className="c coral" />Priority follow-up</span><span><i className="sq" />Eligible cohort</span>
-          </div>
-        </section>
-        <WatchCard eyebrow="MD WATCH / EMPLOYER ENGAGEMENT" big="78.4%" line="Institutional rate · 1,160 of 1,480 eligible"
-          head="Expand core-branch employer outreach" text="Recruitment is strongest in CSE and ISE. Focus industry engagement on Mechanical and Civil."
-          rows={[["Offers received", "1,386"], ["Average / median package", "₹6.8 / ₹5.9 LPA"], ["Highest package", "₹18.5 LPA"]]} />
-      </div>
+            </>
+          );
+        }}
+      </Live>
       <Actions x={x} prog="Placements" review={["Review placement outcomes", "Placement outcomes"]} />
     </>
   );
@@ -783,7 +878,7 @@ function PhonePreview({ x, close }) {
   let body;
   if (tab === "dashboard") body = (
     <>
-      <div className="eyebrow">INSTITUTIONAL OVERVIEW</div><h1>MD Dashboard</h1><p className="ph-sub">Welcome back, {MD_NAME}.</p>
+      <div className="eyebrow">INSTITUTIONAL OVERVIEW</div><h1>MD Dashboard</h1><p className="ph-sub">Welcome back, {x.name}.</p>
       <div className="ph-card center"><div className="eyebrow c">INSTITUTIONAL UPDATE</div><strong className="ph-h">Board of Management review</strong><p className="muted">04 Dec 2026 · Leadership briefing</p><Btn onClick={() => x.setModal({ k: "update", u: UPDATES[0] })}>View update</Btn></div>
       <h2 className="ph-h2">Leadership priorities</h2>
       {[["check", `${x.pending} decisions pending`, `${x.high} high priority in the approvals queue`, "approvals"], ["clock", "Leadership reminders", "Academic Council, board and finance", "reminders"], ["file", "Institutional reports", "Governance and board-ready summaries", "reports"]].map(([i, t, s, to]) => (
@@ -814,7 +909,7 @@ function PhonePreview({ x, close }) {
   if (tab === "results") body = (
     <>
       <div className="eyebrow">ACADEMIC OUTCOMES</div><h1>Results</h1><p className="ph-sub">Track pass rates and prioritise academic support.</p>
-      <div className="ph-card"><strong className="ph-h">Pass rate by programme</strong><p className="muted s13">Latest semester · Overall pass rate 92.6%</p><DotPlot compact /></div>
+      <div className="ph-card"><strong className="ph-h">Pass rate by programme</strong><p className="muted s13">Latest semester · Overall pass rate 92.6%</p><DotPlot compact rows={PASS} inst={92.6} /></div>
       <div className="ph-note"><strong>MD follow-up</strong><p>Target backlog support for Mechanical and Civil. Institution-wide total: 356 backlogs.</p></div>
       <Btn kind="coral" className="full" onClick={() => x.setModal({ k: "programme", which: "Results" })}>View programme report</Btn>
     </>
@@ -873,8 +968,18 @@ export default function MdPortal({ onSignOut }) {
     setToast(outcome === "approve" ? `Approved · ${item.name}` : `Returned for changes · ${item.name}`);
   };
 
+  const { user } = useApp();
+  const name = user?.name || user?.username || "Managing Director";
+  const md = {
+    dash: useApi("/md/dashboard"),
+    adm: useApi(page === "admissions" ? "/md/admissions" : null),
+    fees: useApi(page === "fees" ? "/md/fees" : null),
+    res: useApi(page === "results" ? "/md/results" : null),
+    place: useApi(page === "placements" ? "/md/placements" : null),
+  };
+
   const x = {
-    go, setModal, reminders, complete, queue, decide,
+    go, setModal, md, name, reminders, complete, queue, decide,
     pending: counts.pending, high: counts.high, awaiting: counts.awaiting, approved: counts.approved,
     openReview: (name, cb) => setModal({ k: "review", name, cb }),
     openClarify: (name) => setModal({ k: "clarify", name }),
@@ -910,10 +1015,9 @@ export default function MdPortal({ onSignOut }) {
         items: NOTIFS.map(([t, d, w], i) => ({ key: t, title: t, text: d, when: w, unread: !read.includes(i), onSelect: () => setRead((r) => (r.includes(i) ? r : [...r, i])) })),
       }}
       profile={{
-        name: MD_NAME,
+        name,
         sub: "Managing Director",
-        photo: mdPhoto,
-        details: [["Employee ID", "SVCE-MD-001"], ["Department", "Institutional Administration"], ["Official email", "md.office@svce.ac.in"], ["Office", "SVCE Main Office · Bengaluru"]],
+        details: [["Username", user?.username || "–"], ["Portal", "MD"], ["Email", user?.email || "–"], ["Academic year", md.dash.data ? `AY ${md.dash.data.academicYear}` : "–"]],
         note: "Profile changes are reviewed by Institutional Administration.",
         items: [
           { key: "profile", label: "My Profile", icon: User, onSelect: () => setProfile(true) },
@@ -921,7 +1025,7 @@ export default function MdPortal({ onSignOut }) {
         ],
       }}
       onLogout={() => setModal({ k: "signout" })}
-      banner={<SampleBanner>The MD portal is not connected to the backend yet. Nothing here is real data.</SampleBanner>}
+      banner={<SampleBanner>Dashboard figures, Admissions, Fees, Results and Placements show live totals. Updates, the leadership schedule, Approvals, Reminders, Oversight, Compliance, Reports and the phone preview are still sample data.</SampleBanner>}
     >
     <div className="mp">
       {page === "dashboard" && (
@@ -938,9 +1042,9 @@ export default function MdPortal({ onSignOut }) {
         <div className="overlay drawer-o" onMouseDown={(e) => e.target === e.currentTarget && setProfile(false)}>
           <aside className="drawer" role="dialog" aria-label="My Profile">
             <div className="row-between"><h2>My Profile</h2><button className="x" onClick={() => setProfile(false)} aria-label="Close"><Ico n="close" s={22} /></button></div>
-            <div className="id-card"><img src={mdPhoto} alt="" /><div><strong>{MD_NAME}</strong><span>Managing Director</span></div></div>
-            <div className="chip"><small>EMPLOYEE ID</small> SVCE-MD-001</div>
-            {[["DESIGNATION", "Managing Director"], ["DEPARTMENT", "Institutional Administration"], ["OFFICIAL EMAIL", "md.office@svce.ac.in"], ["OFFICE", "SVCE Main Office · Bengaluru"]].map(([k, v]) => (
+            <div className="id-card"><div><strong>{name}</strong><span>Managing Director</span></div></div>
+            <div className="chip"><small>USERNAME</small> {user?.username || "–"}</div>
+            {[["DESIGNATION", "Managing Director"], ["EMAIL", user?.email || "–"], ["ACADEMIC YEAR", md.dash.data ? `AY ${md.dash.data.academicYear}` : "–"]].map(([k, v]) => (
               <div className="fld" key={k}><small>{k}</small><strong>{v}</strong></div>
             ))}
             <Btn kind="coral" className="full" onClick={() => { setProfile(false); setModal({ k: "edit" }); }}>Edit profile</Btn>
@@ -1006,7 +1110,7 @@ export default function MdPortal({ onSignOut }) {
           <div className="m-btns row"><Btn onClick={closeModal}>Cancel</Btn><Btn kind="coral" onClick={() => { closeModal(); onSignOut(); }}>Sign out</Btn></div>
         </Modal>
       )}
-      {modal?.k === "edit" && <EditProfile theme={theme} close={closeModal} save={(t) => { setTheme(t); setModal({ k: "saved" }); }} />}
+      {modal?.k === "edit" && <EditProfile name={name} theme={theme} close={closeModal} save={(t) => { setTheme(t); setModal({ k: "saved" }); }} />}
       {modal?.k === "saved" && (
         <Modal onClose={closeModal}>
           <div className="eyebrow">MD WORKSPACE</div>

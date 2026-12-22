@@ -9,18 +9,21 @@ import { ErrorState, LoadingState } from "../ui/components";
 /** GET path (+ query); path null = don't load yet. Returns { loading, error, data, reload }. */
 export function useApi(path, query) {
   const key = path ? path + (query ? JSON.stringify(query) : "") : null;
-  const [state, setState] = useState({ loading: !!path, error: null, data: null });
+  const [state, setState] = useState({ key, loading: !!path, error: null, data: null });
   const load = useCallback(() => {
-    if (!path) { setState({ loading: false, error: null, data: null }); return undefined; }
+    if (!path) { setState({ key, loading: false, error: null, data: null }); return undefined; }
     let alive = true;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    setState((s) => ({ ...s, key, loading: true, error: null }));
     api.get(path, query)
-      .then((data) => alive && setState({ loading: false, error: null, data }))
-      .catch((error) => alive && setState({ loading: false, error, data: null }));
+      .then((data) => alive && setState({ key, loading: false, error: null, data }))
+      .catch((error) => alive && setState({ key, loading: false, error, data: null }));
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => load(), [load]);
-  return { ...state, reload: load };
+  // Until the effect runs for a new path, the state still belongs to the old
+  // one: report it as loading so no screen reads data it did not ask for.
+  if (state.key !== key) return { loading: !!path, error: null, data: null, reload: load };
+  return { loading: state.loading, error: state.error, data: state.data, reload: load };
 }
 
 const errorTitle = (e) => (e?.status === 403 ? "Your account cannot see this." : e?.status === 404 ? "Not found." : "Could not load this.");
@@ -29,6 +32,7 @@ const errorTitle = (e) => (e?.status === 403 ? "Your account cannot see this." :
 export function Live({ q, what = "Loading…", children }) {
   if (q.loading && !q.data) return <LoadingState label={what} />;
   if (q.error) return <ErrorState title={errorTitle(q.error)} error={q.error} onRetry={q.reload} />;
+  if (q.data == null) return <LoadingState label={what} />;
   return children(q.data);
 }
 
