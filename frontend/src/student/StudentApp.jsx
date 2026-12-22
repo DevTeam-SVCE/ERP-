@@ -28,7 +28,7 @@ const pages = {
 }
 
 // Screens that read the backend. Every other screen shows a "Sample data" banner.
-const CONNECTED = new Set(['dashboard', 'attendance', 'results', 'fees', 'schedule'])
+const CONNECTED = new Set(['dashboard', 'attendance', 'results', 'fees', 'schedule', 'academics', 'assignments', 'exams', 'admission'])
 
 const TABS = [
   ['dashboard', 'Dashboard', LayoutGrid],
