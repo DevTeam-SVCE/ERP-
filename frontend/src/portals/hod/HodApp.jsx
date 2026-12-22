@@ -4,6 +4,7 @@
 import { useEffect } from "react";
 import { BarChart3, Calendar, CalendarClock, CheckCheck, Flame, History, Inbox, LayoutGrid, Send, Users, Grid3x3 } from "lucide-react";
 import { HodApprovals, HodSections } from "../../academic/HodScreens";
+import { HodToday } from "../../academic/Overview";
 import { InboxPage, MinePage } from "../../requests/screens";
 import RnPortal from "../RnPortal";
 import { useApp } from "../../store";
@@ -30,7 +31,7 @@ import MeetingDetailsScreen from "../../rn/screens/hod/meeting/MeetingDetailsScr
 import EditMeetingScreen from "../../rn/screens/hod/meeting/EditMeetingScreen";
 
 const SCREENS = [
-  { name: "HODDashboard", path: "dashboard", component: HODDashboard, title: "Dashboard" },
+  { name: "HODDashboard", path: "dashboard", component: (p) => <><HodToday /><HODDashboard {...p} /></>, title: "Dashboard" },
   { name: "FacultyManagement", path: "data", component: DataAndManagement, title: "Data & Management" },
   { name: "StudentManagement", path: "data/students", component: StudentManagement, title: "Student Management" },
   { name: "CoordinatorManagement", path: "data/coordinators", component: CoordinatorManagement, title: "Coordinator Management" },

@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { Award, BarChart3, BookOpen, Briefcase, Calendar, CalendarRange, CheckSquare, ClipboardList, History, Inbox, LayoutGrid, School, Send, UserPen } from "lucide-react";
 import { ClassTeacherSection, FacultyClasses } from "../../academic/FacultyScreens";
+import { FacultyToday } from "../../academic/Overview";
 import { InboxPage, MinePage } from "../../requests/screens";
 import RnPortal from "../RnPortal";
 import { useApp } from "../../store";
@@ -39,7 +40,7 @@ const sample = (C) => function SampleScreen() {
 const SAMPLE = "Sample data: this screen is not connected to the backend yet.";
 
 const SCREENS = [
-  { name: "FacultyDashboard", path: "dashboard", component: Dashboard, title: "Dashboard" },
+  { name: "FacultyDashboard", path: "dashboard", component: (p) => <><FacultyToday /><Dashboard {...p} /></>, title: "Dashboard" },
   { name: "Assignments", path: "assignments", component: Assignments, title: "Assignments" },
   { name: "Attendance", path: "attendance", component: Attendance, title: "Attendance" },
   { name: "IAMarks", path: "ia-marks", component: IAMarks, title: "IA Marks" },
