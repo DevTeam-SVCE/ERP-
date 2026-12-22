@@ -22,18 +22,6 @@ export function Icon({ name, size = 18, strokeWidth = 1.8 }) {
   );
 }
 
-export function Crest() {
-  return (
-    <svg className="crest" viewBox="0 0 48 48" aria-label="College crest">
-      <path d="M24 3l17 5v13c0 11-7 19-17 24C14 40 7 32 7 21V8z" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M24 3v42M7 18h34" stroke="currentColor" strokeWidth="1.2" />
-      <text x="24" y="14" textAnchor="middle" fontSize="7" fontWeight="700" fill="currentColor">SVCE</text>
-      <circle cx="15" cy="28" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M30 24l6 8h-12z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
 export const Card = ({ className = '', children, ...rest }) => (
   <div className={`card ${className}`} {...rest}>{children}</div>
 );

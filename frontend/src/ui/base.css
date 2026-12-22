@@ -57,3 +57,6 @@ a {
     animation: none !important;
   }
 }
+
+/* the browser default "smaller" can drop below the 12px minimum */
+small { font-size: max(12px, 0.85em); }

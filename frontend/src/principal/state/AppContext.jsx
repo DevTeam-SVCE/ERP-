@@ -1,3 +1,4 @@
+import { useTheme } from '../../theme';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import * as D from '../data';
 import { clock12, relLabel, TODAY } from '../utils';
@@ -13,7 +14,7 @@ export function AppProvider({ children }) {
   const [modals, setModals] = useState([]);
   const [toastMsg, setToastMsg] = useState(null);
   const toastTimer = useRef();
-  const [theme, setTheme] = useState('light');
+  const [theme, , setTheme] = useTheme(); // the app-wide light / dark mode
   const [loggedOut, setLoggedOut] = useState(false);
   const [deptFilter, setDeptFilter] = useState('All departments');
 

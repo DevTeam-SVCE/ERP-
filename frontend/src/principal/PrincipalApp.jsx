@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import './styles.css';
 import { AppProvider, useApp } from './state/AppContext';
-import { BottomNav, TopBar } from './components/Shell';
+import PrincipalShell from './components/Shell';
+import { Toast } from '../ui/components';
 import ModalHost from './modals/ModalHost';
 import Dashboard from './pages/Dashboard';
 import ActivityLog from './pages/ActivityLog';
@@ -30,7 +31,7 @@ const PAGES = {
 };
 
 function Portal({ onSignOut }) {
-  const { page, theme, loggedOut, toastMsg } = useApp();
+  const { page, loggedOut, toastMsg } = useApp();
 
   // Confirmed logout in the profile popup ends the session and returns to the sign-in screen.
   useEffect(() => {
@@ -39,17 +40,15 @@ function Portal({ onSignOut }) {
 
   const Page = PAGES[page] ?? Dashboard;
   return (
-    <div className="pp" data-theme={theme}>
-    <div className="app">
-      <TopBar />
-      <main className="page" key={page}>
-        <Page />
-      </main>
-      <BottomNav />
-      <ModalHost />
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
-    </div>
-    </div>
+    <PrincipalShell>
+      <div className="pp">
+        <div className="page" key={page}>
+          <Page />
+        </div>
+        <ModalHost />
+      </div>
+      <Toast message={toastMsg} />
+    </PrincipalShell>
   );
 }
 
