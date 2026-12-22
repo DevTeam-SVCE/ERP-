@@ -5,7 +5,8 @@
  * child linked in student_parents and enrolled / on leave — checked on every
  * request, otherwise 404 (an unlinked student is never revealed).
  * Requests about a child: POST /api/requests with aboutStudentId.
- * Fees (step 9): /parent/children/:studentId/fees.
+ * Fees: /parent/children/:studentId/fees (statement); paying goes through
+ * POST /api/fees/orders with studentId.
  */
 
 const express = require('express');
@@ -16,6 +17,7 @@ const { validate } = require('../middleware/validate');
 const { ApiError } = require('../utils/response');
 const repo = require('../repositories/parentPortalRepository');
 const v = require('../validators/studentPortalValidator');
+const feeCtrl = require('../controllers/feeController');
 
 const router = express.Router();
 
@@ -42,5 +44,6 @@ router.get('/children/:studentId/attendance', childParam, linkedChild, validate(
 router.get('/children/:studentId/marks', childParam, linkedChild, ctrl.marks);
 router.get('/children/:studentId/results', childParam, linkedChild, ctrl.results);
 router.get('/children/:studentId/eligibility', childParam, linkedChild, ctrl.eligibility);
+router.get('/children/:studentId/fees', childParam, linkedChild, feeCtrl.child);
 
 module.exports = router;

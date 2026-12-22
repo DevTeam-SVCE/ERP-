@@ -21,8 +21,8 @@ and e-mails are never included.
 | GET | `/parent/children/:studentId/results` | as `/student/results` |
 | GET | `/parent/children/:studentId/eligibility` | as `/student/eligibility` |
 | GET | `/parent/notifications` · POST `/parent/notifications/read` | the parent's own notifications (as `/student/notifications`) |
-| GET | `/parent/children/:studentId/fees` | dues, payments, receipts — see [fees.md](fees.md) (**step 9**) |
-| POST | `/parent/children/:studentId/fees/orders` | ✎ pay online — see fees.md (**step 9**) |
+| GET | `/parent/children/:studentId/fees` | dues, payments, receipts — see [fees.md](fees.md) |
+| POST | `/fees/orders` with `studentId` | ✎ pay online (Razorpay test mode) — see [fees.md](fees.md) |
 | POST | `/requests` with `aboutStudentId` | ✎ parent concern / leave for the child — see requests.md |
 
 ## GET /parent/dashboard

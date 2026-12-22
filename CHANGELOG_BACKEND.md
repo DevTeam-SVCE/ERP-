@@ -422,6 +422,41 @@ stock not added, missing portal check, HOD not notified — each caught.
   `"2026-12-27"` on the faculty and student portals, `createdAt` a full ISO
   timestamp); fails without the parser. The lab test's workaround removed.
 
+### Step 9 — fees and Razorpay (test mode only)
+
+- `/api/fees` (`docs/api/fees.md`): student statement (`/fees/me`), parent
+  statement per linked child (`/parent/children/:studentId/fees`), online
+  orders and checkout verification, receipts; admin fee structures, demand
+  generation (Enrolled students of the line's program / department /
+  semester; idempotent), offline payments with allocation, adjustments,
+  refunds (online through Razorpay), collection report.
+- Razorpay client (`services/payments/razorpay.js`, plain `fetch`, no new
+  dependency): **test mode only** — `PAYMENTS_MODE=test` and an
+  `rzp_test_…` key, otherwise 503 `PAYMENTS_UNAVAILABLE`. Checkout and
+  webhook signatures are HMAC-SHA256, compared in constant time.
+- Webhook `POST /api/fees/webhooks/razorpay` (public, signature over the raw
+  body, kept by the JSON parser for that path only): unsigned events are never
+  stored; stored payloads keep ids, amounts and statuses only; one row per
+  event id (replays are no-ops); `payment.captured` / `order.paid` complete
+  the order when the amount matches; refund events settle refunds.
+- Completion is idempotent (checkout or webhook, whichever is first):
+  allocations capped at what is still owed (excess reported as
+  `unallocated` on the receipt, for a refund), frozen receipt, student and
+  parents notified, audited. No card / UPI / bank data stored or returned;
+  gateway ids shortened in responses.
+- `z_036_fee_orders`: `fee_order_lines`, `fee_receipt_seq`.
+- `.env.example`: `PAYMENTS_MODE`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+  `RAZORPAY_WEBHOOK_SECRET`.
+- Error handler: an `ApiError` marked `expose` (gateway 502 / 503 written
+  by us) keeps its message and code; every other 5xx stays generic (A11).
+
+Tests: `tests/db/fees.test.js` (11 cases, fake Razorpay transport, real
+HMACs), `tests/unit/feeRules.test.js` (money in paise, short references,
+payload sanitising, signatures, test mode). 30 mutation checks (who may pay
+for whom, signatures, sanitising, amount match, idempotency, outstanding cap,
+replay, receipt access, offline rules, refund demand, test-mode checks, route
+rules, Enrolled-only demands) — each caught.
+
 ### TODO
 
 - **Remove the 8-hour legacy login path** (`/api/auth/admin/login`,

@@ -74,7 +74,13 @@ app.use('/api/hod/auth/login',     authLimiter);
 app.use('/api/auth/refresh',       authLimiter);
 
 // ── Body Parsing ──────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10mb' }));
+// The Razorpay webhook signature is over the exact bytes received: keep them.
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl.startsWith('/api/fees/webhooks/')) req.rawBody = Buffer.from(buf);
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 app.use(compression());

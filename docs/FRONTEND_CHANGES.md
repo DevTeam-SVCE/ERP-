@@ -85,6 +85,9 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Assignments: show the new **"Graded"** status, with marks and remarks, as soon as a teacher grades an assignment (the scaled assignment component stays "Pending"). | `GET /student/assignments` (`marksStatus`) | z_034 |
 | ☐ | Attendance bands: OK / Warning / Condonation / Shortage / No classes yet, from the server. | `GET /student/attendance` | 3 |
 | ☐ | Results: only published results are returned; no "draft" handling needed. | `GET /student/results` | 3 |
+| ☐ | Fees screen: totals, clearance (`examEligible`), demands (oldest due first, overdue flag), payments with receipt numbers. Amounts are strings with 2 decimals; don't do money maths in floats. | `GET /fees/me` | 9 |
+| ☐ | Pay online (test mode): select open demands → create order → open Razorpay Checkout (`keyId`, `orderId`, `amountPaise`; needs the Razorpay Checkout SDK / `react-native-razorpay`, not in the app yet) → send `razorpay_payment_id` + `razorpay_signature` to verify → show the receipt. Hide the button when `onlinePayment.available` is false; show 503 `PAYMENTS_UNAVAILABLE` / 502 `PAYMENT_GATEWAY_ERROR` messages as given. If verify fails because the app closed, the webhook completes it: refresh the statement. | `POST /fees/orders`, `POST /fees/orders/:orderId/verify` | 9 |
+| ☐ | Receipt view (and later PDF). Show `unallocated` when not 0 ("accounts will refund"). | `GET /fees/receipts/:receiptNumber` | 9 |
 
 ## CR (inside the student portal)
 
@@ -103,7 +106,18 @@ New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`,
 | ☐ | Child pages reuse the student screens (same shapes, same "Pending" rule). | `GET /parent/children/:studentId/{summary,attendance,marks,results,eligibility}` | 5 |
 | ☐ | A 404 on a child means the child was unlinked or left: refresh the dashboard. A 401 with no children left means the parent portal is closed. | — | 5 |
 | ☐ | Parent concern / leave for a child: the generic request form with `aboutStudentId`. | `POST /requests` | 2, 5 |
-| ☐ | Fees and online payment. | `/parent/children/:studentId/fees`, `/fees/orders` | 9 (not built yet) |
+| ☐ | Fees per child: same statement and payment flow as the student, with `studentId` in the order body (400 `STUDENT_REQUIRED` without it). Receipts of linked children open too. | `GET /parent/children/:studentId/fees`, `POST /fees/orders` (`studentId`), `/fees/orders/:orderId/verify`, `/fees/receipts/:n` | 9 |
+
+## Admin portal — fees
+
+| ✓ | What | API | Step |
+|---|---|---|---|
+| ☐ | `screens/admin/Fee/FeeScreen.tsx`, `AcademicFeeScreen.tsx`, `FeeStubScreen.tsx` are stubs with no API: wire them to the fee API. | `/fees/*` (docs/api/fees.md) | 9 |
+| ☐ | Fee structures per academic year / program / semester (list, add, edit amount / due date / active). Editing does not change demands already raised. | `GET·POST /fees/structures`, `PUT /fees/structures/:id` | 9 |
+| ☐ | "Raise demands" for a year (optionally program / department / semester); shows how many were created; safe to run again. | `POST /fees/demands/generate` | 9 |
+| ☐ | Student fee lookup and counter payment (cash / DD / NEFT …) with optional per-demand split; prints the receipt. Show `AMOUNT_EXCEEDS_DUE`, `NOTHING_DUE`. | `GET /fees/students/:studentId`, `POST /fees/payments/offline` | 9 |
+| ☐ | Concession / waiver / late fee with a reason. Refunds: ask for the demand when the API answers `DEMAND_REQUIRED` (it lists them). Show 409 `FINANCIAL_RECORD_IMMUTABLE` messages as given. | `POST /fees/adjustments`, `POST /fees/refunds` | 9 |
+| ☐ | Collection report by department / program / head. | `GET /fees/reports/collection` | 9 |
 
 ## HOD portal
 

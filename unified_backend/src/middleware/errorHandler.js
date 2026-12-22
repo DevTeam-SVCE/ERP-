@@ -169,8 +169,19 @@ const errorHandler = (err, req, res, next) => {
   // A11: a server error never reaches the client — no message, detail or
   // stack from the database, driver or code. The request id ties the generic
   // reply to the server log.
+  // The one exception: an ApiError the code marks `expose` (a message we
+  // wrote for users, e.g. "online payment is not available") keeps its
+  // message and code. Never set it on errors carrying outside text.
   if (statusCode >= 500) {
     res.locals.safeErrorBody = true;
+    if (err instanceof ApiError && err.expose && errorCode) {
+      return res.status(statusCode).json({
+        success: false,
+        message,
+        error: { code: errorCode, message, requestId: req.id, details: null },
+        timestamp: new Date().toISOString(),
+      });
+    }
     return res.status(statusCode).json(genericBody(req, statusCode));
   }
 

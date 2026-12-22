@@ -127,6 +127,19 @@ const config = {
       : 10,
   },
 
+  // Online fee payment (step 9). Only Razorpay TEST mode is supported: any
+  // other mode, or a key that is not rzp_test_…, turns online payment off.
+  payments: {
+    mode: (process.env.PAYMENTS_MODE || 'test').toLowerCase(),
+    razorpay: {
+      keyId:         process.env.RAZORPAY_KEY_ID || '',
+      keySecret:     process.env.RAZORPAY_KEY_SECRET || '',
+      webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+      apiBase:       'https://api.razorpay.com/v1',
+      timeoutMs:     15000,
+    },
+  },
+
   // Logging configuration
   logging: {
     level:             process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
