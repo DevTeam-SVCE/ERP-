@@ -68,3 +68,10 @@ card / UPI / bank details.
 current shapes for the existing frontend. Phase 3 puts them behind the new
 access checks (BACKEND_PLAN §2.4) and the portal APIs below replace them
 screen by screen.
+
+## Dates and times
+
+- `DATE` columns are plain `"YYYY-MM-DD"` strings (no time, no zone) on every
+  route — parse them as local dates.
+- `TIMESTAMPTZ` columns are ISO 8601 instants in UTC (`"2026-12-27T04:45:30.000Z"`).
+- Send dates as `"YYYY-MM-DD"`.

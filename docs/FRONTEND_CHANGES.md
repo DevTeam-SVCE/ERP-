@@ -22,6 +22,43 @@ introduced it. API details are in `docs/api/*.md`.
 | ☐ | **403 vs 404:** a 403 means "your role can't do this"; a 404 means "not found or not yours". Don't retry either, and don't show the 404 as an error page inside lists. | every route | 1 |
 | ☐ | **Notifications** bell and list (each portal has its own path, below). | `GET …/notifications`, `POST …/notifications/read {ids} / {all:true}` | 3, 5 |
 
+## All portals – dates
+
+Since commit "fix(api): DATE columns as YYYY-MM-DD", every `DATE` column comes
+back as a plain string, `"2026-12-27"` — on every route, legacy and new.
+Before, it came back as local midnight in UTC (`"2026-12-26T18:30:00.000Z"`
+for 27 Dec). `TIMESTAMPTZ` fields (`createdAt`, `uploadedAt`, `submittedAt`,
+`decidedAt` …) are unchanged: full ISO timestamps with `Z`.
+
+**Rule for the frontend:** parse a date-only string with
+`parseLocalDate()` from `src/utils/dateHelpers.ts` (local midnight). Never
+`new Date("YYYY-MM-DD")` — that is UTC midnight and shows the previous day
+west of UTC. Timestamps keep using `new Date(iso)`. When sending dates, send
+`"YYYY-MM-DD"` built from local parts (as `todayLocal()` in
+`screens/faculty/Assignments.tsx` already does).
+
+Every place found in `unified-frontend/src` that parses or formats a date
+(search: `new Date(`, `.slice(0, 10)`, `split('T')`, date-fns `format` /
+`parseISO`, `toLocaleDateString`, `toISOString`):
+
+| ✓ | File:line | Field (type) | Change |
+|---|---|---|---|
+| ☐ | `utils/faculty/formatters.ts:6` `formatDate` | used for `due_date`, `attendance_date`, `joiningDate`, `assignedAt` (DATE) | When the value matches `/^\d{4}-\d{2}-\d{2}$/`, use `parseLocalDate(value)` instead of `new Date(value)`; keep `new Date` for timestamps. Fixes the callers below. |
+| ☐ | ↳ `screens/faculty/Assignments.tsx:230` | `item.due_date` (DATE) | fixed by the formatter change |
+| ☐ | ↳ `screens/faculty/Attendance.tsx:73` | `rec.attendance_date` (DATE) | fixed by the formatter change |
+| ☐ | ↳ `screens/faculty/MyProfile.tsx:144`, `:207` | `joiningDate`, `assignedAt` (DATE) | fixed by the formatter change |
+| ☐ | `utils/hod/formatters.ts:7` `formatDate` | used by `screens/hod/FacultyProfile.tsx:283` (`joiningDate`) and `:586` (`assignedAt`) (DATE) | same change as the faculty formatter |
+| ☐ | `screens/admin/FacultyRegistry/FacultyDetailsScreen.tsx:90` | `faculty.joiningDate` (DATE) | `parseLocalDate(...)?.toLocaleDateString()` |
+| ☐ | `screens/admin/NonTeachingStaffRegistry/NonTeachingStaffDetailsScreen.tsx:88` | `staff.joiningDate` (DATE) | `parseLocalDate(...)?.toLocaleDateString()` |
+| ☐ | `screens/admin/TransferredStudents/TransferredStudentsScreen.tsx:19` | `item.transferDate` (DATE) | `parseLocalDate(iso)` instead of `new Date(iso)` |
+| ☐ | `screens/admin/StudentRegistry/StudentDetailsScreen.tsx:107` | `t.transferredAt` | No backend route returns `transferredAt`; the field is `transferDate` (DATE). Read `transferDate` and format with `parseLocalDate`. (Shows "Invalid Date" today.) |
+| — | `utils/dateHelpers.ts:17` `parseLocalDate` (`slice(0, 10)`) and its callers (meetings, calendar, schedules, `DashboardScreen`) | DATE | **No change; now correct.** With the old ISO value, `slice(0, 10)` took the UTC day, one day early in IST. |
+| — | `screens/{admin,hod}/…/MeetingManagement*.tsx:55-57`, `screens/faculty/Meetings.tsx:65-67` | `scheduled_date` (DATE) + `start_time` | No change: the meetings API already sent `"YYYY-MM-DD"`. |
+| — | `components/faculty/ui/DocumentUpload.tsx:25`, `screens/faculty/ActivityLog.tsx:56`, `utils/{admin,hod}/auditFormat.ts`, `components/meeting/NotificationBell.tsx:124`, `screens/*/Analytics*.tsx` (`lastSuccessfulRefreshAt`) | timestamps | No change. |
+| — | `components/calendar/MiniCalendar.tsx`, `components/meeting/MeetingDatePicker.tsx`, `MeetingTimePicker.tsx`, `hooks/useMeetings.ts`, `hooks/useSchedules.ts`, `Create/EditMeetingScreen.tsx` | built from local parts / pickers | No change. |
+
+New portal APIs (`/student`, `/parent`, `/cr`, `/faculty-portal`, `/hod-portal`, `/lab`) follow the same rule: date-only fields (`dueDate`, `date`, `meetingDate`, `nextMeetingDate`, `identifiedDate`, `purchaseDate`, `nextDueOn`, `fromDate`, `toDate`, `nextDueDate` …) are `"YYYY-MM-DD"`.
+
 ## Files (any portal showing documents)
 
 | ✓ | What | API | Step |

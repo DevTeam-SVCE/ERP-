@@ -91,9 +91,7 @@ test('lab portal', { skip: SKIP }, async (t) => {
         maintenanceType: 'corrective', vendor: 'PowerCo', cost: 2500, notes: 'Battery replaced', nextDueOn: due, equipmentStatus: 'working',
       });
       assert.equal(r.status, 201, r.text);
-      // DATE columns are serialised as local midnight in UTC (see report): compare the local date.
-      const next = (await as('GET', `/labs/${lab1}/equipment?status=working`)).body.data.find((e) => e.equipmentId === eq).nextDueOn;
-      assert.equal(new Date(next).toLocaleDateString('en-CA'), due);
+      assert.equal((await as('GET', `/labs/${lab1}/equipment?status=working`)).body.data.find((e) => e.equipmentId === eq).nextDueOn, due);
       const logs = (await as('GET', `/labs/${lab1}/equipment/${eq}/maintenance`)).body.data;
       assert.equal(logs[0].performedBy, 'JT Tech');
       assert.equal((await as('POST', `/labs/${lab1}/equipment/${eq}/maintenance`, { maintenanceType: 'inspection', performedOn: '2999-01-01' })).status, 400);

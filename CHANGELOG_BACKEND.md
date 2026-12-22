@@ -402,11 +402,25 @@ assignment, equipment / request of another lab, reviving condemned
 equipment, fulfilling an unapproved request, request without an in-charge,
 stock not added, missing portal check, HOD not notified — each caught.
 
-**Open question:** `DATE` columns are returned as local midnight in UTC
-(e.g. `2026-12-26T18:30:00.000Z` for 27 Dec) on every route, old and new,
-because no `pg` type parser is set. Proposed: return `DATE` as `YYYY-MM-DD`
-(one global parser) — waiting for approval because it changes legacy
-responses too.
+`DATE` serialisation: approved and fixed in the next entry.
+
+### Dates: `DATE` columns as `"YYYY-MM-DD"` (all routes)
+
+- `config/db.js` sets the `pg` type parsers for `DATE` (1082) to return the
+  stored text and `DATE[]` (1182) to the `text[]` parser. Before, a `DATE`
+  was a local-midnight `Date` that serialised in UTC as the previous day in
+  IST (`2026-12-26T18:30:00.000Z` for 27 Dec). `TIMESTAMPTZ` is unchanged.
+- Call sites that relied on a `Date` were fixed: meeting action items
+  `due_date` (`.toISOString()` would now fail — and gave the previous day
+  before), admin faculty / non-teaching staff `joiningDate` (same), transfer
+  export `formatDate` (parses `YYYY-MM-DD` as a local date). Other uses
+  already handled strings.
+- `docs/FRONTEND_CHANGES.md` → "All portals – dates": every frontend place
+  that parses or formats these fields, with the change needed.
+- Tests: `tests/db/dateTypes.test.js` — driver (`DATE`, `DATE[]`, `NULL`,
+  `TIMESTAMPTZ` keeps time and zone) and API (`dueDate` exactly
+  `"2026-12-27"` on the faculty and student portals, `createdAt` a full ISO
+  timestamp); fails without the parser. The lab test's workaround removed.
 
 ### TODO
 

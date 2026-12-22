@@ -27,7 +27,7 @@ function normalizeRow(row) {
     username:        row.username,
     isHod:           row.is_hod ?? false,
     status:          row.status,
-    joiningDate:     row.joining_date ? row.joining_date.toISOString().split('T')[0] : null,
+    joiningDate:     row.joining_date || null,  // DATE: "YYYY-MM-DD"
     createdAt:       row.created_at,
     updatedAt:       row.updated_at,
   };

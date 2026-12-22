@@ -4,8 +4,15 @@
  * PostgreSQL connection pool using pg library
  */
 
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const config = require('./index');
+
+// DATE columns come back exactly as stored, "YYYY-MM-DD" (no time, no zone).
+// Without this, pg builds a local-midnight Date that serialises in UTC as the
+// previous day in IST. DATE[] uses the text[] parser. TIMESTAMPTZ is unchanged
+// (a Date, sent as a full ISO timestamp).
+types.setTypeParser(1082, (value) => value);
+types.setTypeParser(1182, types.getTypeParser(1009));
 
 // Create PostgreSQL connection pool
 const pool = new Pool({

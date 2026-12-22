@@ -331,10 +331,7 @@ const getActionItems = async (req, res) => {
 
     res.json({
       success: true,
-      data: result.rows.map(row => ({
-        ...row,
-        due_date: row.due_date?.toISOString().split('T')[0]
-      }))
+      data: result.rows  // due_date is a DATE: already "YYYY-MM-DD"
     });
 
   } catch (error) {
@@ -393,7 +390,6 @@ const updateActionItem = async (req, res) => {
       success: true,
       data: {
         ...result.rows[0],
-        due_date: result.rows[0].due_date?.toISOString().split('T')[0],
         completed_at: result.rows[0].completed_at?.toISOString().split('T')[0]
       }
     });

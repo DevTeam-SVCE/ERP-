@@ -15,7 +15,12 @@ const EXPORT_COLUMNS = [
   { header: 'Reason', key: 'reason', width: 26 },
 ];
 
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '-');
+// DATE values are "YYYY-MM-DD": build a local date so the day never shifts.
+const formatDate = (value) => {
+  if (!value) return '-';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  return (m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value)).toLocaleDateString();
+};
 
 async function fetchTransfers() {
   const rows = await transferRepository.findAll();
