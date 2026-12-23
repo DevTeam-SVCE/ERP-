@@ -9,6 +9,8 @@ import EmptyState from '../../../components/EmptyState/EmptyState';
 import CustomDropdown from '../../../components/Dropdown/CustomDropdown';
 import ScreenLayout from '../../../navigation/admin/ScreenLayout';
 import ExportMenu from '../../../components/admin/ExportMenu';
+import CsvImportModal from '../../../components/Table/CsvImportModal';
+import CustomButton from '../../../components/Button/CustomButton';
 import { useFaculty } from '../../../hooks/admin/useFaculty';
 import { useDropdown } from '../../../hooks/admin/useDropdowns';
 import { PAGE_SIZE } from '../../../constants';
@@ -27,6 +29,7 @@ const FacultyListScreen = ({ navigation, embedded = false }) => {
   const [filterDeptId, setFilterDeptId]   = useState(undefined);
   const [filterDesig, setFilterDesig]     = useState('');
   const [filterStatus, setFilterStatus]   = useState('');
+  const [importVisible, setImportVisible] = useState(false);
 
   const facultyParams = {
     search: search || undefined,
@@ -65,16 +68,19 @@ const FacultyListScreen = ({ navigation, embedded = false }) => {
             <Text style={styles.title}>Faculty Registry</Text>
             <Text style={styles.subtitle}>Manage all faculty members</Text>
           </View>
-          <ExportMenu
-            entity="faculty"
-            filenameBase="faculty"
-            filters={{
-              search: search || undefined,
-              departmentId: filterDeptId || undefined,
-              designation: filterDesig || undefined,
-              status: filterStatus || undefined,
-            }}
-          />
+          <View style={styles.headerActions}>
+            <ExportMenu
+              entity="faculty"
+              filenameBase="faculty"
+              filters={{
+                search: search || undefined,
+                departmentId: filterDeptId || undefined,
+                designation: filterDesig || undefined,
+                status: filterStatus || undefined,
+              }}
+            />
+            <CustomButton label="Import CSV" variant="outline" onPress={() => setImportVisible(true)} />
+          </View>
         </View>
 
         <View style={styles.searchWrap}>
@@ -139,6 +145,7 @@ const FacultyListScreen = ({ navigation, embedded = false }) => {
           onPress={() => navigation.navigate('AddFaculty')}
         />
       </View>
+      <CsvImportModal kind="faculty" visible={importVisible} onDismiss={() => setImportVisible(false)} />
     </>
   );
 
@@ -157,6 +164,7 @@ const getStyles = (colors) => StyleSheet.create({
     flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, justifyContent: 'space-between', alignItems: 'flex-start',
     padding: spacing.lg, paddingBottom: 0,
   },
+  headerActions:   { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title:           { fontSize: 18, lineHeight: 24, fontWeight: '600', color: colors.textPrimary },
   subtitle:        { ...typography.body, color: colors.textSecondary, marginTop: spacing.xs },
   searchWrap:      { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },

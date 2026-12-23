@@ -718,6 +718,7 @@ async function validateRows(db, kind, rows) {
   };
   const out = rows.map((r, i) => {
     for (const f of REQUIRED[kind]) if (r[f] == null) err(i, f, 'required');
+    if (r.email != null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.email))) err(i, 'email', 'not a valid e-mail address');
     const x = { ...r };
     if (kind === 'students' || kind === 'faculty') {
       x.departmentId = r.departmentCode != null ? L.dept.get(String(r.departmentCode).toUpperCase()) : null;

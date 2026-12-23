@@ -9,6 +9,7 @@ import AppLayout from "../ui/AppLayout";
 import { SampleBanner, Toast } from "../ui/components";
 import { useRouteItems } from "../ui/nav";
 import ModalHost from "./modals";
+import { useNotifications, bellProps } from "../api/notifications";
 
 const SOURCES = [
   ["students", "/students", "Student"], ["complaints", "/complaints", "Complaint"],
@@ -36,7 +37,8 @@ const MORE = [
 ];
 
 export default function Shell() {
-  const { role, toastMsg, data, unread, profile, openModal, markAllRead } = useApp();
+  const { role, toastMsg, data, profile, openModal } = useApp();
+  const notes = useNotifications();
   const { pathname } = useLocation();
   const nav = useNavigate();
   const tabs = useRouteItems(TABS);
@@ -62,15 +64,7 @@ export default function Shell() {
       more={more}
       moreActive={more.some((m) => m.active)}
       search={{ placeholder: "Search students, requests, announcements…", find }}
-      notifications={{
-        sample: true,
-        unread,
-        onMarkAll: markAllRead,
-        footer: { label: "View all notifications", onSelect: () => nav("/notifications") },
-        items: data.notifications.map((n) => ({
-          key: n.id, title: n.title, text: n.meta, when: n.when, unread: n.status === "New", onSelect: () => nav("/notifications"),
-        })),
-      }}
+      notifications={bellProps(notes, () => nav("/notifications"))}
       profile={{
         name: profile.name,
         sub: `CR · ${profile.cls}`,
@@ -83,7 +77,7 @@ export default function Shell() {
         ],
       }}
       onLogout={() => openModal("logout")}
-      banner={<SampleBanner>Dashboard, Requests, Class Announcements and Timetable show live data. Students, Collect Info, Complaints, Teacher Comms, Meetings and Notifications are still sample data.</SampleBanner>}
+      banner={<SampleBanner>Dashboard, Requests, Class Announcements, Timetable and Notifications show live data. Students, Collect Info, Complaints, Teacher Comms and Meetings are still sample data.</SampleBanner>}
     >
       <Outlet />
       <ModalHost />

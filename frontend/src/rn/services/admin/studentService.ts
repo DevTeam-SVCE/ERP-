@@ -12,6 +12,7 @@ const toStudentPayload = (form) => ({
   departmentId: form.departmentId,
   semester: form.semester,
   sectionId: form.sectionId,
+  admissionQuota: form.admissionQuota || null,
 });
 
 export const fetchStudents = async (filters = {}) => {

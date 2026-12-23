@@ -8,6 +8,14 @@ import ScreenLayout from '../../../navigation/admin/ScreenLayout';
 import { useCreateStudent } from '../../../hooks/admin/useStudents';
 import { useTheme } from '../../../context/admin/ThemeContext';
 
+// "Validation failed" alone does not say what to fix: add the backend's per-field reasons.
+const saveError = (err) => {
+  const list = Array.isArray(err?.details) ? err.details : [];
+  const reasons = list.map((d) => d?.message).filter(Boolean);
+  const base = err?.message || 'Failed to save student. Please try again.';
+  return reasons.length ? `${base}: ${[...new Set(reasons)].join('; ')}` : base;
+};
+
 const AddStudentScreen = ({ navigation }) => {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -24,7 +32,7 @@ const AddStudentScreen = ({ navigation }) => {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
       navigation.navigate('StudentDetails', { studentId: created.id });
     } catch (err) {
-      setErrorMessage(err.message || 'Failed to save student. Please try again.');
+      setErrorMessage(saveError(err));
     }
   };
 
@@ -36,7 +44,7 @@ const AddStudentScreen = ({ navigation }) => {
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
       setSuccessMessage(`${created.name} saved. Ready for the next student.`);
     } catch (err) {
-      setErrorMessage(err.message || 'Failed to save student. Please try again.');
+      setErrorMessage(saveError(err));
     } finally {
       setContinuing(false);
     }
@@ -56,7 +64,7 @@ const AddStudentScreen = ({ navigation }) => {
         <Snackbar
           visible={!!errorMessage}
           onDismiss={() => setErrorMessage('')}
-          duration={4000}
+          duration={8000}
           style={{ backgroundColor: colors.danger }}
         >
           {errorMessage}

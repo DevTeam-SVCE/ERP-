@@ -13,7 +13,7 @@ import {
 } from "./lab/LabPages";
 import { LabLiveDashboard, LabLiveInventory, LabLiveIssues } from "./lab/LivePages";
 import { AccountSettings, Help, ListPage, LoggedOut, NotificationPrefs, Profile } from "./pages";
-import { CrAnnouncements, CrDashboard, CrRequests, CrTimetable } from "./cr/LivePages";
+import { CrAnnouncements, CrDashboard, CrNotifications, CrRequests, CrTimetable } from "./cr/LivePages";
 
 const MdPortal = lazy(() => import("./md/MdPortal"));
 const DeanPortal = lazy(() => import("./dean/DeanPortal"));
@@ -129,7 +129,7 @@ export default function App() {
           <Route path="meetings" element={<ListPage page="meetings" />} />
           <Route path="requests" element={<CrRequests />} />
           <Route path="timetable" element={<CrTimetable />} />
-          <Route path="notifications" element={<ListPage page="notifications" />} />
+          <Route path="notifications" element={<CrNotifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<AccountSettings />} />
           <Route path="preferences" element={<NotificationPrefs />} />

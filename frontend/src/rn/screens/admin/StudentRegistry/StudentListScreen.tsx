@@ -264,6 +264,7 @@ const StudentListScreen = ({ navigation, embedded = false }) => {
       </View>
 
       <CsvImportModal
+        kind="students"
         visible={csvModalVisible}
         onDismiss={() => setCsvModalVisible(false)}
         onComplete={() => setSnackbar('Import finished — list refreshed.')}

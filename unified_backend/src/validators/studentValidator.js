@@ -10,6 +10,9 @@
 const { body, query, param } = require('express-validator');
 const { normaliseAcademicYear } = require('../utils/academicYear');
 
+// Same list as the CHECK on students.admission_quota (z_026_admissions_intake.sql).
+const ADMISSION_QUOTAS = ['KCET', 'COMEDK', 'Management', 'NRI', 'SNQ', 'Lateral', 'Other'];
+
 const ACADEMIC_YEAR_MESSAGE = 'Academic year must look like 2026-27 (2026-2027, 2026/27 and 26-27 are accepted)';
 
 /**
@@ -48,6 +51,9 @@ function studentFieldRules({ create }) {
       .isInt({ min: 1, max: 8 }).withMessage('Semester must be between 1 and 8'),
     req('sectionId', 'Section is required').bail()
       .isInt({ min: 1 }).withMessage('Section must be a valid id'),
+    body('admissionQuota')
+      .optional({ values: 'falsy' })
+      .isIn(ADMISSION_QUOTAS).withMessage(`Admission quota must be one of: ${ADMISSION_QUOTAS.join(', ')}`),
   ];
   // libraryId is the PK: required on create. On update it may be sent but must
   // equal the current value (400 LIBRARY_ID_IMMUTABLE, checked in the service

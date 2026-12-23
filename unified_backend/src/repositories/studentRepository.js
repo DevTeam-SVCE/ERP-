@@ -32,6 +32,7 @@ const SELECT_BASE = `
     s.library_id   AS "libraryId",
     s.usn,
     s.academic_year AS "academicYear",
+    s.admission_quota AS "admissionQuota",
     s.status,
     s.semester_id  AS "semesterId",
     sem.semester_number AS "semester",
@@ -204,8 +205,8 @@ async function create(data) {
   await query(
     `INSERT INTO students
        (library_id, name, phone, email, gender, usn, academic_year,
-        program_id, department_id, semester_id, section_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        program_id, department_id, semester_id, section_id, admission_quota)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
     [
       data.libraryId,
       data.name,
@@ -218,6 +219,7 @@ async function create(data) {
       data.departmentId,
       semesterId,
       data.sectionId,
+      data.admissionQuota || null,
     ],
   );
   return findById(data.libraryId);
@@ -279,6 +281,8 @@ async function update(libraryId, data) {
     data.semesterId = semResult.rows[0].semester_id;
   }
 
+  if (data.admissionQuota === '') data.admissionQuota = null; // cleared in the form
+
   const fieldMap = {
     name:         'name',
     phone:        'phone',
@@ -291,6 +295,7 @@ async function update(libraryId, data) {
     semesterId:   'semester_id',
     sectionId:    'section_id',
     status:       'status',
+    admissionQuota: 'admission_quota',
   };
 
   Object.entries(fieldMap).forEach(([key, col]) => {

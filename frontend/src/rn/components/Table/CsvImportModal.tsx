@@ -3,183 +3,158 @@ import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text, Icon } from 'react-native-paper';
 import * as DocumentPicker from 'expo-document-picker';
-import Papa from 'papaparse';
+import { useQueryClient } from '@tanstack/react-query';
 import CustomModal from '../Modal/CustomModal';
 import CustomButton from '../Button/CustomButton';
-import { createStudent } from '../../services/admin/studentService';
+import { IMPORT_TEMPLATES, templateCsv, importFile } from '../../services/admin/importService';
+import { downloadBlob } from '../../utils/admin/downloadBlob';
 import { useTheme } from '../../context/admin/ThemeContext';
 import {
   spacing, typography, radius,
 } from '../../theme';
 
-// Matches exactly what POST /api/students requires (see createStudentRules
-// on the backend) — usn/phone stay optional there too.
-const REQUIRED_FIELDS = ['libraryId', 'name', 'gender', 'academicYear', 'programId', 'departmentId', 'semester', 'sectionId'];
+// Bulk import (students or faculty) through the backend's import endpoint:
+// readable codes (departmentCode ECE, section A) instead of database ids,
+// CSV or Excel, every row checked first, then all rows written or none.
+const LABELS = { students: 'Students', faculty: 'Faculty' };
+const LIST_KEYS = { students: ['students'], faculty: ['faculty'] };
 
-const CsvImportModal = ({ visible, onDismiss, onComplete }) => {
+const rowErrors = (err) => {
+  const list = err?.details?.errors || err?.details?.warnings;
+  return Array.isArray(list) ? list : [];
+};
+
+const CsvImportModal = ({ visible, onDismiss, onComplete, kind = 'students' }) => {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const [fileName, setFileName] = useState('');
-  const [rows, setRows] = useState([]);
-  const [parseError, setParseError] = useState('');
+  const queryClient = useQueryClient();
+  const tpl = IMPORT_TEMPLATES[kind];
+  const label = LABELS[kind] || kind;
+  const [file, setFile] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [results, setResults] = useState(null); // { success, failed: [{row, libraryId, error}] }
+  const [check, setCheck] = useState(null);     // { rows } when the file is valid
+  const [errors, setErrors] = useState([]);     // [{ row, field, message }]
+  const [message, setMessage] = useState('');   // a general error
+  const [done, setDone] = useState(null);       // { created }
 
   const reset = () => {
-    setFileName('');
-    setRows([]);
-    setParseError('');
-    setImporting(false);
-    setProgress({ done: 0, total: 0 });
-    setResults(null);
+    setFile(null); setChecking(false); setImporting(false);
+    setCheck(null); setErrors([]); setMessage(''); setDone(null);
   };
+  const handleClose = () => { reset(); onDismiss(); };
 
-  const handleClose = () => {
-    reset();
-    onDismiss();
+  const downloadTemplate = () => downloadBlob(
+    new Blob([templateCsv(kind)], { type: 'text/csv' }), `${kind}-import-template.csv`,
+  );
+
+  const runCheck = async (f) => {
+    setChecking(true); setCheck(null); setErrors([]); setMessage(''); setDone(null);
+    try {
+      const res = await importFile(kind, f, { dryRun: true });
+      const data = res?.data || {};
+      if (data.errors) setErrors(data.errorList || []);
+      else setCheck({ rows: data.rows });
+    } catch (err) {
+      setErrors(rowErrors(err));
+      setMessage(err?.message || 'Could not check that file.');
+    } finally {
+      setChecking(false);
+    }
   };
 
   const handlePickFile = async () => {
-    setParseError('');
-    setResults(null);
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel', '*/*'],
-        copyToCacheDirectory: true,
-      });
-      if (result.canceled) return;
-
-      const asset = result.assets[0];
-      setFileName(asset.name);
-
-      // On web, expo-document-picker exposes a real browser File on `.file`.
-      // Falling back to fetch(uri) covers native and any web edge case.
-      const text = asset.file
-        ? await asset.file.text()
-        : await (await fetch(asset.uri)).text();
-
-      const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-      if (parsed.errors?.length) {
-        setParseError(parsed.errors[0].message);
-        return;
-      }
-
-      const normalized = parsed.data.map((row) => {
-        const out = {};
-        Object.keys(row).forEach((key) => { out[key.trim()] = String(row[key] ?? '').trim(); });
-        return out;
-      });
-
-      const missingHeaders = REQUIRED_FIELDS.filter((f) => !(f in (normalized[0] || {})));
-      if (missingHeaders.length) {
-        setParseError(`CSV is missing required column(s): ${missingHeaders.join(', ')}`);
-        return;
-      }
-
-      setRows(normalized);
-    } catch (err) {
-      setParseError(err.message || 'Could not read that file.');
-    }
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['.csv', 'text/csv', '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    });
+    if (result.canceled || !result.assets?.length) return;
+    const asset = result.assets[0];
+    const f = asset.file || new File([await (await fetch(asset.uri)).blob()], asset.name);
+    setFile(f);
+    runCheck(f);
   };
 
   const handleImport = async () => {
-    setImporting(true);
-    setProgress({ done: 0, total: rows.length });
-    const failed = [];
-    let success = 0;
-
-    for (let i = 0; i < rows.length; i += 1) {
-      const row = rows[i];
-      try {
-        await createStudent({
-          libraryId: row.libraryId,
-          name: row.name,
-          usn: row.usn || undefined,
-          phone: row.phone || undefined,
-          gender: row.gender,
-          academicYear: row.academicYear,
-          programId: row.programId,
-          departmentId: row.departmentId,
-          semester: row.semester,
-          sectionId: row.sectionId,
-        });
-        success += 1;
-      } catch (err) {
-        // +2: header row consumed the first line, and rows are 1-indexed for humans
-        failed.push({ row: i + 2, libraryId: row.libraryId, error: err.message || 'Failed' });
-      }
-      setProgress({ done: i + 1, total: rows.length });
+    setImporting(true); setMessage('');
+    try {
+      const res = await importFile(kind, file, { dryRun: false });
+      setDone({ created: res?.data?.created ?? res?.data?.rows ?? 0 });
+      LIST_KEYS[kind]?.forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
+      onComplete?.();
+    } catch (err) {
+      setErrors(rowErrors(err));
+      setMessage(err?.message || 'Import failed.');
+    } finally {
+      setImporting(false);
     }
-
-    setResults({ success, failed });
-    setImporting(false);
-    if (success > 0) onComplete?.();
   };
 
   return (
-    <CustomModal visible={visible} onDismiss={handleClose} title="Import Students from CSV">
+    <CustomModal visible={visible} onDismiss={handleClose} title={`Import ${label} (CSV or Excel)`}>
       <Text style={styles.hint}>
-        CSV must include columns: libraryId, name, gender, academicYear, programId, departmentId,
-        semester, sectionId (usn and phone are optional). Program/Department/Section must be the
-        numeric ids used elsewhere in this app.
+        Columns: {tpl.columns.join(', ')}.{'\n'}
+        Required: {tpl.required.join(', ')}.{'\n'}
+        {tpl.notes}
       </Text>
 
-      <CustomButton
-        label={fileName || 'Choose CSV File'}
-        variant="outline"
-        onPress={handlePickFile}
-        style={styles.pickBtn}
-      />
+      <View style={styles.buttonRow}>
+        <CustomButton label="Download template" variant="text" onPress={downloadTemplate} />
+        <CustomButton
+          label={file ? `Change file (${file.name})` : 'Choose CSV / Excel file'}
+          variant="outline"
+          onPress={handlePickFile}
+          disabled={checking || importing}
+        />
+      </View>
 
-      {!!parseError && (
+      {checking && <Text style={styles.progressText}>Checking the file…</Text>}
+
+      {!!message && (
         <View style={styles.errorRow}>
           <Icon source="alert-circle-outline" size={16} color={colors.danger} />
-          <Text style={styles.errorText}>{parseError}</Text>
+          <Text style={styles.errorText}>{message}</Text>
         </View>
       )}
 
-      {rows.length > 0 && !results && (
-        <View style={styles.previewBox}>
-          <Text style={styles.previewText}>{rows.length} row(s) ready to import.</Text>
-        </View>
-      )}
-
-      {importing && (
-        <Text style={styles.progressText}>Importing {progress.done} / {progress.total}...</Text>
-      )}
-
-      {results && (
+      {errors.length > 0 && (
         <View style={styles.resultsBox}>
-          <Text style={styles.resultsSuccess}>{results.success} student(s) imported successfully.</Text>
-          {results.failed.length > 0 && (
-            <>
-              <Text style={styles.resultsFailedTitle}>{results.failed.length} row(s) failed:</Text>
-              {results.failed.slice(0, 8).map((f) => (
-                <Text key={f.row} style={styles.resultsFailedRow}>
-                  Row {f.row} ({f.libraryId || '—'}): {f.error}
-                </Text>
-              ))}
-              {results.failed.length > 8 && (
-                <Text style={styles.resultsFailedRow}>...and {results.failed.length - 8} more</Text>
-              )}
-            </>
+          <Text style={styles.resultsFailedTitle}>
+            Fix these {errors.length} problem(s) and choose the file again — nothing was imported:
+          </Text>
+          {errors.slice(0, 12).map((e, i) => (
+            <Text key={`${e.row}-${e.field}-${i}`} style={styles.resultsFailedRow}>
+              Row {e.row}{e.field ? ` · ${e.field}` : ''}: {e.message}
+            </Text>
+          ))}
+          {errors.length > 12 && (
+            <Text style={styles.resultsFailedRow}>…and {errors.length - 12} more</Text>
           )}
         </View>
       )}
 
-      {rows.length > 0 && !results && (
+      {check && !done && (
+        <View style={styles.previewBox}>
+          <Text style={styles.previewText}>{check.rows} row(s) checked — no problems. Ready to import.</Text>
+        </View>
+      )}
+
+      {done && (
+        <View style={styles.resultsBox}>
+          <Text style={styles.resultsSuccess}>{done.created} {label.toLowerCase()} imported.</Text>
+        </View>
+      )}
+
+      {check && !done && (
         <CustomButton
-          label={`Import ${rows.length} Student(s)`}
+          label={`Import ${check.rows} ${label}`}
           onPress={handleImport}
           loading={importing}
           style={styles.importBtn}
         />
       )}
 
-      {results && (
-        <CustomButton label="Done" onPress={handleClose} style={styles.importBtn} />
-      )}
+      {done && <CustomButton label="Done" onPress={handleClose} style={styles.importBtn} />}
     </CustomModal>
   );
 };
@@ -188,9 +163,11 @@ const getStyles = (colors) => StyleSheet.create({
   hint: {
     ...typography.caption, color: colors.textSecondary, marginBottom: spacing.md, lineHeight: 17,
   },
-  pickBtn: { marginBottom: spacing.sm },
+  buttonRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm,
+  },
   errorRow: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginBottom: spacing.md,
+    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginBottom: spacing.sm,
   },
   errorText: { ...typography.caption, color: colors.danger, flex: 1 },
   previewBox: {

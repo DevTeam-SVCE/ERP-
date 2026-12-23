@@ -157,7 +157,8 @@ const errorHandler = (err, req, res, next) => {
     }
   } else if (statusCode >= 400 && config.env === 'development') {
     // Log client errors in development
-    logger.warn(`${statusCode} - ${message}`, {
+    // details in the line itself: the console format leaves out the metadata
+    logger.warn(`${statusCode} - ${message}${details ? ` ${JSON.stringify(details).slice(0, 500)}` : ''}`, {
       url: req.originalUrl,
       method: req.method,
       error: err.message,

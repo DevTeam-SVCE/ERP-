@@ -17,7 +17,7 @@ interface ExportMenuProps {
   filenameBase: string;
 }
 
-// Small "Export" button + Excel/PDF picker, reused by all three registry
+// Small "Export" button + Excel/CSV/PDF picker, reused by all three registry
 // tabs so each exports against its own current filters instead of needing a
 // separate "Download Data" screen.
 export default function ExportMenu({ entity, filters, filenameBase }: ExportMenuProps) {
@@ -26,7 +26,7 @@ export default function ExportMenu({ entity, filters, filenameBase }: ExportMenu
   const [open, setOpen] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
 
-  const handleExport = async (format: 'excel' | 'pdf') => {
+  const handleExport = async (format: 'excel' | 'csv' | 'pdf') => {
     setOpen(false);
     setDownloadingFormat(format);
     try {
@@ -38,7 +38,7 @@ export default function ExportMenu({ entity, filters, filenameBase }: ExportMenu
         return;
       }
       const blob = await downloadExport(entity, filters, format);
-      const ext = format === 'pdf' ? 'pdf' : 'xlsx';
+      const ext = { pdf: 'pdf', csv: 'csv', excel: 'xlsx' }[format];
       await downloadBlob(blob, `${filenameBase}.${ext}`);
     } catch (err: any) {
       showError('Export failed', err?.message || 'Could not generate the file. Please try again.');
@@ -73,6 +73,10 @@ export default function ExportMenu({ entity, filters, filenameBase }: ExportMenu
           <TouchableOpacity style={styles.option} onPress={() => handleExport('excel')} activeOpacity={0.7}>
             <Text style={styles.optionIcon}>📊</Text>
             <Text style={[styles.optionText, { color: colors.textPrimary }]}>Microsoft Excel (.xlsx)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.option} onPress={() => handleExport('csv')} activeOpacity={0.7}>
+            <Text style={styles.optionIcon}>🧾</Text>
+            <Text style={[styles.optionText, { color: colors.textPrimary }]}>CSV (.csv)</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.option} onPress={() => handleExport('pdf')} activeOpacity={0.7}>
             <Text style={styles.optionIcon}>📄</Text>

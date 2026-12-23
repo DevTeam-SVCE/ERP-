@@ -58,6 +58,14 @@ const exportData = asyncHandler(async (req, res) => {
     return;
   }
 
+  if (format === 'csv') {
+    const csv = await exportService.buildCsvBuffer(entity, filters);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filenameBase}.csv"`);
+    res.send(csv);
+    return;
+  }
+
   const buffer = await exportService.buildExcelBuffer(entity, filters);
   res.setHeader(
     'Content-Type',

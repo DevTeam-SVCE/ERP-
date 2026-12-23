@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Text, Icon } from 'react-native-paper';
@@ -24,7 +24,7 @@ const DEFAULTS = {
   sectionId: undefined,
   libraryId: '',
   usn: '',
-  admissionCategory: undefined,
+  admissionQuota: undefined,
   rank: '',
 };
 
@@ -42,13 +42,24 @@ const generateYearOptions = () => {
   return years;
 };
 
-// Admission categories
+// Admission quotas: the values the backend stores (students.admission_quota)
 const ADMISSION_CATEGORIES = [
-  { id: 'CET', name: 'CET' },
+  { id: 'KCET', name: 'KCET (CET)' },
   { id: 'COMEDK', name: 'COMEDK' },
-  { id: 'AICTE', name: 'AICTE' },
   { id: 'Management', name: 'Management' },
+  { id: 'NRI', name: 'NRI' },
+  { id: 'SNQ', name: 'SNQ' },
+  { id: 'Lateral', name: 'Lateral entry' },
+  { id: 'Other', name: 'Other' },
 ];
+
+// Field names for the "fix these fields" message under the buttons.
+const FIELD_LABELS = {
+  name: 'Name', gender: 'Gender', phone: 'Phone', academicYearFrom: 'Academic Year From',
+  academicYearTo: 'Academic Year To', programId: 'Program', admissionQuota: 'Admission Category',
+  rank: 'Rank', departmentId: 'Department', semester: 'Semester', sectionId: 'Section',
+  libraryId: 'Library ID', usn: 'USN',
+};
 
 const IconBadge = ({ name }) => {
   const { colors } = useTheme();
@@ -96,6 +107,14 @@ const StudentForm = ({
     }
   }, [initialValues, reset]);
 
+  // An academic year is two consecutive years (2025-26): "To" follows "From".
+  useEffect(() => {
+    if (academicYearFrom) {
+      const next = String(Number(academicYearFrom) + 1);
+      if (academicYearTo !== next) setValue('academicYearTo', next, { shouldValidate: !!academicYearTo });
+    }
+  }, [academicYearFrom]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Combine academicYearFrom and academicYearTo into academicYear before submission
   useEffect(() => {
     if (academicYearFrom && academicYearTo) {
@@ -109,10 +128,19 @@ const StudentForm = ({
     if (initialValues) reset(initialValues);
   }, [initialValues, reset]);
 
+  // A failed check used to do nothing visible (the message sat under a field
+  // that could be off screen): list the fields to fix next to the buttons.
+  const [invalidSummary, setInvalidSummary] = useState('');
+  const onInvalid = (errs) => {
+    const names = Object.keys(errs).map((k) => FIELD_LABELS[k] || k);
+    setInvalidSummary(names.length ? `Please fill in or fix: ${names.join(', ')}.` : '');
+  };
+  const submit = handleSubmit((data) => { setInvalidSummary(''); return onSubmit(data); }, onInvalid);
   const handleSaveAndContinue = handleSubmit(async (data) => {
+    setInvalidSummary('');
     await onSaveAndContinue(data);
     reset(DEFAULTS); // clear the form so the next student can be entered right away
-  });
+  }, onInvalid);
 
   const { data: programs = [], isLoading: loadingPrograms } = useDropdown('program');
   const { data: departments = [], isLoading: loadingDepartments } = useDropdown('department');
@@ -241,14 +269,16 @@ const StudentForm = ({
                 required: 'Academic year (to) is required',
                 validate: (value) => {
                   if (!academicYearFrom || !value) return true;
-                  return Number(value) > Number(academicYearFrom) || '"To" year must be after "From" year';
+                  return Number(value) === Number(academicYearFrom) + 1 || '"To" must be the year after "From" (e.g. 2025 → 2026)';
                 },
               }}
               render={({ field }) => (
                 <CustomDropdown
                   label="Academic Year To"
                   value={field.value}
-                  options={generateYearOptions().filter(y => !academicYearFrom || Number(y.id) > Number(academicYearFrom))}
+                  options={academicYearFrom
+                    ? [{ id: String(Number(academicYearFrom) + 1), name: String(Number(academicYearFrom) + 1) }]
+                    : generateYearOptions()}
                   onSelect={field.onChange}
                   error={errors.academicYearTo?.message}
                 />
@@ -282,15 +312,15 @@ const StudentForm = ({
           <View style={styles.col}>
             <Controller
               control={control}
-              name="admissionCategory"
-              rules={{ required: 'Admission category is required' }}
+              name="admissionQuota"
+              rules={{ required: initialValues ? false : 'Admission category is required' }}
               render={({ field }) => (
                 <CustomDropdown
                   label="Admission Category"
                   value={field.value}
                   options={ADMISSION_CATEGORIES}
                   onSelect={field.onChange}
-                  error={errors.admissionCategory?.message}
+                  error={errors.admissionQuota?.message}
                 />
               )}
             />
@@ -410,6 +440,9 @@ const StudentForm = ({
         />
       </InfoCard>
 
+      {!!invalidSummary && Object.keys(errors).length > 0 && (
+        <Text style={styles.invalidSummary}>{invalidSummary}</Text>
+      )}
       <View style={styles.actions}>
         <CustomButton label="Cancel" variant="text" onPress={onCancel} />
         {onSaveAndContinue && (
@@ -422,7 +455,7 @@ const StudentForm = ({
         )}
         <CustomButton
           label={submitLabel}
-          onPress={handleSubmit(onSubmit)}
+          onPress={submit}
           loading={submitting}
           style={styles.submitButton}
         />
@@ -484,6 +517,12 @@ const getStyles = (colors) => StyleSheet.create({
   },
   submitButton: {
     minWidth: 180,
+  },
+  invalidSummary: {
+    ...typography.body,
+    color: colors.danger,
+    textAlign: 'right',
+    marginTop: spacing.md,
   },
 });
 

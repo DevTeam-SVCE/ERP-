@@ -5,7 +5,8 @@ import AppLayout from '../ui/AppLayout'
 import { Toast, useToast } from '../ui/components'
 import { AppContext, go } from './components/ui.jsx'
 import { modules } from './components/modules.js'
-import { assignments as initialAssignments, notifications } from './data.js'
+import { assignments as initialAssignments } from './data.js'
+import { useNotifications, bellProps } from '../api/notifications'
 import Dashboard from './pages/Dashboard.jsx'
 import ActivityLog from './pages/ActivityLog.jsx'
 import Schedule from './pages/Schedule.jsx'
@@ -70,6 +71,7 @@ function Portal({ onSignOut }) {
   const current = pages[page] ? page : 'dashboard'
   const onTab = TABS.some(([id]) => id === current)
 
+  const notes = useNotifications()
   const nav = TABS.map(([id, label, icon, short]) => ({ key: id, label, short, icon, active: current === id, onSelect: () => go(id) }))
   const more = modules.map(({ label, path, icon }) => ({
     key: label, label, icon, active: !onTab && !path.includes('/') && path === current, onSelect: () => go(path),
@@ -90,12 +92,7 @@ function Portal({ onSignOut }) {
         more={more}
         moreActive={!onTab}
         search={{ placeholder: 'Search for subjects, notices, documents…', find }}
-        notifications={{
-          sample: true,
-          unread: 0,
-          items: notifications.map(([title, when]) => ({ key: title, title, when, unread: false, onSelect: () => go('events/notifications') })),
-          footer: { label: 'Open notifications', onSelect: () => go('events/notifications') },
-        }}
+        notifications={bellProps(notes, () => go('events/notifications'))}
         profile={{
           name: me?.name || '…',
           sub: me ? `${me.department} · ${ordinal(me.semester)} Sem` : '',

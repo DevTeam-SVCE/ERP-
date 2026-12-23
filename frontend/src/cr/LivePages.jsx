@@ -2,7 +2,7 @@
 // /cr/announcements and POST /cr/requests (a class request; the server fills
 // the section from the CR role). The other CR screens (directory,
 // collections, complaints, teacher messages, meetings) have no endpoint and
-// stay sample data.
+// stay sample data. Notifications: GET /student/notifications (a CR is a student).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, ClipboardList, Megaphone, Plus, Users } from "lucide-react";
@@ -11,6 +11,7 @@ import { Card, PageHead } from "../components/ui";
 import { Live, fmtDate, num, useApi } from "../api/live";
 import { api } from "../api/client";
 import { Button, Modal, SampleTag, Select, Input, Textarea } from "../ui/components";
+import { useNotifications, NotificationList } from "../api/notifications";
 
 const STATUS = { pending: "Pending", under_review: "Under review", approved: "Approved", rejected: "Rejected", withdrawn: "Withdrawn", escalated: "Escalated", forwarded: "Forwarded" };
 const label = (s) => STATUS[s] || String(s || "").replace(/_/g, " ");
@@ -218,6 +219,18 @@ export function CrTimetable() {
             </div>
           )}
         </Live>
+      </Card>
+    </>
+  );
+}
+
+export function CrNotifications() {
+  const n = useNotifications(100);
+  return (
+    <>
+      <PageHead title="Notifications" sub="Updates for you from the college, your HOD and your teachers." />
+      <Card title="All notifications" sub="Newest first">
+        <NotificationList n={n} />
       </Card>
     </>
   );

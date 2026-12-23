@@ -1,13 +1,15 @@
 import { CalendarDays, MapPin, CalendarPlus, Users, Code, Bell, MessageSquare, Star, Landmark, ThumbsUp, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Page, Tabs, Card, Btn, LinkBtn, Modal, useApp } from '../components/ui.jsx'
-import { events, notifications } from '../data.js'
+import { events } from '../data.js'
+import { useNotifications, NotificationList } from '../../api/notifications'
 
 const icons = { star: CalendarPlus, users: Users, code: Code }
 const types = [['Subject Feedback', Star], ['Facility Feedback', Landmark], ['Overall Feedback', ThumbsUp]]
 
 export default function Events({ tab = 'events' }) {
   const { demo } = useApp()
+  const notes = useNotifications(100)
   const [form, setForm] = useState(null) // selected feedback type
   const [registered, setRegistered] = useState([])
 
@@ -32,10 +34,8 @@ export default function Events({ tab = 'events' }) {
   )
   const noticeCard = (
     <Card>
-      <h2>Notifications <LinkBtn to="events/notifications">View All Notifications</LinkBtn></h2>
-      {notifications.map(([t, time]) => (
-        <div className="event" key={t}><span className="square"><Bell /></span><div><b>{t}</b><small>{time}</small></div></div>
-      ))}
+      <h2>Notifications</h2>
+      <NotificationList n={notes} />
     </Card>
   )
   const feedbackCard = (

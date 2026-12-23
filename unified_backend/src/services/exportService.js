@@ -97,6 +97,20 @@ async function buildExcelBuffer(entityKey, filters) {
   return workbook.xlsx.writeBuffer();
 }
 
+/** Same columns as the Excel sheet, as CSV (UTF-8 with BOM so Excel shows non-ASCII names correctly). */
+async function buildCsvBuffer(entityKey, filters) {
+  const entity = ENTITIES[entityKey];
+  const rows = await entity.fetch(filters);
+  const cell = (v) => {
+    if (v === null || v === undefined) return '';
+    const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [entity.columns.map((c) => cell(c.header)).join(',')];
+  rows.forEach((row) => lines.push(entity.columns.map((c) => cell(row[c.key])).join(',')));
+  return Buffer.from(`\uFEFF${lines.join('\r\n')}\r\n`, 'utf8');
+}
+
 function buildPdfStream(entityKey, filters, res) {
   const entity = ENTITIES[entityKey];
   return entity.fetch(filters).then((rows) => {
@@ -141,5 +155,5 @@ function buildPdfStream(entityKey, filters, res) {
 }
 
 module.exports = {
-  ENTITIES, preview, buildExcelBuffer, buildPdfStream,
+  ENTITIES, preview, buildExcelBuffer, buildCsvBuffer, buildPdfStream,
 };

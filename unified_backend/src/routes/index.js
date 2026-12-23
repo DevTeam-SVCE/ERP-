@@ -99,6 +99,10 @@ router.use('/dropdown', access({ roles: STAFF }), dropdownRoutes);  // was publi
 router.use('/transfer', access({ roles: ADMIN }), transferRoutes);
 router.use('/export', access({ roles: ADMIN }), exportRoutes);
 router.use('/audit-logs', access({ roles: STAFF }), auditRoutes);
+// The current academic year is read by every portal (the lab portal and fee
+// screens show it); changing it, and every other setting, stays admin-only.
+router.get('/settings/academic-year', access.authenticated(),
+  require('../middleware/authenticate').authenticate, require('../controllers/settings.controller').getAcademicYear);
 router.use('/settings', access({ roles: ADMIN }), settingsRoutes);
 router.use('/admin-users', access({ roles: ADMIN }), adminUsersRoutes);
 router.use('/analytics', access({ roles: STAFF }), analyticsRoutes);
