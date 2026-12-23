@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart3, Bell, Briefcase, Building2, CheckSquare, FileText, GraduationCap, Home, ShieldCheck, User, UserPen, Users } from "lucide-react";
 import "./md.css";
 import AppLayout from "../ui/AppLayout";
-import { SampleBanner, SampleTag, Toast, useToast, sampleOnly } from "../ui/components";
+import { PageHead, SampleTag, StatCard, Toast, useToast, sampleOnly } from "../ui/components";
 import { Live, NoRecords, inrShort, num, useApi } from "../api/live";
 import { useApp } from "../store";
 import { useTheme } from "../theme";
@@ -132,6 +132,13 @@ const CATALOGUE = [
   ["PDF", "Placement outcomes", "5 pages · Updated 18 Nov"], ["XLSX", "Compliance tracker", "3 sheets · Updated 16 Nov"],
 ];
 
+// "More" panel groups; pages still on sample data carry the badge.
+const MORE_GROUPS = [
+  { title: "Decisions", items: ["approvals", "reminders"] },
+  { title: "Institution", items: ["oversight", "compliance", "placements"] },
+  { title: "Reports", items: ["reports"] },
+];
+const SAMPLE_PAGES = ["approvals", "reminders", "oversight", "compliance", "reports"];
 const NAV = [["dashboard", "Dashboard", "home"], ["fees", "Fees", "brief"], ["admissions", "Admissions", "users"], ["results", "Results", "chart"], ["more", "More", "dots"]];
 const NAV_ACTIVE = { dashboard: "dashboard", fees: "fees", admissions: "admissions", results: "results" };
 
@@ -168,27 +175,15 @@ const Btn = ({ kind = "sand", className = "", children, ...p }) => (
   <button className={`btn ${kind} ${className}`} {...p}>{children}</button>
 );
 
-function Title({ eyebrow, title, sub, right }) {
-  return (
-    <div className="title-row">
-      <div className={eyebrow ? "title plain" : "title"}>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </div>
-      {right}
-    </div>
-  );
-}
+// Shared page title (src/ui/components PageHead): accent line, title, subtitle.
+// `sample`: the page is not connected to the backend yet.
+const Title = ({ eyebrow, title, sub, right, sample }) => <PageHead eyebrow={eyebrow} title={title} sub={sub} actions={right} sample={sample} />;
 
+// Shared stat cards; the selected one is outlined.
 function Stat4({ items, active, setActive }) {
   return (
-    <div className="stats4">
-      {items.map(([l, v], i) => (
-        <button key={l} className={`mstat ${active === i ? "on" : ""}`} onClick={() => setActive(i)}>
-          <span>{l}</span><strong>{v}</strong>
-        </button>
-      ))}
+    <div className="ui-stats">
+      {items.map(([l, v], i) => <StatCard key={l} label={l} value={v} active={active === i} onClick={() => setActive(i)} />)}
     </div>
   );
 }
@@ -386,26 +381,33 @@ function Dashboard({ x }) {
   const q = x.md.dash;
   return (
     <>
-      <Title title={`Welcome back, ${x.name}`} sub="Your institution overview, performance and priorities." />
+      <Title title={`Welcome back, ${x.name}`} sub="Your institution overview, performance and priorities."
+        right={<>
+          <Btn onClick={x.openPhone}><Ico n="phone" s={16} /> Phone preview <SampleTag /></Btn>
+          <Btn onClick={() => x.go("reminders")}>Reminders</Btn>
+        </>} />
+      <Live q={q} what="Loading institution figures…">
+        {(d) => {
+          const h = d.headline || {};
+          return (
+            <div className="ui-stats">
+              <StatCard label={h.results?.label || d.labels?.passPercent} value={showPct(h.results?.passPercent)} onClick={() => x.go("results")}
+                note={h.results?.appeared ? `${h.results.appeared} students appeared · AY ${d.academicYear}` : `No published results for AY ${d.academicYear} yet`} />
+              <StatCard label="Seats filled" value={showPct(h.intake?.fillPercent)} onClick={() => x.go("admissions")}
+                note={h.intake?.sanctioned ? `${h.intake.filled} of ${h.intake.sanctioned} sanctioned seats` : "No sanctioned intake recorded yet"} />
+              <StatCard label="Fee collection" value={showPct(h.fees?.collectionPercent)} onClick={() => x.go("fees")}
+                note={Number(h.fees?.demanded) ? `${inrShort(h.fees.collected)} of ${inrShort(h.fees.demanded)}` : "No fee demands recorded yet"} />
+            </div>
+          );
+        }}
+      </Live>
+
       <section className="banner">
         <div className="eyebrow c">INSTITUTIONAL UPDATE <SampleTag /></div>
         <strong>{u.banner}</strong>
         <div className="dots">{UPDATES.map((_, i) => <button key={i} className={i === slide ? "on" : ""} onClick={() => setSlide(i)} aria-label={`Update ${i + 1}`} />)}</div>
         <button className="btn white view" onClick={() => x.setModal({ k: "update", u })}>View update</button>
       </section>
-
-      <Live q={q} what="Loading institution figures…">
-        {(d) => {
-          const h = d.headline || {};
-          return (
-            <div className="stats3">
-              <button className="card kpi on" onClick={() => x.go("results")}><span>{h.results?.label || d.labels?.passPercent}</span><strong>{showPct(h.results?.passPercent)}</strong><small>{h.results?.appeared ? `${h.results.appeared} students appeared • AY ${d.academicYear}` : `No published results for AY ${d.academicYear} yet`}</small></button>
-              <button className="card kpi" onClick={() => x.go("admissions")}><span>Seats filled</span><strong>{showPct(h.intake?.fillPercent)}</strong><small>{h.intake?.sanctioned ? `${h.intake.filled} of ${h.intake.sanctioned} sanctioned seats` : 'No sanctioned intake recorded yet'}</small></button>
-              <button className="card kpi" onClick={() => x.go("fees")}><span>Fee collection</span><strong>{showPct(h.fees?.collectionPercent)}</strong><small>{Number(h.fees?.demanded) ? `${inrShort(h.fees.collected)} of ${inrShort(h.fees.demanded)}` : 'No fee demands recorded yet'}</small></button>
-            </div>
-          );
-        }}
-      </Live>
 
       <div className="dash-grid">
         <section className="card">
@@ -661,7 +663,7 @@ function Reminders({ x }) {
   const tabs = [["active", "ALL ACTIVE"], ["overdue", "OVERDUE"], ["completed", "COMPLETED"]];
   return (
     <>
-      <Title title="Reminders" sub="Track leadership priorities, decisions and follow-ups in one place." right={<Btn kind="coral" className="addbtn" onClick={() => x.setModal({ k: "addReminder" })}>Add reminder</Btn>} />
+      <Title sample title="Reminders" sub="Track leadership priorities, decisions and follow-ups in one place." right={<Btn kind="coral" className="addbtn" onClick={() => x.setModal({ k: "addReminder" })}>Add reminder</Btn>} />
       <div className="rtabs">
         {tabs.map(([k, l]) => (
           <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><span>{l}</span><b>{count(k)}</b></button>
@@ -686,7 +688,7 @@ function Reminders({ x }) {
 function Approvals({ x }) {
   return (
     <>
-      <Title eyebrow="MD WORKSPACE / DECISIONS" title="Institutional Approvals" sub="Review high-impact decisions, delegated requests and institutional sign-offs." />
+      <Title sample eyebrow="MD WORKSPACE / DECISIONS" title="Institutional Approvals" sub="Review high-impact decisions, delegated requests and institutional sign-offs." />
       <div className="strip">
         {[[String(x.pending).padStart(2, "0"), "Pending decisions"], [String(x.high).padStart(2, "0"), "High priority"], [String(x.awaiting).padStart(2, "0"), "Awaiting review"], [String(x.approved), "Approved this month"]].map(([n, l]) => (
           <div key={l}><strong>{n}</strong><span>{l}</span></div>
@@ -697,6 +699,7 @@ function Approvals({ x }) {
           <div><h2 className="h-md">Decision queue</h2><p className="muted s13">{x.queue.length} requests · High priority first</p></div>
           <Btn onClick={() => x.setModal({ k: "preview" })}>Preview queue export</Btn>
         </div>
+        <div className="ui-scroll-x">
         <table className="q">
           <thead><tr><th>REQUEST</th><th>OWNING OFFICE</th><th>PRIORITY</th><th>STATUS</th><th>DECISION ACTIONS</th></tr></thead>
           <tbody>
@@ -717,6 +720,7 @@ function Approvals({ x }) {
             })}
           </tbody>
         </table>
+        </div>
       </section>
       <div className="row-between qw">
         <strong>Queue-wide actions</strong>
@@ -734,7 +738,7 @@ function Oversight({ x }) {
   const [a, setA] = useState(-1);
   return (
     <>
-      <Title eyebrow="MD WORKSPACE / PROGRAMMES" title="Department Oversight" sub="Monitor programme health, leadership actions and institution-wide performance." />
+      <Title sample eyebrow="MD WORKSPACE / PROGRAMMES" title="Department Oversight" sub="Monitor programme health, leadership actions and institution-wide performance." />
       <div className="strip">
         {[["08", "Programmes"], ["06", "On track"], ["02", "Needs attention"], ["07", "Open actions"]].map(([n, l]) => <div key={l}><strong>{n}</strong><span>{l}</span></div>)}
       </div>
@@ -775,7 +779,7 @@ function Oversight({ x }) {
 function Compliance({ x }) {
   return (
     <>
-      <Title eyebrow="MD WORKSPACE / COMPLIANCE" title="Compliance & Accreditation" sub="Track statutory submissions, accreditation evidence and institutional readiness." />
+      <Title sample eyebrow="MD WORKSPACE / COMPLIANCE" title="Compliance & Accreditation" sub="Track statutory submissions, accreditation evidence and institutional readiness." />
       <div className="comp">
         <section className="evid">
           <div className="eyebrow">EVIDENCE READINESS</div>
@@ -825,7 +829,7 @@ function Compliance({ x }) {
 function Reports({ x }) {
   return (
     <>
-      <Title eyebrow="MD WORKSPACE / REPORTS" title="Institutional Reports" sub="Generate leadership-ready summaries for governance and review meetings." />
+      <Title sample eyebrow="MD WORKSPACE / REPORTS" title="Institutional Reports" sub="Generate leadership-ready summaries for governance and review meetings." />
       <div className="rep">
         <section className="feat">
           <div className="eyebrow">FEATURED · BOARD PACK</div>
@@ -983,7 +987,7 @@ export default function MdPortal({ onSignOut }) {
   };
 
   const x = {
-    go, setModal, md, name, reminders, complete, queue, decide,
+    go, setModal, md, name, openPhone: () => setPhone(true), reminders, complete, queue, decide,
     pending: counts.pending, high: counts.high, awaiting: counts.awaiting, approved: counts.approved,
     openReview: (name, cb) => setModal({ k: "review", name, cb }),
     openClarify: (name) => setModal({ k: "clarify", name }),
@@ -996,7 +1000,13 @@ export default function MdPortal({ onSignOut }) {
   const Page = pages[page];
 
   const navItem = ([k, l, i]) => ({ key: k, label: l, icon: LUCIDE[i], active: navOn === k, onSelect: () => go(k) });
-  const moreItems = MODULES.map(([t, to]) => ({ key: to, label: t, icon: LUCIDE[to], active: page === to, onSelect: () => go(to) }));
+  const moreItems = MORE_GROUPS.map((g) => ({
+    title: g.title,
+    items: g.items.map((to) => {
+      const [t] = MODULES.find(([, k]) => k === to);
+      return { key: to, label: t, icon: LUCIDE[to], tag: SAMPLE_PAGES.includes(to) ? "Sample" : undefined, active: page === to, onSelect: () => go(to) };
+    }),
+  }));
   const find = (q) => {
     const t = q.toLowerCase();
     return [...NAV.filter(([k]) => k !== "more").map(([k, l]) => [l, k]), ...MODULES]
@@ -1029,16 +1039,8 @@ export default function MdPortal({ onSignOut }) {
         ],
       }}
       onLogout={() => setModal({ k: "signout" })}
-      banner={<SampleBanner>Dashboard figures, Admissions, Fees, Results and Placements show live totals. Updates, the leadership schedule, Approvals, Reminders, Oversight, Compliance, Reports and the phone preview are still sample data.</SampleBanner>}
     >
     <div className="mp">
-      {page === "dashboard" && (
-        <div className="page-tools">
-          <button className="phone-btn" onClick={() => setPhone(true)}><Ico n="phone" s={18} /> Phone preview</button>
-          <button className="phone-btn" onClick={() => go("reminders")}>Reminders</button>
-          <button className="phone-btn" onClick={() => setModal({ k: "more" })}>Explore modules</button>
-        </div>
-      )}
       <Page x={x} />
 
       {/* ---------- profile drawer ---------- */}

@@ -154,10 +154,10 @@ const FacultyListScreen = ({ navigation, embedded = false }) => {
 const getStyles = (colors) => StyleSheet.create({
   container:       { flex: 1, backgroundColor: colors.background },
   header:          {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
+    flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, justifyContent: 'space-between', alignItems: 'flex-start',
     padding: spacing.lg, paddingBottom: 0,
   },
-  title:           { ...typography.h1, color: colors.textPrimary },
+  title:           { fontSize: 18, lineHeight: 24, fontWeight: '600', color: colors.textPrimary },
   subtitle:        { ...typography.body, color: colors.textSecondary, marginTop: spacing.xs },
   searchWrap:      { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   paginationRow: {

@@ -10,11 +10,12 @@ import {
   spacing, typography, radius, shadows,
 } from '../../../theme';
 
+// Chart colours come from the theme's chart palette.
 const PALETTE = {
-  blue: 'var(--accent)',
-  teal: 'var(--info)',
-  violet: 'var(--info)',
-  amber: 'var(--hot)',
+  blue: 'var(--chart-1)',
+  teal: 'var(--chart-4)',
+  violet: 'var(--chart-3)',
+  amber: 'var(--chart-2)',
   rose: 'var(--danger)',
   slate: 'var(--muted)',
   green: 'var(--ok)',
@@ -90,7 +91,7 @@ const ChartCard = ({
         <Text style={styles.chartTitle}>{title}</Text>
         {subtitle ? <Text style={styles.chartSubtitle}>{subtitle}</Text> : null}
       </View>
-      <Icon source={icon} size={22} color={iconColor} />
+      <Icon source={icon} size={22} color="var(--muted)" />
     </View>
     {children}
   </View>
@@ -136,8 +137,6 @@ const AnalyticsScreen = ({ navigation }) => {
   return (
     <ScreenLayout navigation={navigation} activeScreen="Analytics">
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>Analytics</Text>
-        <Text style={styles.pageSubtitle}>A read-only view across everything the registry, faculty, staff and meeting records already hold.</Text>
 
         {/* Quick stats */}
         <View style={styles.statsRow}>

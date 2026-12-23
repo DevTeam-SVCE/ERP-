@@ -125,7 +125,7 @@ const GlobalSearch = () => {
 };
 
 const getStyles = (colors) => StyleSheet.create({
-  wrap: { width: 320, position: 'relative' },
+  wrap: { width: '100%', maxWidth: 560, position: 'relative' }, // wide enough for the whole placeholder
   input: { height: 40, backgroundColor: colors.surface },
   dropdown: {
     position: 'absolute',

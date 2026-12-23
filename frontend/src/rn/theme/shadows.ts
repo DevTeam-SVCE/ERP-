@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 // app spends most of its life).
 export const shadows = {
   soft: Platform.select({
-    web: { boxShadow: '0 1px 2px var(--shadow-color), 0 4px 14px var(--shadow-color)' },
+    web: { boxShadow: 'var(--shadow-sm)' }, // one light card shadow (theme.css)
     default: {
       shadowColor: 'var(--shadow-color)',
       shadowOffset: { width: 0, height: 2 },
@@ -16,7 +16,7 @@ export const shadows = {
     },
   }),
   card: Platform.select({
-    web: { boxShadow: '0 1px 2px var(--shadow-color), 0 10px 28px var(--shadow-color)' },
+    web: { boxShadow: 'var(--shadow)' },
     default: {
       shadowColor: 'var(--shadow-color)',
       shadowOffset: { width: 0, height: 6 },

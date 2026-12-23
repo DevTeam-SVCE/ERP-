@@ -4,10 +4,8 @@ import {
   View, ScrollView, StyleSheet, Platform, TouchableOpacity, Modal, Pressable,
 } from 'react-native';
 import { Text, Icon } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import ScreenLayout from '../../../navigation/admin/ScreenLayout';
 import GlobalSearch from '../../../components/GlobalSearch/GlobalSearch';
-import NotificationBell from '../../../components/meeting/NotificationBell';
 import { MiniCalendar, SchedulePopup, ScheduleFormModal } from '../../../components/calendar';
 import { useMonthSchedules } from '../../../hooks/useSchedules';
 import { Schedule } from '../../../services/schedule.service';
@@ -22,9 +20,9 @@ import {
 import { getTodayString } from '../../../utils/dateHelpers';
 
 const CHART_COLORS = {
-  primary: 'var(--accent)',
-  secondary: 'var(--info)',
-  accent: 'var(--info)',
+  primary: 'var(--chart-1)',
+  secondary: 'var(--chart-2)',
+  accent: 'var(--chart-4)',
   warning: 'var(--warn)',
   muted: 'var(--accent)',
 };
@@ -43,12 +41,6 @@ const DEPT_ABBR = {
 const getAbbr = (label) =>
   DEPT_ABBR[label] || label.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 6);
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-};
 
 // Only destinations not already one tap away via the sidebar live here —
 // Transfer Student, Download Data, Meetings and Settings all duplicate
@@ -78,7 +70,7 @@ const StatCard = ({
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={[styles.statHint, onPress && styles.statHintLink]}>
-        {onPress ? 'Tap to view →' : hint}
+        {onPress ? 'View' : hint}
       </Text>
     </Wrapper>
   );
@@ -273,74 +265,6 @@ const DashboardScreen = ({ navigation }) => {
   return (
     <ScreenLayout navigation={navigation} activeScreen="Dashboard">
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <LinearGradient
-          colors={colors.gradientPrimary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.header}
-        >
-          <View>
-            <Text style={styles.title}>
-              {getGreeting()}, {(user?.fullName || user?.username || 'Administrator').split(' ')[0]}
-            </Text>
-            <Text style={styles.subtitle}>{today}</Text>
-          </View>
-          <View style={styles.headerIcons}>
-            <TouchableOpacity
-              style={styles.headerIconWrap}
-              onPress={() => setCalendarVisible(!calendarVisible)}
-              activeOpacity={0.75}
-            >
-              <Icon source="calendar-month" size={26} color={colors.white} />
-            </TouchableOpacity>
-            <View style={styles.headerIconWrap}>
-              <NotificationBell
-                colors={colors}
-                onViewMeeting={(meetingId) => navigation.navigate('MeetingDetails', { meetingId })}
-                activities={activityRows}
-                activitiesLoading={loadingActivity}
-                iconColor={colors.white}
-              />
-            </View>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('MyProfile')}
-              activeOpacity={0.75}
-              accessibilityLabel="My Profile"
-            >
-              <View style={styles.profileAvatar}>
-                <Text style={styles.profileAvatarText}>
-                  {(user?.fullName || user?.username || 'AD').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        </LinearGradient>
-
-        <Text style={styles.pageTitle}>Dashboard</Text>
-
-        <View style={styles.searchRow}>
-          <GlobalSearch />
-        </View>
-
-        {/* Calendar popover — transparent Modal so tapping outside closes it */}
-        <Modal
-          visible={calendarVisible}
-          transparent
-          animationType="none"
-          onRequestClose={() => setCalendarVisible(false)}
-        >
-          <Pressable style={adminCalPopoverStyles.backdrop} onPress={() => setCalendarVisible(false)}>
-            <Pressable style={adminCalPopoverStyles.popover} onPress={(e) => e.stopPropagation()}>
-              <MiniCalendar
-                schedules={monthSchedules}
-                onDatePress={handleDatePress}
-                calWidth={300}
-                theme={colors}
-              />
-            </Pressable>
-          </Pressable>
-        </Modal>
-
         <View style={styles.statsGrid}>
           <StatCard accent="blue" icon="account-group-outline" label="Registered Students" value={isLoading ? '—' : totalStudents} hint="Current registry" />
           <StatCard
@@ -358,6 +282,10 @@ const DashboardScreen = ({ navigation }) => {
             value={adminUsers ? adminUsers.length : '—'}
             onPress={() => navigation.navigate('AdminUsers')}
           />
+        </View>
+
+        <View style={styles.searchRow}>
+          <GlobalSearch />
         </View>
 
         <View style={styles.quickActionsCard}>
@@ -383,7 +311,7 @@ const DashboardScreen = ({ navigation }) => {
                 <Text style={styles.chartTitle}>Student Registry</Text>
                 <Text style={styles.chartSubtitle}>Students by department · hover ▲ for year breakdown</Text>
               </View>
-              <Icon source="chart-bar" size={22} color={CHART_COLORS.primary} />
+              <Icon source="chart-bar" size={22} color={colors.textMuted} />
             </View>
             {departmentData.length
               ? <BarChart data={departmentData} deptByYear={dashboard.departmentByYear} />
@@ -397,7 +325,7 @@ const DashboardScreen = ({ navigation }) => {
                 <Text style={styles.chartTitle}>Student Transfer</Text>
                 <Text style={styles.chartSubtitle}>Active vs transferred distribution</Text>
               </View>
-              <Icon source="chart-donut" size={22} color={CHART_COLORS.accent} />
+              <Icon source="chart-donut" size={22} color={colors.textMuted} />
             </View>
             <PieChart transferred={transferData.transferred} active={transferData.active} />
           </View>
@@ -409,7 +337,7 @@ const DashboardScreen = ({ navigation }) => {
                 <Text style={styles.chartTitle}>Faculty Registry</Text>
                 <Text style={styles.chartSubtitle}>Active faculty by department</Text>
               </View>
-              <Icon source="chart-bar" size={22} color={CHART_COLORS.secondary} />
+              <Icon source="chart-bar" size={22} color={colors.textMuted} />
             </View>
             {facultyDepartmentData.length
               ? <BarChart data={facultyDepartmentData} />
@@ -423,7 +351,7 @@ const DashboardScreen = ({ navigation }) => {
                 <Text style={styles.chartTitle}>Non-Teaching Staff</Text>
                 <Text style={styles.chartSubtitle}>Active staff by department</Text>
               </View>
-              <Icon source="chart-bar" size={22} color={CHART_COLORS.warning} />
+              <Icon source="chart-bar" size={22} color={colors.textMuted} />
             </View>
             {staffDepartmentData.length
               ? <BarChart data={staffDepartmentData} />
@@ -461,7 +389,7 @@ const DashboardScreen = ({ navigation }) => {
 
 const getStyles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, paddingBottom: spacing.xxl },
+  content: { padding: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -500,23 +428,24 @@ const getStyles = (colors) => StyleSheet.create({
     ...shadows.raised,
   },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.lg },
+  // Same stat card as the shared .ui-stat (src/ui/ui.css): height, padding, sizes.
   statCard: {
-    flexGrow: 1, flexBasis: 220, minWidth: 200,
+    flexGrow: 1, flexBasis: 200, minWidth: 150, minHeight: 108, // two per row on a phone
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-    borderRadius: radius.lg, padding: spacing.lg,
+    borderRadius: radius.lg, paddingVertical: spacing.lg, paddingHorizontal: 20,
     ...shadows.soft,
   },
   statTopRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm,
   },
   statIcon: {
-    width: 42, height: 42, borderRadius: radius.md, borderWidth: 1,
+    width: 34, height: 34, borderRadius: radius.sm, borderWidth: 0,
     alignItems: 'center', justifyContent: 'center',
   },
-  statLabel: { ...typography.caption, color: colors.textSecondary },
-  statValue: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.xs },
-  statHint: { ...typography.caption, color: colors.textMuted, marginTop: spacing.xs },
-  statHintLink: { color: colors.primary, fontWeight: '600' },
+  statLabel: { fontSize: 13, lineHeight: 18, color: colors.textSecondary },
+  statValue: { fontSize: 26, lineHeight: 32, fontWeight: '600', color: colors.textPrimary, marginTop: 2 },
+  statHint: { fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
+  statHintLink: { color: 'var(--accent-text)', fontWeight: '600' },
   sectionLabel: {
     ...typography.label, color: colors.textSecondary, marginBottom: spacing.md, letterSpacing: 0.6,
   },

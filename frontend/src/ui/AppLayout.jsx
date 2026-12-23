@@ -7,6 +7,7 @@
 //
 // Item: { key, label, short?, icon, active?, onSelect, disabled?, tag?, danger? }
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Moon, MoreHorizontal, Search, Sun, X } from "lucide-react";
 import { useTheme } from "../theme";
 import { initials, SampleTag } from "./components";
@@ -126,37 +127,77 @@ function ProfilePanel({ p, close, onLogout }) {
 }
 const FragmentPair = ({ k, v }) => (<><dt>{k}</dt><dd>{v || "—"}</dd></>);
 
+// `more` is a flat item list or groups: [{ title, items }]. "More" shows as
+// active while the current screen is one of its items (or `moreActive`).
 function TabsNav({ nav, more, moreActive }) {
   const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  useEscape(close);
+  const moreBtn = useRef(null);
+  const panel = useRef(null);
+  const groups = more?.length && more[0]?.items ? more : [{ title: null, items: more || [] }];
+  const flat = groups.flatMap((g) => g.items);
+  const onMore = moreActive ?? flat.some((it) => it.active);
+  const close = (refocus) => { setOpen(false); if (refocus) moreBtn.current?.focus(); };
+  const { pathname } = useLocation();
+  useEffect(() => { setOpen(false); }, [pathname]); // also closes on back / forward
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const first = panel.current?.querySelector(".ui-list-btn.active, .ui-list-btn:not(:disabled)");
+    first?.focus();
+    const h = (e) => { if (e.key === "Escape") close(true); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [open]);
+
+  // Up / Down / Home / End move between the panel's items.
+  const onPanelKey = (e) => {
+    const items = [...(panel.current?.querySelectorAll(".ui-list-btn:not(:disabled)") || [])];
+    const i = items.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to === undefined || !items.length) return;
+    e.preventDefault();
+    items[(to + items.length) % items.length].focus();
+  };
+
   return (
     <>
       <nav className="ui-tabs-nav" aria-label="Main">
         {nav.map((it) => (
           <button key={it.key} type="button" className={`ui-tab ${it.active && !open ? "active" : ""}`} aria-current={it.active ? "page" : undefined}
             onClick={() => { close(); it.onSelect(); }} title={it.label}>
-            {it.icon && <it.icon size={18} aria-hidden="true" />}<span>{it.short || it.label}</span>
+            {it.icon && <it.icon size={19} aria-hidden="true" />}<span>{it.short || it.label}</span>
           </button>
         ))}
-        {more?.length > 0 && (
-          <button type="button" className={`ui-tab ${moreActive || open ? "active" : ""}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
-            <MoreHorizontal size={18} aria-hidden="true" /><span>More</span>
+        {flat.length > 0 && (
+          <button ref={moreBtn} type="button" className={`ui-tab ${onMore || open ? "active" : ""}`} aria-expanded={open} aria-haspopup="true"
+            aria-current={onMore ? "page" : undefined} onClick={() => setOpen(!open)}>
+            <MoreHorizontal size={19} aria-hidden="true" /><span>More</span>
           </button>
         )}
       </nav>
       {open && (
         <>
-          <div className="ui-away" onClick={close} />
-          <div className="ui-pop ui-more" role="menu" aria-label="More">
-            <div className="ui-more-head"><span>MORE</span><button type="button" className="ui-icon-btn" style={{ width: 30, height: 30 }} onClick={close} aria-label="Close"><X size={14} /></button></div>
-            {more.map((it) => (
-              <button key={it.key} type="button" role="menuitem" disabled={it.disabled} className={`ui-list-btn ${it.active ? "active" : ""} ${it.danger ? "danger" : ""}`}
-                onClick={() => { close(); it.onSelect(); }}>
-                <span className="ui-label">{it.icon && <span className="ui-ico"><it.icon size={15} aria-hidden="true" /></span>}{it.label}</span>
-                {it.tag ? <span className="ui-tag">{it.tag}</span> : <ChevronRight size={14} aria-hidden="true" />}
-              </button>
-            ))}
+          <div className="ui-away" onClick={() => close()} />
+          <div ref={panel} className="ui-pop ui-more" role="dialog" aria-label="More screens" onKeyDown={onPanelKey}>
+            <div className="ui-more-head">
+              <span>More</span>
+              <button type="button" className="ui-icon-btn sm" onClick={() => close(true)} aria-label="Close"><X size={14} /></button>
+            </div>
+            <div className="ui-more-groups">
+              {groups.map((g) => (
+                <div key={g.title || "all"} className="ui-more-group" role="group" aria-label={g.title || "Screens"}>
+                  {g.title && <p className="ui-more-title">{g.title}</p>}
+                  {g.items.map((it) => (
+                    <button key={it.key} type="button" disabled={it.disabled} aria-current={it.active ? "page" : undefined}
+                      className={`ui-list-btn ${it.active ? "active" : ""} ${it.danger ? "danger" : ""}`}
+                      onClick={() => { close(); it.onSelect(); }}>
+                      <span className="ui-label">{it.icon && <span className="ui-ico"><it.icon size={15} aria-hidden="true" /></span>}{it.label}</span>
+                      {it.tag && <span className="ui-tag">{it.tag}</span>}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}

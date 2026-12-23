@@ -301,14 +301,7 @@ const TransferStudentScreen = ({ route, navigation }) => {
         contentContainerStyle={styles.content}
       >
 
-        {/* Page Heading */}
-        <Text style={styles.heading}>
-          Transfer Student
-        </Text>
-
-        <Text style={styles.subheading}>
-          Initiate academic department or section transfers for registered students.
-        </Text>
+        {/* Page title and subtitle: ScreenLayout */}
 
 
         {/* -------------------------------------------------

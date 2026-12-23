@@ -63,10 +63,13 @@ function Screen({ def, table }) {
  * @param {Function} [p.Bridge]   wraps the screens inside Providers ({children}): puts the session into the
  *                                old contexts and renders children once it is there
  * @param {object} [p.profileExtra] extra profile details
+ * @param {string[]} [p.main]     bottom-toolbar layout: the route names of the 4 main items; every other
+ *                                item of `sections` goes under "More", grouped by its section title.
+ *                                Without `main` the portal keeps the sidebar.
  */
 const BridgeOrPass = ({ Bridge, children }) => (Bridge ? <Bridge>{children}</Bridge> : children);
 
-export default function RnPortal({ portal, base, screens, sections, home, Providers, paperTheme, Bridge, onSignOut }) {
+export default function RnPortal({ portal, base, screens, sections, home, Providers, paperTheme, Bridge, onSignOut, main }) {
   const nav = useNavigate();
   const loc = useLocation();
   const { user } = useApp();
@@ -89,6 +92,7 @@ export default function RnPortal({ portal, base, screens, sections, home, Provid
     items: sec.items.map((it) => ({
       key: it.name,
       label: it.label,
+      short: it.short,
       icon: it.icon,
       tag: it.tag,
       active: !!current && (current.name === it.name || (it.also || []).includes(current.name)),
@@ -97,15 +101,24 @@ export default function RnPortal({ portal, base, screens, sections, home, Provid
   }));
   const flat = sections.flatMap((s) => s.items.map((it) => ({ ...it, section: s.title })));
 
+  // Bottom toolbar: the main items in the order given, the rest in "More" by section.
+  const items = menu.flatMap((s) => s.items);
+  const tabs = main ? main.map((n) => items.find((it) => it.key === n)).filter(Boolean) : [];
+  const moreGroups = main
+    ? menu.map((s) => ({ title: s.title || "More", items: s.items.filter((it) => !main.includes(it.key)) })).filter((g) => g.items.length)
+    : [];
+
   const roles = (user?.roles || []).map((r) => r.role + (r.departmentCode ? ` (${r.departmentCode})` : ""));
   const theme = mode === "dark" ? paperTheme.dark : paperTheme.light;
 
   return (
     <AppLayout
       portal={`${portal} Portal`}
-      variant="sidebar"
+      variant={main ? "tabs" : "sidebar"}
       onHome={() => nav(table.toPath(home))}
       sections={menu}
+      nav={tabs}
+      more={moreGroups}
       search={{
         placeholder: "Search screens",
         find: (q) => flat.filter((it) => it.label.toLowerCase().includes(q.toLowerCase()))

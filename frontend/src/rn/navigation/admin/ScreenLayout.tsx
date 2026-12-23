@@ -1,153 +1,80 @@
 // @ts-nocheck
-import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { Text, Icon } from 'react-native-paper';
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+import { Text } from 'react-native-paper';
 import { useTheme } from '../../context/admin/ThemeContext';
-import { spacing, radius, typography } from '../../theme';
+import { useAuth } from '../../context/admin/AuthContext';
+import { spacing } from '../../theme';
 
-// Keep in sync with Sidebar.tsx's NAV_ITEMS labels.
+// Title and short subtitle of each screen: the MD page layout (accent line,
+// title, subtitle), drawn here once for every Admin screen.
 const SCREEN_TITLES = {
-  Dashboard: 'Dashboard',
-  Registry: 'Registry',
-  MeetingManagement: 'Meeting Management',
-  TransferStudent: 'Transfer Student',
-  Fee: 'Fee Management',
-  Analytics: 'Analytics',
-  MyProfile: 'My Profile',
-  ActivityLog: 'Activity Log',
-  AdminUsers: 'Admin Users',
-  Settings: 'Settings',
-  MySchedules: 'My Schedules',
+  Dashboard: ['Dashboard', null],
+  Registry: ['Registry', 'Students, faculty and non-teaching staff on record.'],
+  MeetingManagement: ['Meetings', 'Create, schedule and follow up meetings.'],
+  TransferStudent: ['Transfer Student', 'Initiate department or section transfers for registered students.'],
+  Fee: ['Fee Management', 'Fee structures, demands, payments and collection.'],
+  Analytics: ['Analytics', 'A read-only view across the registry, faculty, staff and meeting records.'],
+  MyProfile: ['My Profile', 'Your account details.'],
+  ActivityLog: ['Activity Log', 'Who changed what, and when, across the registry, transfers and meetings.'],
+  AdminUsers: ['Admin Users', 'Accounts with access to the Admin portal.'],
+  Settings: ['Settings', 'Academic year, departments and admin users.'],
+  MySchedules: ['My Schedules', 'Your calendar, schedules and meetings.'],
 };
 
-const BREAKPOINT = 768;
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-// Wrap any screen's content with this to get the persistent left sidebar.
-// activeScreen must match one of the route names in AppNavigator so the
-// matching nav item highlights correctly.
-//
-// Below the BREAKPOINT the sidebar isn't shown inline (it would otherwise
-// permanently eat into the content area on a phone/narrow window) — instead
-// it slides in as an overlay, opened via a hamburger button, matching how
-// the HOD/Faculty drawers behave at the same width.
+// Wraps every Admin screen: its page title, then its content. The menu and the
+// header come from the shared layout (src/ui/AppLayout).
 const ScreenLayout = ({ navigation, activeScreen, children }) => {
-  // Dashboard is home — every other screen gets a pill that jumps straight
-  // back to it, regardless of how deep the sidebar navigation got.
-  const showBack = activeScreen !== 'Dashboard';
   const { colors } = useTheme();
+  const { user } = useAuth();
   const styles = getStyles(colors);
-  const { width } = useWindowDimensions();
-  const isLargeScreen = true; // title always shown (no old mobile bar)
+  const [title, sub] = SCREEN_TITLES[activeScreen] || [activeScreen, null];
+  const who = (user?.fullName || user?.username || 'Administrator').split(' ')[0];
+  const subtitle = activeScreen === 'Dashboard' ? `${greeting()}, ${who} · ${today()}` : sub;
 
-  // frontend/: the menu and header come from the shared layout (src/ui/AppLayout);
-  // only the page's title bar and content are drawn here.
   return (
-    <View style={styles.row}>
-      <View style={styles.main}>
-        {/* On the Dashboard itself, the greeting banner inside the page
-            content already carries the page's identity — a "Dashboard"
-            title here would just duplicate it above the greeting instead
-            of letting the greeting lead. Every other screen keeps its
-            title bar as before. */}
-        {activeScreen !== 'Dashboard' && (
-          <View style={styles.toolbar}>
-            <View style={styles.toolbarLeft}>
-              {showBack && (
-                <TouchableOpacity
-                  onPress={() => navigation.navigate('Dashboard')}
-                  style={styles.backRow}
-                  accessibilityLabel="Back to Dashboard"
-                >
-                  <Icon source="arrow-left" size={18} color={colors.primary} />
-                  <Text style={styles.backText}>Back to Dashboard</Text>
-                </TouchableOpacity>
-              )}
-              {isLargeScreen && (
-                <Text style={styles.screenTitle}>{SCREEN_TITLES[activeScreen] || activeScreen}</Text>
-              )}
-            </View>
-          </View>
-        )}
-        <View style={styles.content}>{children}</View>
+    <View style={styles.main}>
+      <View style={styles.head}>
+        <Text style={styles.title} accessibilityRole="header" aria-level={1}>{title}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
+      <View style={styles.content}>{children}</View>
     </View>
   );
 };
 
 const getStyles = (colors) => StyleSheet.create({
-  row: {
-    flex: 1,
-    flexDirection: 'row',
-    backgroundColor: colors.background,
-  },
   main: {
     flex: 1,
     flexDirection: 'column',
     backgroundColor: colors.background,
   },
-  overlayRoot: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    zIndex: 100,
+  head: {
+    marginTop: 8,
+    marginBottom: 4,
+    marginHorizontal: spacing.xl,
+    paddingLeft: 14,
+    borderLeftWidth: 3,
+    borderLeftColor: 'var(--accent)',
   },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'var(--backdrop)',
-  },
-  mobileBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  menuBtn: {
-    padding: 4,
-  },
-  mobileTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-    flexShrink: 1,
-  },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    zIndex: 10,
-  },
-  toolbarLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  screenTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  backRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-    backgroundColor: colors.primarySoft,
-  },
-  backText: {
-    color: colors.primary,
+  title: {
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '600',
-    fontSize: 13,
+    letterSpacing: -0.2,
+    color: colors.textPrimary,
+  },
+  subtitle: {
+    marginTop: 6,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
   },
   content: {
     flex: 1,

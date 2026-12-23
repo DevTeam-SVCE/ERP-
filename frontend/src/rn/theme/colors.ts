@@ -38,11 +38,12 @@ export const lightColors = {
   // Semantic tint/icon/border triples for color-coded chips (dashboard
   // stat cards, nav icon badges, etc).
   accent: {
-    blue:   { bg: 'var(--accent-soft)', icon: 'var(--accent-text)', border: 'var(--border)' },
-    violet: { bg: 'var(--card)', icon: 'var(--info)', border: 'var(--border)' },
-    teal:   { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
-    amber:  { bg: 'var(--warn-bg)', icon: 'var(--hot)', border: 'var(--border)' },
-    rose:   { bg: 'var(--card)', icon: 'var(--danger-text)', border: 'var(--border)' },
+    // Icon tiles are neutral in every portal; the accent is kept for buttons, active items and highlights.
+    blue:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    violet: { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    teal:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    amber:  { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    rose:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
   },
 };
 
@@ -85,11 +86,12 @@ export const darkColors = {
   gradientPrimary: ['var(--accent)', 'var(--accent-hover)'],
 
   accent: {
-    blue:   { bg: 'var(--accent-soft)', icon: 'var(--accent-text)', border: 'var(--border)' },
-    violet: { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
-    teal:   { bg: 'var(--info-bg)', icon: 'var(--info)', border: 'var(--border)' },
-    amber:  { bg: 'var(--warn-bg)', icon: 'var(--warn)', border: 'var(--border)' },
-    rose:   { bg: 'var(--danger-bg)', icon: 'var(--danger-text)', border: 'var(--border)' },
+    // Icon tiles are neutral in every portal; the accent is kept for buttons, active items and highlights.
+    blue:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    violet: { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    teal:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    amber:  { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
+    rose:   { bg: 'var(--tile-bg)', icon: 'var(--tile-fg)', border: 'var(--border)' },
   },
 };
 

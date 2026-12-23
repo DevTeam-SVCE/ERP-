@@ -326,13 +326,18 @@ const getStyles = (colors) => StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap', // buttons drop under the title on a phone
+    gap: spacing.md,
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     padding: spacing.lg,
     paddingBottom: 0,
   },
+  // section heading under the page title
   title: {
-    ...typography.h1,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
     color: colors.textPrimary,
   },
   subtitle: {

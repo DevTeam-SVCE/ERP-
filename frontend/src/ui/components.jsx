@@ -85,20 +85,20 @@ export function Card({ title, sub, action, className, children, ...rest }) {
 }
 
 /** tone: undefined | "ok" | "warn" | "danger" */
-export function StatCard({ label, value, note, icon: Icon, tone, onClick }) {
+// One stat-card style for every portal. `sample`: shows the small "Sample data" badge.
+export function StatCard({ label, value, note, icon: Icon, tone, onClick, active, sample }) {
   const body = (
     <>
-      <span className="ui-stat-label">{Icon && <Icon size={16} aria-hidden="true" />}{label}</span>
+      <span className="ui-stat-label">{Icon && <Icon size={16} aria-hidden="true" />}{label}{sample && <SampleTag />}</span>
       <span className="ui-stat-value">{value}</span>
       {note && <span className="ui-stat-note">{note}</span>}
     </>
   );
   return onClick
-    ? <button type="button" className={cx("ui-card ui-stat", tone)} onClick={onClick} style={{ textAlign: "left" }}>{body}</button>
+    ? <button type="button" className={cx("ui-card ui-stat", tone, active && "on")} aria-pressed={active ?? undefined} onClick={onClick} style={{ textAlign: "left" }}>{body}</button>
     : <section className={cx("ui-card ui-stat", tone)}>{body}</section>;
 }
 
-/** tone: undefined | "ok" | "warn" | "hot" | "danger" | "info" */
 export const Badge = ({ tone, children }) => <span className={cx("ui-badge", tone)}>{children}</span>;
 
 /** The label for screens that are not connected to the backend yet. */
@@ -107,20 +107,21 @@ export function SampleBanner({ children = "This screen is not connected to the b
   return <div className="ui-sample" role="note"><SampleTag /><span>{children}</span></div>;
 }
 
-export function PageHead({ title, sub, actions }) {
+// Page title for every portal: accent line, title, short subtitle, actions on the right.
+// `sample`: the page is not connected to the backend (shows the small badge).
+export function PageHead({ title, sub, actions, eyebrow, sample }) {
   return (
     <div className="ui-page-head">
-      <div>
-        <h1>{title}</h1>
+      <div className="ui-page-title">
+        {eyebrow && <p className="ui-page-eyebrow">{eyebrow}</p>}
+        <h1>{title}{sample && <SampleTag />}</h1>
         {sub && <p>{sub}</p>}
       </div>
-      {actions && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{actions}</div>}
+      {actions && <div className="ui-page-actions">{actions}</div>}
     </div>
   );
 }
 
-/* ------------------------------------------------------------ Tabs */
-/** tabs: [{ value, label }] */
 export function Tabs({ tabs, value, onChange, label = "Tabs" }) {
   return (
     <div className="ui-tabs" role="tablist" aria-label={label}>

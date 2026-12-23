@@ -1,7 +1,7 @@
 // Admin portal: the unified-frontend Admin screens (src/rn/screens/admin), as
 // they were, inside the shared layout. Route names and screens are the old
 // AdminPortal navigator's (unified-frontend/src/portals/admin/AdminPortal.tsx).
-import { Activity, BarChart3, CalendarDays, FolderOpen, LayoutGrid, Settings, ArrowLeftRight, Wallet } from "lucide-react";
+import { Activity, ArrowLeftRight, BarChart3, CalendarDays, FolderOpen, History, LayoutGrid, Settings, User, UserPlus, Users, Wallet } from "lucide-react";
 import RnPortal from "../RnPortal";
 import { AuthProvider } from "../../rn/context/admin/AuthContext";
 import { ThemeProvider } from "../../rn/context/admin/ThemeContext";
@@ -66,25 +66,38 @@ export const ADMIN_SCREENS = [
   ["EditMeeting", "schedules/meetings/edit", EditMeetingScreen, "Edit meeting"],
 ].map(([name, path, component, title, initialParams]) => ({ name, path, component, title, initialParams }));
 
-// The old Admin sidebar (components/Sidebar/Sidebar.tsx NAV_ITEMS), same order and highlighting.
+// Bottom toolbar: Dashboard, Registry, Fees, Analytics; every other screen under "More", by group.
+// `also`: screens opened from this one, which keep it highlighted.
+const REG = ["StudentList", "EditStudent", "StudentDetails", "FacultyList", "AddFaculty", "EditFaculty", "FacultyDetails", "NonTeachingStaffList", "AddNonTeachingStaff", "EditNonTeachingStaff", "NonTeachingStaffDetails"];
 const SECTIONS = [
   { title: null, items: [
     { name: "Dashboard", label: "Dashboard", icon: LayoutGrid },
-    { name: "Registry", label: "Registry", icon: FolderOpen, also: ["StudentList", "AddStudent", "EditStudent", "StudentDetails", "FacultyList", "AddFaculty", "EditFaculty", "FacultyDetails", "NonTeachingStaffList", "AddNonTeachingStaff", "EditNonTeachingStaff", "NonTeachingStaffDetails"] },
-    { name: "TransferStudent", label: "Transfer Student", icon: ArrowLeftRight, also: ["TransferredStudents"] },
-    { name: "Fee", label: "Fee Management", icon: Wallet },
+    { name: "Registry", label: "Registry", icon: FolderOpen, also: REG },
+    { name: "Fee", label: "Fee Management", short: "Fees", icon: Wallet },
     { name: "Analytics", label: "Analytics", icon: BarChart3 },
+  ] },
+  { title: "Students", items: [
+    { name: "AddStudent", label: "Add Student", icon: UserPlus },
+    { name: "TransferStudent", label: "Transfer Student", icon: ArrowLeftRight },
+    { name: "TransferredStudents", label: "Transferred Students", icon: History },
+  ] },
+  { title: "Schedules", items: [
+    { name: "MySchedules", label: "My Schedules", icon: CalendarDays },
+    { name: "MeetingManagement", label: "Meetings", icon: Users, also: ["CreateMeeting", "EditMeeting", "MeetingDetails"] },
+  ] },
+  { title: "Administration", items: [
     { name: "ActivityLog", label: "Activity Log", icon: Activity },
-    { name: "Settings", label: "Settings", icon: Settings, also: ["AdminUsers", "MyProfile"] },
-    { name: "MySchedules", label: "My Schedules", icon: CalendarDays, also: ["MeetingManagement", "CreateMeeting", "EditMeeting", "MeetingDetails"] },
+    { name: "Settings", label: "Settings", icon: Settings, also: ["AdminUsers"] },
+    { name: "MyProfile", label: "My Profile", icon: User },
   ] },
 ];
+const MAIN = ["Dashboard", "Registry", "Fee", "Analytics"];
 
 const Providers = ({ children }) => <AuthProvider><ThemeProvider>{children}</ThemeProvider></AuthProvider>;
 
 export default function AdminApp({ onSignOut }) {
   return (
-    <RnPortal portal="Admin" base="/admin" home="Dashboard" screens={ADMIN_SCREENS} sections={SECTIONS}
+    <RnPortal portal="Admin" base="/admin" home="Dashboard" screens={ADMIN_SCREENS} sections={SECTIONS} main={MAIN}
       Providers={Providers} paperTheme={{ light: paperTheme, dark: paperDarkTheme }} onSignOut={onSignOut} />
   );
 }

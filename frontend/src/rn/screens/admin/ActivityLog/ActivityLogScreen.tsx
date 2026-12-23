@@ -67,10 +67,6 @@ const ActivityLogScreen = ({ navigation }) => {
   return (
     <ScreenLayout navigation={navigation} activeScreen="ActivityLog">
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Activity Log</Text>
-          <Text style={styles.subtitle}>Who changed what, and when — across the student registry, transfers and meetings</Text>
-        </View>
 
         <View style={styles.filterRow}>
           <View style={styles.filterField}>

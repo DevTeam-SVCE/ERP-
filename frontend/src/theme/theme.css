@@ -17,6 +17,38 @@
  *   both  --placeholder = --muted           (old placeholders were 2.3:1 / 3.2:1)
  */
 
+/* Scale shared by every portal (not colours, same in both modes). */
+:root {
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  /* corners */
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  /* text sizes: page title, section heading, body, label */
+  --fs-title: 26px;
+  --fs-h2: 16px;
+  --fs-body: 14px;
+  --fs-label: 12px;
+  --fw-strong: 600;
+  /* page */
+  --page-max: 1240px;
+  /* bottom toolbar: height, gap to the screen edge, and the space every page keeps free under its content */
+  --bar-h: 62px;
+  --bar-gap: 12px;
+  --bar-space: calc(var(--bar-h) + var(--bar-gap) * 2 + 16px + env(safe-area-inset-bottom, 0px));
+  --ease: 0.15s ease;
+  /* neutral icon tile (stat cards, lists): the accent is kept for buttons, active items and highlights */
+  --tile-bg: var(--surface-2);
+  --tile-fg: var(--text);
+}
+
 :root,
 :root[data-theme="light"] {
   color-scheme: light;

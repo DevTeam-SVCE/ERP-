@@ -89,10 +89,6 @@ const SettingsScreen = ({ navigation, embedded = false }) => {
   const content = (
     <>
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Settings</Text>
-          <Text style={styles.subtitle}>Academic year configuration and department directory</Text>
-        </View>
 
         <InfoCard title="Academic Year">
           {loadingYear ? (

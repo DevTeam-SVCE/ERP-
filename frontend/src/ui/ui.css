@@ -25,7 +25,7 @@
   padding: 18px 20px 28px;
 }
 .ui-app.has-tabs .ui-main {
-  padding-bottom: 104px;
+  padding-bottom: var(--bar-space);
 }
 .ui-foot {
   display: flex;
@@ -35,7 +35,7 @@
   max-width: 1240px;
   width: 100%;
   margin: 0 auto;
-  padding: 0 20px 96px;
+  padding: 0 20px var(--bar-space);
   color: var(--muted);
   font-size: 12px;
 }
@@ -372,21 +372,24 @@
   border: 0;
 }
 
-/* ================================================================ bottom tabs */
+/* ================================================================ bottom toolbar */
+/* Dark, rounded, floating and centred; icon above label; active item in the accent.
+   Pages keep var(--bar-space) free at the bottom so the bar never covers content. */
 .ui-tabs-nav {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
   z-index: 35;
   transform: translateX(-50%);
-  width: min(960px, calc(100% - 24px));
+  width: min(880px, calc(100% - 2 * var(--bar-gap)));
+  height: var(--bar-h);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 6px;
+  gap: var(--sp-1);
+  padding: 5px;
   background: var(--nav);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
 }
 .ui-tab {
@@ -395,18 +398,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
-  min-height: 52px;
-  padding: 6px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 4px;
+  font-size: var(--fs-label);
+  font-weight: 500;
   line-height: 1.15;
   text-align: center;
-  color: var(--on-nav);
+  color: var(--on-nav-muted);
   background: none;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r);
+  transition: background-color var(--ease), color var(--ease);
 }
 .ui-tab span {
   max-width: 100%;
@@ -415,30 +418,54 @@
   white-space: nowrap;
 }
 .ui-tab:hover:not(.active) {
+  color: var(--on-nav);
   background: var(--nav-hover);
+}
+.ui-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .ui-tab.active {
   color: var(--on-accent);
+  font-weight: var(--fw-strong);
   background: var(--accent);
 }
 .ui-more {
   position: fixed;
-  right: max(12px, calc(50% - 480px));
-  bottom: 84px;
+  left: 50%;
+  bottom: calc(var(--bar-h) + var(--bar-gap) * 2 + env(safe-area-inset-bottom, 0px));
   z-index: 50;
-  width: 280px;
-  max-height: 70vh;
+  transform: translateX(-50%);
+  width: min(880px, calc(100% - 2 * var(--bar-gap)));
+  max-height: min(70vh, 560px);
   overflow: auto;
-  padding: 8px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-radius: var(--r-lg);
 }
 .ui-more-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 6px 8px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 0 0 var(--sp-2);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-strong);
+}
+.ui-icon-btn.sm {
+  width: 30px;
+  height: 30px;
+}
+.ui-more-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-2) var(--sp-5);
+}
+.ui-more-title {
+  margin: var(--sp-2) 0 var(--sp-1);
+  padding: 0 10px;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 .ui-list-btn.active {
@@ -451,9 +478,13 @@
   width: 28px;
   height: 28px;
   flex: none;
+  color: var(--tile-fg);
+  background: var(--tile-bg);
+  border-radius: var(--r-sm);
+}
+.ui-list-btn.active .ui-ico {
   color: var(--accent-text);
-  background: var(--accent-soft);
-  border-radius: 8px;
+  background: var(--card);
 }
 .ui-list-btn .ui-label {
   flex: 1;
@@ -552,7 +583,8 @@
   color: var(--text);
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
+  transition: background-color var(--ease), border-color var(--ease);
 }
 .ui-btn:hover:not(:disabled) {
   background: var(--surface-2);
@@ -656,10 +688,10 @@
 }
 
 .ui-card {
-  padding: 18px;
+  padding: 20px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
 .ui-card-head {
@@ -670,32 +702,61 @@
   margin-bottom: 12px;
 }
 .ui-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-strong);
 }
 .ui-card-head p {
-  margin: 3px 0 0;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 13px;
   color: var(--muted);
 }
 
+/* stat cards: one style and height everywhere */
 .ui-stat {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
+  min-height: 108px;
+  padding: var(--sp-4) 20px;
+  color: var(--text);
+  font: inherit;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+/* button.ui-card.ui-stat: also wins over a portal's own button reset */
+button.ui-card.ui-stat {
+  cursor: pointer;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+button.ui-card.ui-stat:hover {
+  border-color: var(--input-border);
+}
+button.ui-stat:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button.ui-card.ui-stat.on {
+  border-color: var(--accent);
 }
 .ui-stat-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--sp-2);
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 .ui-stat-value {
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 26px;
+  font-weight: var(--fw-strong);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 .ui-stat-note {
   font-size: 12px;
@@ -723,15 +784,17 @@
 .ui-badge.hot { color: var(--hot); background: var(--hot-bg); }
 .ui-badge.danger { color: var(--danger-text); background: var(--danger-bg); }
 .ui-badge.info { color: var(--info); background: var(--info-bg); }
+/* small "Sample data" badge on any card or page that is not connected to the backend */
 .ui-tag {
   display: inline-block;
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  padding: 1px 8px;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: middle;
   color: var(--warn);
   background: var(--warn-bg);
-  border-radius: 6px;
+  border-radius: var(--r-pill);
   white-space: nowrap;
 }
 
@@ -773,8 +836,8 @@
 .ui-table th {
   padding: 10px 12px;
   text-align: left;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--muted);
@@ -783,15 +846,18 @@
   white-space: nowrap;
 }
 .ui-table td {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid var(--border);
-  vertical-align: top;
+  vertical-align: middle;
 }
 .ui-table tr:last-child td {
   border-bottom: 0;
 }
+.ui-table tbody tr {
+  transition: background-color var(--ease);
+}
 .ui-table tbody tr:hover td {
-  background: var(--surface);
+  background: var(--hover);
 }
 .ui-table .num {
   text-align: right;
@@ -910,27 +976,60 @@
   background: var(--warn-bg);
   border-radius: 10px;
 }
+/* page title: accent line, title, short subtitle (the MD layout, for every portal) */
 .ui-page-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--sp-3);
+  min-width: 0; /* inside a grid it must not widen the page */
+  margin: var(--sp-2) 0 20px;
 }
-.ui-page-head h1 {
+.ui-page-title {
+  min-width: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
+}
+.ui-page-head .ui-page-eyebrow {
+  margin: 0 0 4px;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ui-page-head .ui-page-title h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-strong);
+  line-height: 1.2;
   letter-spacing: -0.01em;
 }
-.ui-page-head p {
-  margin: 4px 0 0;
+.ui-page-head .ui-page-title p:not(.ui-page-eyebrow) {
+  margin: 6px 0 0;
+  font-size: var(--fs-body);
   color: var(--muted);
+}
+.ui-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* stat-card row under the title */
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
 }
 .ui-grid {
   display: grid;
-  gap: 14px;
+  gap: var(--sp-4);
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 .ui-muted {
@@ -991,9 +1090,6 @@
   .ui-main {
     padding: 14px 12px 24px;
   }
-  .ui-app.has-tabs .ui-main {
-    padding-bottom: 96px;
-  }
   .ui-panel {
     position: fixed;
     top: 108px;
@@ -1001,24 +1097,25 @@
     right: 10px;
     width: auto;
   }
+  /* phone: full-width bar on the bottom edge, above the home indicator */
   .ui-tabs-nav {
-    bottom: 8px;
-    width: calc(100% - 16px);
+    bottom: 0;
+    width: 100%;
+    height: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
     gap: 2px;
-    padding: 4px;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
   }
   .ui-tab {
-    min-height: 52px;
-    padding: 6px 2px;
+    padding: 4px 2px;
   }
   .ui-more {
-    right: 8px;
-    left: 8px;
-    width: auto;
-    bottom: 72px;
+    bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-2));
+    width: calc(100% - 16px);
+    max-height: 65vh;
   }
-  .ui-page-head h1 {
-    font-size: 21px;
+  .ui-page-head .ui-page-title h1 {
+    font-size: 22px;
   }
 }
 
@@ -1077,3 +1174,18 @@
 .ov-danger .ov-ic { background: var(--danger-bg); color: var(--danger-text); }
 .lab-live-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
 @media (max-width: 900px) { .lab-live-grid { grid-template-columns: 1fr; } }
+
+/* Grid items may shrink below their content: wide tables and tab rows then scroll inside their own box
+   (.ui-table-wrap, .ui-tabs) in place of widening the page on a phone. */
+.rq > *,
+.ac-stack > *,
+.ui-grid > *,
+.ui-stats > *,
+.ui-page-pad > * {
+  min-width: 0;
+}
+/* a wide table that scrolls sideways inside its card */
+.ui-scroll-x {
+  max-width: 100%;
+  overflow-x: auto;
+}

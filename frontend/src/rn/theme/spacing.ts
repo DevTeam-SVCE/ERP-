@@ -11,8 +11,8 @@ export const spacing = {
 export const radius = {
   sm: 8,
   md: 12,
-  lg: 18,
-  xl: 24,
+  lg: 16, // = --r-lg in theme.css
+  xl: 20,
   full: 999,
 };
 
