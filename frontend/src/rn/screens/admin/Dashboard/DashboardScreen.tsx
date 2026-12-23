@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useMemo, useState } from 'react';
 import {
-  View, ScrollView, StyleSheet, Platform, TouchableOpacity, Linking, Modal, Pressable,
+  View, ScrollView, StyleSheet, Platform, TouchableOpacity, Modal, Pressable,
 } from 'react-native';
 import { Text, Icon } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -56,12 +56,6 @@ const getGreeting = () => {
 const QUICK_ACTIONS = [
   {
     key: 'AddStudent', label: 'Add Student', icon: 'account-plus-outline', accent: 'blue', screen: 'AddStudent',
-  },
-];
-
-const FACILITIES = [
-  {
-    key: 'SlotBooking', label: 'Slot Booking System', icon: 'calendar-check-outline', accent: 'teal', url: 'https://cabin-entry.vercel.app/',
   },
 ];
 
@@ -376,21 +370,6 @@ const DashboardScreen = ({ navigation }) => {
                 label={action.label}
                 accent={action.accent}
                 onPress={() => navigation.navigate(action.screen)}
-              />
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.quickActionsCard}>
-          <Text style={styles.sectionLabel}>Facilities</Text>
-          <View style={styles.quickActionsRow}>
-            {FACILITIES.map((facility) => (
-              <QuickAction
-                key={facility.key}
-                icon={facility.icon}
-                label={facility.label}
-                accent={facility.accent}
-                onPress={() => Linking.openURL(facility.url)}
               />
             ))}
           </View>
